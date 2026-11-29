@@ -1,0 +1,107 @@
+name: 🐛 Bug report
+description: Something in Clank isn't working the way it should.
+title: "[Bug]: "
+labels: ["type: bug", "status: needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug! 💝
+        The more detail you give us, the faster we can fix it.
+
+        > ⚠️ **Never post your bot token, database credentials or other secrets** - not in the description, not in logs or screenshots.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the [existing issues](https://github.com/yannic-md/clank-discord-bot-reworked/issues?q=is%3Aissue) and this bug hasn't been reported yet.
+          required: true
+        - label: I removed all tokens, passwords and other secrets from everything I post below.
+          required: true
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected module
+      description: Which part of Clank is affected?
+      options:
+        - Embed- & Container-Builder
+        - Giveaway-System
+        - Support-System (tickets / FAQ)
+        - Security-System (raid protection / AutoMod / moderation)
+        - Global-Chat
+        - Settings / Language
+        - Admin / Owner commands
+        - Core / Other / Not sure
+    validations:
+      required: true
+
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where did the bug happen?
+      options:
+        - The public Clank bot
+        - Self-hosted / local development build
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what is going wrong.
+      placeholder: When I click the "Preview" button on a saved template, the bot answers with "This interaction failed".
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Which command / button did you use, and in what order?
+      placeholder: |
+        1. Run `/builder embed`
+        2. Load a saved template
+        3. Click on "..."
+        4. See the error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, error messages & screenshots
+      description: |
+        Paste the traceback / error message or drag in screenshots. Self-hosting? `docker compose logs bot` shows the bot's output.
+      render: shell
+
+  - type: input
+    id: language
+    attributes:
+      label: Discord client language
+      description: Translation bugs are language-specific - tell us which language you use in Discord and in Clank (`/language`).
+      placeholder: "e.g. German (de)"
+
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit
+      description: Only if you self-host or run a development build.
+      placeholder: "e.g. 1.0.0 or commit 949a227"
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Anything else we should know (permissions of the bot, channel type, server size, ...)?
