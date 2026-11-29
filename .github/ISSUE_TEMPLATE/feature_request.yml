@@ -1,0 +1,72 @@
+name: ✨ Feature request
+description: Suggest a new feature or an improvement for Clank.
+title: "[Feature]: "
+labels: ["type: feature", "status: needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping us shape Clank! 💝
+        Clank is built by Discord server owners for Discord server owners - your ideas matter.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched the [existing issues](https://github.com/yannic-md/clank-discord-bot-reworked/issues?q=is%3Aissue) and this feature hasn't been requested yet.
+          required: true
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Related module
+      description: Which part of Clank would this feature belong to?
+      options:
+        - Embed- & Container-Builder
+        - Giveaway-System
+        - Support-System (tickets / FAQ)
+        - Security-System (raid protection / AutoMod / moderation)
+        - Global-Chat
+        - Settings / Language
+        - Admin / Owner commands
+        - A completely new module
+        - Core / Other / Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
+      description: What problem are you trying to solve, or what is missing today? Tell us about your use case.
+      placeholder: As a server owner I always have to ... and it would be much easier if ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe how you imagine the feature - commands, buttons, settings, ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other solutions, workarounds or external bots you currently use for this.
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Mockups, screenshots, links to similar features in other bots, ...
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd be willing to work on this myself (see the Development section in the [README](https://github.com/yannic-md/clank-discord-bot-reworked#readme)).
