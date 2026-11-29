@@ -1,7 +1,7 @@
 name: ✨ Feature request
 description: Suggest a new feature or an improvement for Clank.
 title: "[Feature]: "
-labels: ["type: feature", "status: needs triage"]
+labels: ["feature", "new"]
 body:
   - type: markdown
     attributes:

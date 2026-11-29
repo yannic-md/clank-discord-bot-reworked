@@ -1,7 +1,7 @@
 name: 🐛 Bug report
 description: Something in Clank isn't working the way it should.
 title: "[Bug]: "
-labels: ["type: bug", "status: needs triage"]
+labels: ["bug", "new"]
 body:
   - type: markdown
     attributes:
