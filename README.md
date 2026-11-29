@@ -60,6 +60,26 @@ Currently it supports the <strong>following modules</strong>:
   <li>🚨 <strong>Security-System</strong>: This module safeguards your server against join raids and potential server nukes. It also can create AutoMod rules to protect against spam content and provides much tools for an easy moderation on your guild.</li>
   <br />
   <li>🌍 <strong>Global-Chat</strong>: With this module, you can chat with Discord users across other discord-servers without requiring them to be a member on your server - It provides an active chat environment without the need for moderation.</li>
+  <br />
+  <li>💤 <strong>AFK-System</strong>: Members can set themselves AFK with a reason and a duration. Everyone who mentions them is informed, with an estimated return time, in a design you choose for your server.</li>
+  <br />
+  <li>👋 <strong>Welcome-System</strong>: Greet new members, say goodbye to leaving ones and thank your boosters with fully customizable messages, multiple variants, join roles and generated welcome images.</li>
+  <br />
+  <li>📺 <strong>Live-Notifications</strong>: Announce Twitch and YouTube streams, new videos (YouTube, TikTok) and RSS feeds in your channels - with role pings, a live role for streamers, stream schedules and messages that update when the stream ends.</li>
+  <br />
+  <li>🎂 <strong>Birthday-System</strong>: Celebrate your members' birthdays and their anniversaries on your server, including a role for the day, rewards with abuse protection and birthday lists.</li>
+  <br />
+  <li>🔊 <strong>Temp-Voice</strong>: Let your members create their own voice channels with an easy-to-use panel, trusted users, invites, templates and automatic cleanup - or use auto-scaling lobbies.</li>
+  <br />
+  <li>📈 <strong>Level-System</strong>: Reward activity with XP from chat, reactions, voice time and commands. Includes level roles, level cards, kudos, paths, prestige, events and imports from other level bots.</li>
+  <br />
+  <li>📊 <strong>Stats-System</strong>: Track members, messages, voice time, invites and XP for users, roles, channels and your whole server - with leaderboards, charts, weekly reports, alerts and counter channels.</li>
+  <br />
+  <li>👥 <strong>Team-Management</strong>: Manage your server team with application panels, interviews, probation, promotions, team warns, onboarding and an anonymous wellbeing check.</li>
+  <br />
+  <li>🤖 <strong>Custom-Bot</strong>: Make the bot your own - set its name, avatar and bio on your server, or run your own bot instance with your token and without any official branding.</li>
+  <br />
+  <li>💬 <strong>Custom-Commands</strong>: Create your own slash or prefix commands with arguments, builder actions and designed responses, and decide who may use them.</li>
 </ul>
 
 Additionally, we have plans for <strong>more modules</strong> in the future, and existing features will continue to be

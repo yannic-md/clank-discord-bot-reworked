@@ -1,0 +1,65 @@
+version: 2
+
+updates:
+  # Python packages (requirements.txt)
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    labels:
+      - "maintenance"
+    groups:
+      python-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # ruff is pinned twice: in requirements.txt and as `required-version` in the [tool.ruff] section of pyproject.toml.
+      # An automatic bump of only one of them breaks the lint workflow - update both by hand.
+      - dependency-name: "ruff"
+
+  # GitHub Actions used in .github/workflows (keeps the pinned commit SHAs up to date)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(ci)"
+    labels:
+      - "maintenance"
+      - "docker-and-ci"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # Base image of the Dockerfile
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Berlin"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(docker)"
+    labels:
+      - "maintenance"
+      - "docker-and-ci"
+    ignore:
+      # The bot targets Python 3.14 (`requires-python` in pyproject.toml) - a new Python version is a deliberate change.
+      - dependency-name: "python"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
