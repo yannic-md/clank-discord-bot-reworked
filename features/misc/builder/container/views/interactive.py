@@ -1,6 +1,5 @@
 from discord import Colour, Interaction
 from discord.ui import ActionRow, Container, TextDisplay
-from discord.ui.view import BaseView
 
 from features.misc.builder.container.models import ComponentKind
 from features.misc.builder.container.session import ContainerBuilderSession
@@ -45,6 +44,7 @@ from features.misc.builder.interactive.screens.placement import (
 )
 from features.misc.builder.interactive.screens.questions import questions_screen
 from features.misc.builder.interactive.screens.spec import Screen
+from features.misc.builder.session import AnyView
 
 
 class ContainerHost(ViewHost[ContainerBuilderSession]):
@@ -54,7 +54,7 @@ class ContainerHost(ViewHost[ContainerBuilderSession]):
         """Create the host of one session."""
         super().__init__(session, _SCREENS, PayloadKind.CONTAINER)
 
-    async def show(self, interaction: Interaction, view: BaseView) -> None:
+    async def show(self, interaction: Interaction, view: AnyView) -> None:
         """Replace the screen that is shown with `view`."""
         assert isinstance(view, BuilderLayoutView)
         await show(interaction, view)
@@ -310,7 +310,7 @@ class PlacementView(InteractiveLayoutView):
         self.render(page)
 
 
-def _main_view(session: ContainerBuilderSession) -> BaseView:
+def _main_view(session: ContainerBuilderSession) -> AnyView:
     """The main screen of the container builder (imported here: it leads to the screens above)."""
     from features.misc.builder.container.views.gui import MainView
 

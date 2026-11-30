@@ -26,6 +26,7 @@ from core.db.repositories.interactive_builder.interactive_item_repository import
 from core.enums.language import SupportedLanguage
 from core.i18n.resolve import get_language
 from core.setup.errors import error_handler
+from features.misc.builder.interactive.click_cleanup import drop_impossible_actions
 from features.misc.builder.interactive.conditions import ConditionFailure, CooldownTracker, check_conditions
 from features.misc.builder.interactive.executor import (
     ClickContext,
@@ -65,6 +66,8 @@ class Outcome:
 
     text: str = ""
     replied: bool = False
+    broken: bool = False
+    """Whether an action ran into something that is gone or out of the bot's reach: the item is looked at afterwards."""
 
 
 def _find_condition(conditions: Sequence[Condition], condition_type: ConditionType) -> Condition | None:
@@ -114,7 +117,7 @@ async def _run(
     except Forbidden:
         if reserved:
             await release_use(item_id, option_key, member.id)
-        return Outcome(text=t(language, "errors.role_forbidden"))
+        return Outcome(text=t(language, "errors.role_forbidden"), broken=True)  # the bot lost the right, or a role moved
     except Exception:
         if reserved:
             await release_use(item_id, option_key, member.id)
@@ -123,7 +126,15 @@ async def _run(
     cooldown = _find_condition(conditions, ConditionType.COOLDOWN)
     if cooldown is not None:
         cooldowns.start(cooldown_key, cooldown.amount)
-    return Outcome(text=result.text, replied=result.replied)
+    return Outcome(text=result.text, replied=result.replied, broken=result.broken)
+
+
+async def _sort_out(click: ClickContext, item_id: int) -> None:
+    """Take the actions that cannot be carried out any more out of the item the click ran into - once the person who
+    clicked has been answered, so that they do not wait for it."""
+    guild = click.interaction.guild
+    assert guild is not None
+    await drop_impossible_actions(guild, item_id, click.interaction.message)
 
 
 async def _begin(interaction: Interaction) -> tuple[ClickContext, SupportedLanguage] | None:
@@ -176,11 +187,13 @@ async def _open_form(
     record = await get_item(action.form_id) if action.form_id is not None else None
     if record is None or record.guild_id != member.guild.id or record.kind != ItemKind.FORM.value:
         await _deny(click, t(language, "errors.form_gone"))
+        await _sort_out(click, item_id)
         return
 
     form = FormConfig.from_data(record.config_data)
     if not form.questions:
         await _deny(click, t(language, "errors.form_gone"))
+        await _sort_out(click, item_id)
         return
 
     form_key = (record.id, "", member.id)
@@ -250,6 +263,8 @@ async def handle_form_submit(interaction: Interaction) -> None:
         lambda: execute_actions(click, form.actions, reason=reason, restricted=restricted),
     )
     await _finish(click, [outcome])
+    if outcome.broken:
+        await _sort_out(click, form_id)
 
 
 async def handle_click(interaction: Interaction, item_id: int, option_key: str = "") -> None:
@@ -285,6 +300,8 @@ async def handle_click(interaction: Interaction, item_id: int, option_key: str =
         lambda: execute_actions(click, config.actions, reason=reason, restricted=restricted),
     )
     await _finish(click, [outcome])
+    if outcome.broken:
+        await _sort_out(click, item_id)
 
 
 async def handle_select(interaction: Interaction, item_id: int, values: Sequence[str]) -> None:
@@ -319,8 +336,14 @@ async def handle_select(interaction: Interaction, item_id: int, values: Sequence
     outcomes: list[Outcome] = []
 
     if select.mode is SelectMode.ROLES:
-        menu = [option.role_id for option in select.options if option.role_id is not None]
-        selected = [option.role_id for option in select.options if option.role_id is not None and option.key in chosen]
+        menu: list[int] = []
+        selected: list[int] = []
+        for option in select.options:
+            if option.role_id is None:  # an option of a role dropdown that lost its role (a damaged row)
+                continue
+            menu.append(option.role_id)
+            if option.key in chosen:
+                selected.append(option.role_id)
         outcomes.append(
             await _run(
                 click, item_id, "", select.conditions, lambda: execute_role_menu(click, menu, selected, reason=reason)
@@ -348,6 +371,8 @@ async def handle_select(interaction: Interaction, item_id: int, values: Sequence
             )
 
     await _finish(click, outcomes)
+    if any(outcome.broken for outcome in outcomes):
+        await _sort_out(click, item_id)
 
 
 class FormModal(Modal):

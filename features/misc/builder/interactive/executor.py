@@ -36,6 +36,17 @@ class ClickContext:
     """The (question, answer) pairs of a submitted form, for the placeholders of its messages."""
 
 
+@dataclass(frozen=True, slots=True)
+class Problem:
+    """What went wrong with one action: the line for the user, and whether the action itself is at fault."""
+
+    text: str
+    broken: bool = False
+    """Whether the action cannot work as it is stored - something it needs is gone or out of the bot's reach - and not
+    only this once (a private message that does not arrive, a request that failed): then it is looked at afterwards, to
+    sort out what cannot be carried out any more."""
+
+
 @dataclass
 class ExecutionResult:
     """What running actions produced: the text to tell the user (possibly empty) and whether a reply was sent."""
@@ -44,6 +55,8 @@ class ExecutionResult:
     replied: bool = False
     lines: list[str] = field(default_factory=list)
     """What went wrong (a message that could not be sent, ...), one line each."""
+    broken: bool = False
+    """Whether an action ran into something that is gone or out of the bot's reach (see `Problem.broken`)."""
     confirmations: list[str] = field(default_factory=list)
     """What went through without the user seeing it happen (a private message, a message in a channel, the deleted
     message), one line each - a reply of the item replaces them, as it answers for the item itself."""
@@ -71,17 +84,18 @@ async def _send(destination: Messageable, message: OutgoingMessage, member: Memb
     )
 
 
-async def _reply(click: ClickContext, action: Action) -> str | None:
-    """Answer the click with the action's message, visible to the user only. The error line, if it fails."""
+async def _reply(click: ClickContext, action: Action) -> Problem | None:
+    """Answer the click with the action's message, visible to the user only. What went wrong, if it fails."""
     interaction = click.interaction
-    assert interaction.guild is not None
+    guild = interaction.guild
+    assert guild is not None
     if action.payload is None:  # a stored action without its message (a damaged or hand-edited row)
-        return t(click.language, "result.message_unavailable")
+        return Problem(t(click.language, "result.message_unavailable"), broken=True)
     message = build_outgoing(
-        action.payload, member=click.member, guild=interaction.guild, channel=interaction.channel, answers=click.answers
+        action.payload, member=click.member, guild=guild, channel=interaction.channel, answers=click.answers
     )
     if message is None:
-        return t(click.language, "result.message_unavailable")
+        return Problem(t(click.language, "result.message_unavailable"), broken=True)
 
     if message.view is not None:
         await interaction.followup.send(view=message.view, ephemeral=True, allowed_mentions=AllowedMentions.none())
@@ -96,62 +110,65 @@ async def _reply(click: ClickContext, action: Action) -> str | None:
     return None
 
 
-async def _direct_message(click: ClickContext, action: Action) -> str | None:
-    """Send the action's message to the user privately. The error line, if it fails."""
-    interaction = click.interaction
-    assert interaction.guild is not None
-    if action.payload is None:
-        return t(click.language, "result.message_unavailable")
-    message = build_outgoing(
-        action.payload, member=click.member, guild=interaction.guild, channel=interaction.channel, answers=click.answers
-    )
-    if message is None:
-        return t(click.language, "result.message_unavailable")
-
-    try:
-        await _send(click.member, message, click.member)
-    except Forbidden, HTTPException:
-        return t(click.language, "result.dm_failed")
-    return None
-
-
-async def _channel_message(click: ClickContext, action: Action) -> str | None:
-    """Post the action's message in the chosen channel. The error line, if it fails."""
+async def _direct_message(click: ClickContext, action: Action) -> Problem | None:
+    """Send the action's message to the user privately. What went wrong, if it fails."""
     interaction = click.interaction
     guild = interaction.guild
     assert guild is not None
     if action.payload is None:
-        return t(click.language, "result.message_unavailable")
-    if action.channel_id is None:  # a stored action without its channel
-        return t(click.language, "result.channel_gone")
-    channel = await find_channel(guild, action.channel_id)
-    if channel is None or not isinstance(channel, Messageable):
-        return t(click.language, "result.channel_gone")
-
-    if not can_post_in(channel, guild.me):
-        return t(click.language, "result.channel_forbidden", channel=channel.mention)
-
-    message = build_outgoing(action.payload, member=click.member, guild=guild, channel=channel, answers=click.answers)
+        return Problem(t(click.language, "result.message_unavailable"), broken=True)
+    message = build_outgoing(
+        action.payload, member=click.member, guild=guild, channel=interaction.channel, answers=click.answers
+    )
     if message is None:
-        return t(click.language, "result.message_unavailable")
+        return Problem(t(click.language, "result.message_unavailable"), broken=True)
 
     try:
-        await _send(channel, message, click.member)
-    except Forbidden, HTTPException:
-        return t(click.language, "result.channel_failed", channel=channel.mention)
+        await _send(click.member, message, click.member)
+    except Forbidden, HTTPException:  # their private messages are closed: that is theirs, not the action's fault
+        return Problem(t(click.language, "result.dm_failed"))
     return None
 
 
-async def _delete_message(click: ClickContext) -> str | None:
-    """Delete the message the button or dropdown sits on. The error line, if it fails."""
+async def _channel_message(click: ClickContext, action: Action) -> Problem | None:
+    """Post the action's message in the chosen channel. What went wrong, if it fails."""
+    interaction = click.interaction
+    guild = interaction.guild
+    assert guild is not None
+    if action.payload is None:
+        return Problem(t(click.language, "result.message_unavailable"), broken=True)
+    if action.channel_id is None:  # a stored action without its channel
+        return Problem(t(click.language, "result.channel_gone"), broken=True)
+    channel = await find_channel(guild, action.channel_id)
+    if channel is None or not isinstance(channel, Messageable):
+        return Problem(t(click.language, "result.channel_gone"), broken=True)
+
+    if not can_post_in(channel, guild.me):
+        return Problem(t(click.language, "result.channel_forbidden", channel=channel.mention), broken=True)
+
+    message = build_outgoing(action.payload, member=click.member, guild=guild, channel=channel, answers=click.answers)
+    if message is None:
+        return Problem(t(click.language, "result.message_unavailable"), broken=True)
+
+    try:
+        await _send(channel, message, click.member)
+    except Forbidden, HTTPException:  # it may only have failed this once
+        return Problem(t(click.language, "result.channel_failed", channel=channel.mention))
+    return None
+
+
+async def _delete_message(click: ClickContext) -> Problem | None:
+    """Delete the message the button or dropdown sits on. What went wrong, if it fails."""
     message = click.interaction.message
     if message is None:
         return None
 
     try:
         await message.delete()
-    except Forbidden, NotFound, HTTPException:
-        return t(click.language, "result.delete_failed")
+    except Forbidden:  # the bot may not delete it: it will not be able to next time either
+        return Problem(t(click.language, "result.delete_failed"), broken=True)
+    except NotFound, HTTPException:
+        return Problem(t(click.language, "result.delete_failed"))
     return None
 
 
@@ -184,6 +201,7 @@ async def execute_actions(
         plan = plan_role_actions({role.id for role in click.member.roles}, role_actions, manageable)
         await apply_role_plan(click.member, plan, reason=reason)
         role_text = role_plan_text(click.language, plan)
+        result.broken = bool(plan.skipped)  # roles that are deleted or out of the bot's reach
 
     for action in actions:
         if action.type not in MESSAGE_ACTIONS:  # roles are done, deleting follows, a form is not run here
@@ -199,14 +217,17 @@ async def execute_actions(
             problem = await _channel_message(click, action)
             confirmation = t(click.language, "result.channel_sent", channel=f"<#{action.channel_id}>")
         if problem is not None:
-            result.lines.append(problem)
+            result.lines.append(problem.text)
+            result.broken = result.broken or problem.broken
         elif confirmation is not None:
             result.confirmations.append(confirmation)
 
     if any(action.type is ActionType.DELETE_MESSAGE for action in actions):
-        problem = await _delete_message(click) if restricted else t(click.language, "result.delete_not_allowed")
+        # an item that is not restricted to chosen people may not delete: that is for the editor to prevent, not a fault
+        problem = await _delete_message(click) if restricted else Problem(t(click.language, "result.delete_not_allowed"))
         if problem is not None:
-            result.lines.append(problem)
+            result.lines.append(problem.text)
+            result.broken = result.broken or problem.broken
         else:
             result.confirmations.append(t(click.language, "result.deleted"))
 

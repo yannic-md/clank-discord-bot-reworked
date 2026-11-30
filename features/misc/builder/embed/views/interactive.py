@@ -1,7 +1,5 @@
 from discord import Colour, Embed, Interaction
 from discord.ui import Button
-from discord.ui.select import BaseSelect
-from discord.ui.view import BaseView
 
 from core.i18n.translator import translate
 from features.misc.builder.embed.session import BuilderSession
@@ -39,6 +37,7 @@ from features.misc.builder.interactive.screens.placement import (
 )
 from features.misc.builder.interactive.screens.questions import questions_screen
 from features.misc.builder.interactive.screens.spec import Screen
+from features.misc.builder.session import AnySelect, AnyView
 
 _PREFIX = "embed:interactive"
 """Every control of these screens carries this prefix in its `custom_id`, so that a click after a restart leaves the
@@ -52,7 +51,7 @@ class EmbedHost(ViewHost[BuilderSession]):
         """Create the host of one session."""
         super().__init__(session, _SCREENS, PayloadKind.EMBED)
 
-    async def show(self, interaction: Interaction, view: BaseView) -> None:
+    async def show(self, interaction: Interaction, view: AnyView) -> None:
         """Replace the screen that is shown with `view`."""
         assert isinstance(view, BuilderScreenView)
         await show(interaction, view)
@@ -106,7 +105,7 @@ class InteractiveScreenView(BuilderScreenView):
                 item = control.item
                 item.row = number
                 is_link = isinstance(item, Button) and item.url is not None  # a link button has no `custom_id`
-                if isinstance(item, Button | BaseSelect) and not is_link:
+                if isinstance(item, Button | AnySelect) and not is_link:
                     item.custom_id = f"{_PREFIX}:{type(self).__name__}:{control.name}"
                 self.add_item(item)
 
@@ -297,7 +296,7 @@ class PlacementView(InteractiveScreenView):
         self.render(page)
 
 
-def _main_view(session: BuilderSession) -> BaseView:
+def _main_view(session: BuilderSession) -> AnyView:
     """The main screen of the embed builder (imported here: it leads to the screens above)."""
     from features.misc.builder.embed.views.gui import EmbedBuilderGUI
 

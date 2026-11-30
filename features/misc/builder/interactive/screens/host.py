@@ -3,12 +3,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from discord import Interaction
-from discord.ui.view import BaseView
 
 from features.misc.builder.interactive.models import Action, PayloadKind
 from features.misc.builder.interactive.payload import OutgoingMessage
 from features.misc.builder.interactive.screens.controls import Callback
 from features.misc.builder.interactive.screens.spec import EditorSession
+from features.misc.builder.session import AnyView
 
 
 @dataclass(frozen=True, slots=True)
@@ -16,18 +16,18 @@ class ScreenClasses:
     """The classes a builder draws the screens of the editor with. Each is called with the session (the screens that
     are about an element: and the id of the element), plus the keywords of the screen."""
 
-    main: Callable[..., BaseView]
-    hub: Callable[..., BaseView]
-    kinds: Callable[..., BaseView]
-    form: Callable[..., BaseView]
-    placement: Callable[..., BaseView]
-    options: Callable[..., BaseView]
-    actions: Callable[..., BaseView]
-    role_action: Callable[..., BaseView]
-    message_action: Callable[..., BaseView]
-    conditions: Callable[..., BaseView]
-    questions: Callable[..., BaseView]
-    template_preview: Callable[..., BaseView]
+    main: Callable[..., AnyView]
+    hub: Callable[..., AnyView]
+    kinds: Callable[..., AnyView]
+    form: Callable[..., AnyView]
+    placement: Callable[..., AnyView]
+    options: Callable[..., AnyView]
+    actions: Callable[..., AnyView]
+    role_action: Callable[..., AnyView]
+    message_action: Callable[..., AnyView]
+    conditions: Callable[..., AnyView]
+    questions: Callable[..., AnyView]
+    template_preview: Callable[..., AnyView]
     """The message a template makes, shown on its own; called with the session, the message and the way back."""
 
 
@@ -54,7 +54,7 @@ class ViewHost[S: EditorSession](ABC):
         return self._template_kind
 
     @abstractmethod
-    async def show(self, interaction: Interaction, view: BaseView) -> None:
+    async def show(self, interaction: Interaction, view: AnyView) -> None:
         """Replace the screen that is shown with `view`."""
 
     @abstractmethod

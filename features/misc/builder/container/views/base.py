@@ -6,7 +6,6 @@ from typing import Any
 
 from discord import ButtonStyle, Colour, HTTPException, Interaction, Message, NotFound, SelectOption, SeparatorSpacing
 from discord.ui import ActionRow, Button, Container, Item, LayoutView, Select, Separator, TextDisplay
-from discord.ui.view import BaseView
 
 from core.discord_api.limits import MAX_V2_TOTAL_COMPONENTS, MAX_V2_TOTAL_TEXT_LENGTH
 from core.setup.errors import error_handler
@@ -14,7 +13,7 @@ from features.misc.builder.container.models import ComponentKind, ComponentNode
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.util.tree import find_parent
 from features.misc.builder.interactive.editor import Section, section_blocks, sections_text
-from features.misc.builder.session import BUILDER_VIEW_TIMEOUT
+from features.misc.builder.session import BUILDER_VIEW_TIMEOUT, AnyView
 
 ItemCallback = Callable[[Interaction], Coroutine[Any, Any, Any]]
 
@@ -28,12 +27,12 @@ def _text_displays(item: Item) -> list[TextDisplay]:
     return [child for child in walk() if isinstance(child, TextDisplay)] if walk is not None else []
 
 
-def component_count(item: Item | BaseView) -> int:
+def component_count(item: Item | AnyView) -> int:
     """How many components `item` counts for in Discord's limit per message: everything inside it, and - for a single
     component - itself as well. (For a whole view: all the components it holds.)"""
     walk = getattr(item, "walk_children", None)
     inside = sum(1 for _ in walk()) if walk is not None else 0
-    return inside if isinstance(item, BaseView) else 1 + inside
+    return inside if isinstance(item, AnyView) else 1 + inside
 
 
 class BuilderLayoutView(LayoutView):
