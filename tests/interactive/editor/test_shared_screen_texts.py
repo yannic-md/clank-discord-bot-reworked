@@ -25,7 +25,7 @@ from features.misc.builder.interactive.models import (
     SelectMode,
 )
 
-LOCALES = Path(__file__).resolve().parents[2] / "locales"
+LOCALES = Path(__file__).resolve().parents[3] / "locales"
 
 # What the two builders used to keep twice, and now share.
 MOVED_BUTTONS = {

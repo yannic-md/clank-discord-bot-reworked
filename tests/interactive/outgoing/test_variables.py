@@ -20,7 +20,7 @@ from features.misc.builder.interactive.outgoing.variables import FORM_VARIABLES,
 from tests.interactive.fakes import sample_author, sample_channel
 
 LANGUAGE = SupportedLanguage.ENGLISH
-LOCALES = Path(__file__).resolve().parents[2] / "locales"
+LOCALES = Path(__file__).resolve().parents[3] / "locales"
 NOW = datetime(2026, 11, 12, 10, 30, tzinfo=UTC)
 
 

@@ -19,7 +19,7 @@ from features.misc.builder.interactive.models import Action, ActionType, Conditi
 from features.misc.builder.interactive.roles import RolePlan
 
 DE, EN = SupportedLanguage.GERMAN, SupportedLanguage.ENGLISH
-LOCALES = Path(__file__).resolve().parents[2] / "locales"
+LOCALES = Path(__file__).resolve().parents[3] / "locales"
 ROLE_TYPES = (ActionType.ROLE_ADD, ActionType.ROLE_REMOVE, ActionType.ROLE_TOGGLE, ActionType.ROLE_SET)
 ROLE_PROBLEMS = (
     ConfigProblem.CONFLICTING_ROLE_ACTIONS,

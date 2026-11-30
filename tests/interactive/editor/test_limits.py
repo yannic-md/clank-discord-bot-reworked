@@ -36,7 +36,7 @@ from features.misc.builder.interactive.models import (
 )
 from tests.interactive.fakes import sample_author, sample_channel
 
-LOCALES = Path(__file__).resolve().parents[2] / "locales"
+LOCALES = Path(__file__).resolve().parents[3] / "locales"
 ROLE_IDS = [1234567890123456000 + number for number in range(60)]  # real roles have 18 or 19 digits
 EMBED_FIELD_VALUE, EMBED_FIELD_NAME, EMBED_TOTAL, EMBED_DESCRIPTION = 1024, 256, 6000, 4096
 

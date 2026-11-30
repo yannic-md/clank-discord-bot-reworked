@@ -18,7 +18,7 @@ from tests.interactive.screen_support import AnyView, find_button, input_label
 
 LANGUAGE = SupportedLanguage.ENGLISH
 DE = SupportedLanguage.GERMAN
-LOCALES = Path(__file__).resolve().parents[2] / "locales"
+LOCALES = Path(__file__).resolve().parents[3] / "locales"
 
 
 @pytest.fixture(params=["embed", "container"])

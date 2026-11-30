@@ -14,7 +14,7 @@ from features.misc.builder.embed.views.gui import EmbedBuilderGUI
 from features.misc.builder.embed.views.interactive import InteractiveHubView as EmbedHub
 from features.misc.builder.interactive.models import INTERACTIVE_EMOJI
 
-LOCALES = Path(__file__).resolve().parents[2] / "locales"
+LOCALES = Path(__file__).resolve().parents[3] / "locales"
 
 
 def _channel() -> MagicMock:
