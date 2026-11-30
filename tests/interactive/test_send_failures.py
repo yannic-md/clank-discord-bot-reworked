@@ -14,7 +14,7 @@ from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.util.placement import place_item
 from features.misc.builder.embed.views import send as embed_send
 from features.misc.builder.interactive.draft import DraftKind
-from features.misc.builder.interactive.store import Persisted
+from features.misc.builder.interactive.persistence.store import Persisted
 from features.misc.builder.session import WebhookSender
 from tests.interactive.screen_support import only
 

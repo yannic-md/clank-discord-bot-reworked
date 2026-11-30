@@ -22,7 +22,7 @@ from features.misc.builder.container.views.templates import (
     saved_status_box,
     template_status_box,
 )
-from features.misc.builder.interactive.template_text import SaveStatus
+from features.misc.builder.interactive.outgoing.template_text import SaveStatus
 from features.misc.builder.templates import DEFAULT_TEMPLATE_ICON
 from tests.interactive.screen_support import (
     LANGUAGE,

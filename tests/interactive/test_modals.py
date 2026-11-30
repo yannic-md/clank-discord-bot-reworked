@@ -6,7 +6,7 @@ from discord.ui import Label
 
 from core.enums.language import SupportedLanguage
 from features.misc.builder.interactive.draft import DraftKind, InteractiveLibrary
-from features.misc.builder.interactive.editor import (
+from features.misc.builder.interactive.editor.describe import (
     ACTION_EMOJIS,
     ACTION_GROUPS,
     CONDITION_EMOJIS,
@@ -17,8 +17,7 @@ from features.misc.builder.interactive.editor import (
     describe_condition,
     describe_draft,
 )
-from features.misc.builder.interactive.messages import t
-from features.misc.builder.interactive.modals import (
+from features.misc.builder.interactive.editor.modals import (
     ButtonModal,
     ConditionModal,
     MessageContentModal,
@@ -26,6 +25,7 @@ from features.misc.builder.interactive.modals import (
     RoleOptionsModal,
     SelectLookModal,
 )
+from features.misc.builder.interactive.messages import t
 from features.misc.builder.interactive.models import (
     Action,
     ActionType,
@@ -33,7 +33,7 @@ from features.misc.builder.interactive.models import (
     ConditionType,
     ConfigProblem,
 )
-from features.misc.builder.interactive.templates import TemplateChoice, TemplateChoices
+from features.misc.builder.interactive.outgoing.templates import TemplateChoice, TemplateChoices
 from tests.interactive.screen_support import input_label
 
 MODAL_CONDITIONS = [condition for condition in ConditionType if condition is not ConditionType.ONCE_PER_USER]

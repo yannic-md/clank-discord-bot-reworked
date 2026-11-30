@@ -16,7 +16,7 @@ from features.misc.builder.embed.views import send as send_module
 from features.misc.builder.embed.views.gui import EmbedBuilderGUI
 from features.misc.builder.embed.views.send import SendConfirmView, placed_drafts, save_message_changes
 from features.misc.builder.interactive.draft import DraftKind
-from features.misc.builder.interactive.store import Persisted
+from features.misc.builder.interactive.persistence.store import Persisted
 from features.misc.builder.session import WebhookSender
 from features.misc.builder.validation import format_missing_permissions, get_channel_placeholder
 from features.misc.builder.webhook import webhook_forbidden_text, webhook_invalid_text, webhook_limit_text

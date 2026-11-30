@@ -12,7 +12,7 @@ from core.setup.errors import error_handler
 from features.misc.builder.container.models import ComponentKind, ComponentNode
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.util.tree import find_parent
-from features.misc.builder.interactive.editor import Section, section_blocks, sections_text
+from features.misc.builder.interactive.editor.describe import Section, section_blocks, sections_text
 from features.misc.builder.session import BUILDER_VIEW_TIMEOUT, AnyView
 
 ItemCallback = Callable[[Interaction], Coroutine[Any, Any, Any]]

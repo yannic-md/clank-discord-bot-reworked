@@ -13,7 +13,7 @@ from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.util.placement import place_item as place_in_embed
 from features.misc.builder.embed.views.gui import EmbedBuilderGUI
 from features.misc.builder.interactive.draft import DraftKind, InteractiveLibrary, ItemDraft
-from features.misc.builder.interactive.hub import owned_counts, owned_text
+from features.misc.builder.interactive.editor.overview import owned_counts, owned_text
 from features.misc.builder.interactive.models import SelectMode
 from tests.interactive.screen_support import AnyView, only
 

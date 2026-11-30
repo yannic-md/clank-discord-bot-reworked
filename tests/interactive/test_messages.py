@@ -2,7 +2,7 @@ import pytest
 
 from core.enums.language import SupportedLanguage
 from features.misc.builder.interactive.conditions import ConditionFailure
-from features.misc.builder.interactive.editor import describe_condition
+from features.misc.builder.interactive.editor.describe import describe_condition
 from features.misc.builder.interactive.messages import (
     condition_failure_text,
     permission_names,

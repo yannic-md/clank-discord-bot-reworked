@@ -12,8 +12,10 @@ import pytest
 from discord import Client, Forbidden, HTTPException, NotFound
 
 from core.db.repositories.interactive_builder.interactive_item_repository import StoredMessage
-from features.misc.builder.interactive import cleanup, listeners
-from features.misc.builder.interactive.cleanup import (
+from features.misc.builder.interactive import listeners
+from features.misc.builder.interactive.listeners import InteractiveCleanup
+from features.misc.builder.interactive.upkeep import cleanup
+from features.misc.builder.interactive.upkeep.cleanup import (
     CLEANUP_TIME,
     CLEANUP_WEEKDAY,
     UNATTACHED_AFTER,
@@ -22,7 +24,6 @@ from features.misc.builder.interactive.cleanup import (
     sweep,
     sweep_and_report,
 )
-from features.misc.builder.interactive.listeners import InteractiveCleanup
 
 
 def _response(status: int) -> SimpleNamespace:

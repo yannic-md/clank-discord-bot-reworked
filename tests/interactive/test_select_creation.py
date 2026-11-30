@@ -10,8 +10,8 @@ from features.misc.builder.container.views import interactive as container_views
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.views import interactive as embed_views
 from features.misc.builder.interactive.draft import MAX_ITEMS_PER_MESSAGE, DraftKind, InteractiveLibrary
-from features.misc.builder.interactive.hub import KIND_ROLES, KIND_TEXTS, start_element
-from features.misc.builder.interactive.modals import SelectLookModal
+from features.misc.builder.interactive.editor.modals import SelectLookModal
+from features.misc.builder.interactive.editor.overview import KIND_ROLES, KIND_TEXTS, start_element
 from features.misc.builder.interactive.models import SelectMode
 from tests.interactive.screen_support import input_label, set_values
 

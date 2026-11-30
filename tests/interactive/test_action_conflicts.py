@@ -5,14 +5,15 @@ import pytest
 from discord.ui import RoleSelect, Select
 
 from core.enums.language import SupportedLanguage
-from features.misc.builder.interactive.action_screens import (
+from features.misc.builder.interactive.draft import DraftKind, InteractiveLibrary
+from features.misc.builder.interactive.editor.action_screens import (
     adding_problem,
     clash_problem,
     new_message_action,
     save_action,
 )
-from features.misc.builder.interactive.draft import DraftKind, InteractiveLibrary
-from features.misc.builder.interactive.modals import ConditionModal
+from features.misc.builder.interactive.editor.modals import ConditionModal
+from features.misc.builder.interactive.editor.ui import dependent_configs, open_condition_editor, sendable_problem
 from features.misc.builder.interactive.models import (
     Action,
     ActionType,
@@ -33,7 +34,6 @@ from features.misc.builder.interactive.models import (
     validate_form_config,
     validate_select_config,
 )
-from features.misc.builder.interactive.ui import dependent_configs, open_condition_editor, sendable_problem
 from tests.interactive.screen_support import (
     AnyView,
     button_item,

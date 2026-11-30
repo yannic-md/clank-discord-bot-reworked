@@ -5,11 +5,11 @@ import pytest
 
 from core.db.repositories.container_builder import container_template_repository
 from core.db.repositories.embed_builder import embed_template_repository
-from features.misc.builder.interactive import templates
-from features.misc.builder.interactive.modals import MessageContentModal
+from features.misc.builder.interactive.editor.modals import MessageContentModal
+from features.misc.builder.interactive.editor.screens import action_editors
 from features.misc.builder.interactive.models import Action, ActionType, PayloadKind
-from features.misc.builder.interactive.screens import action_editors
-from features.misc.builder.interactive.templates import load_template_choices
+from features.misc.builder.interactive.outgoing import templates
+from features.misc.builder.interactive.outgoing.templates import load_template_choices
 from tests.interactive.screen_support import button_item, click_button
 
 OWNER = 42

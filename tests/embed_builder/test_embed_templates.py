@@ -15,7 +15,7 @@ from features.misc.builder.embed.util.templates import EmbedTemplate
 from features.misc.builder.embed.views import templates as screen_module
 from features.misc.builder.embed.views.gui import EmbedBuilderGUI
 from features.misc.builder.embed.views.templates import TemplatesView, saved_status_embed
-from features.misc.builder.interactive.template_text import SaveStatus
+from features.misc.builder.interactive.outgoing.template_text import SaveStatus
 from features.misc.builder.templates import DEFAULT_TEMPLATE_ICON
 from tests.interactive.screen_support import (
     LANGUAGE,

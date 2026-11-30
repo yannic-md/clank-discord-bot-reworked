@@ -13,7 +13,7 @@ from features.misc.builder.container.views import interactive as container_views
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.views import interactive as embed_views
 from features.misc.builder.interactive.draft import DraftKind, InteractiveLibrary, ItemDraft
-from features.misc.builder.interactive.editor import (
+from features.misc.builder.interactive.editor.describe import (
     BLANK_LINE,
     BULLET,
     FILLER_FIELD,
@@ -27,7 +27,14 @@ from features.misc.builder.interactive.editor import (
     section_fields,
     sections_text,
 )
-from features.misc.builder.interactive.hub import KIND_BUTTON, KIND_EMOJIS, KIND_LINK, KIND_ROLES, KIND_TEXTS, kind_options
+from features.misc.builder.interactive.editor.overview import (
+    KIND_BUTTON,
+    KIND_EMOJIS,
+    KIND_LINK,
+    KIND_ROLES,
+    KIND_TEXTS,
+    kind_options,
+)
 from features.misc.builder.interactive.models import (
     Action,
     ActionType,

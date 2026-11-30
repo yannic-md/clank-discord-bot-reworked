@@ -9,7 +9,8 @@ from discord.ui import Button, Select
 from core.discord_api.limits import MAX_MESSAGE_CONTENT
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
-from features.misc.builder.interactive.action_screens import (
+from features.misc.builder.interactive.draft import DraftKind
+from features.misc.builder.interactive.editor.action_screens import (
     MESSAGE_SECTION_EMOJIS,
     MESSAGE_TYPES,
     ROLE_SECTION_EMOJIS,
@@ -18,8 +19,7 @@ from features.misc.builder.interactive.action_screens import (
     new_message_action,
     role_sections,
 )
-from features.misc.builder.interactive.draft import DraftKind
-from features.misc.builder.interactive.editor import (
+from features.misc.builder.interactive.editor.describe import (
     BLANK_LINE,
     BULLET,
     BULLET_ACTIVE,
@@ -34,7 +34,7 @@ from features.misc.builder.interactive.models import (
     MessagePayload,
     Question,
 )
-from features.misc.builder.interactive.variables import VARIABLES
+from features.misc.builder.interactive.outgoing.variables import VARIABLES
 from tests.interactive.fakes import sample_author, sample_channel
 from tests.interactive.screen_support import (
     AnyView,

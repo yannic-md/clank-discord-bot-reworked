@@ -13,7 +13,7 @@ from features.misc.builder.container.views.gui import MainView
 from features.misc.builder.container.views.send import SendConfirmView, save_message_changes
 from features.misc.builder.discord_errors import send_problem_text
 from features.misc.builder.interactive.draft import DraftKind
-from features.misc.builder.interactive.store import Persisted
+from features.misc.builder.interactive.persistence.store import Persisted
 from features.misc.builder.session import WebhookSender
 from features.misc.builder.validation import format_missing_permissions, get_channel_placeholder
 from tests.interactive.screen_support import (

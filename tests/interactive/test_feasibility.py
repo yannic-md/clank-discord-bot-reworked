@@ -1,6 +1,5 @@
 import pytest
 
-from features.misc.builder.interactive.feasibility import Possibilities, possible_action, references, sort_out
 from features.misc.builder.interactive.models import (
     Action,
     ActionType,
@@ -15,6 +14,7 @@ from features.misc.builder.interactive.models import (
     SelectConfig,
     SelectMode,
 )
+from features.misc.builder.interactive.upkeep.feasibility import Possibilities, possible_action, references, sort_out
 
 FACTS = Possibilities(
     roles={1: True, 2: True, 3: False},  # 3 is above the bot; 4 does not exist

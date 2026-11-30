@@ -8,7 +8,7 @@ from features.misc.builder.embed.util.embed_ops import non_empty_embeds
 from features.misc.builder.embed.util.placement import rows_to_data
 from features.misc.builder.embed.util.templates import EmbedTemplate, load_user_templates, save_user_template
 from features.misc.builder.embed.validation import append_error
-from features.misc.builder.interactive.template_text import embed_template_texts, saved_status, variables_notice
+from features.misc.builder.interactive.outgoing.template_text import embed_template_texts, saved_status, variables_notice
 from features.misc.builder.templates import DEFAULT_TEMPLATE_ICON, MAX_TEMPLATE_ICON_LENGTH, MAX_TEMPLATE_NAME_LENGTH
 from features.misc.builder.validation import convert_to_emoji
 

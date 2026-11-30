@@ -26,6 +26,13 @@ from features.misc.builder.interactive.draft import (
     ItemDraft,
     row_has_room,
 )
+from features.misc.builder.interactive.editor.render import final_component, preview_component
+from features.misc.builder.interactive.editor.ui import (
+    delete_condition,
+    open_action_editor,
+    open_condition_editor,
+    sendable_problem,
+)
 from features.misc.builder.interactive.models import (
     MESSAGE_ACTIONS,
     ROLE_ACTIONS,
@@ -42,13 +49,6 @@ from features.misc.builder.interactive.models import (
     SelectMode,
     validate_config,
     validate_select_config,
-)
-from features.misc.builder.interactive.render import final_component, preview_component
-from features.misc.builder.interactive.ui import (
-    delete_condition,
-    open_action_editor,
-    open_condition_editor,
-    sendable_problem,
 )
 from tests.interactive.screen_support import AnyView, component_total
 

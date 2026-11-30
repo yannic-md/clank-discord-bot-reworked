@@ -8,7 +8,7 @@ from discord import InteractionType
 
 from features.misc.builder.interactive import listeners
 from features.misc.builder.interactive.listeners import FormSubmissions, InteractiveCleanup
-from features.misc.builder.interactive.runtime import FORM_PREFIX, InteractiveButton, InteractiveSelect
+from features.misc.builder.interactive.runtime.handlers import FORM_PREFIX, InteractiveButton, InteractiveSelect
 
 
 @pytest.fixture

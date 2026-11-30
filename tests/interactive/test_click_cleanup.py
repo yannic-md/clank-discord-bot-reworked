@@ -9,8 +9,6 @@ from discord import ClientException, Forbidden, HTTPException, NotFound
 from sqlalchemy.exc import OperationalError
 
 from core.db.repositories.interactive_builder.interactive_item_repository import InteractiveItemRecord
-from features.misc.builder.interactive import click_cleanup
-from features.misc.builder.interactive.click_cleanup import can_delete, drop_impossible_actions, gather_possibilities
 from features.misc.builder.interactive.models import (
     Action,
     ActionType,
@@ -22,6 +20,8 @@ from features.misc.builder.interactive.models import (
     Question,
     SelectConfig,
 )
+from features.misc.builder.interactive.upkeep import click_cleanup
+from features.misc.builder.interactive.upkeep.click_cleanup import can_delete, drop_impossible_actions, gather_possibilities
 
 BOT_ID = 42
 GUILD_ID = 1

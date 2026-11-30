@@ -7,22 +7,20 @@ import pytest
 from discord import Member, Role
 
 from core.discord_api.limits import MAX_MESSAGE_CONTENT, MAX_SELECT_ITEMS
-from features.misc.builder.interactive import store
-from features.misc.builder.interactive.click_cleanup import can_delete
 from features.misc.builder.interactive.draft import (
     DraftKind,
     InteractiveLibrary,
     ItemDraft,
     OptionDraft,
 )
-from features.misc.builder.interactive.editor import (
+from features.misc.builder.interactive.editor.describe import (
     FORM_EMOJI,
     action_group_of,
     describe_action,
     describe_payload,
     draft_emoji,
 )
-from features.misc.builder.interactive.imports import import_button, import_component
+from features.misc.builder.interactive.editor.ui import open_action_editor, open_condition_editor, scope_of
 from features.misc.builder.interactive.messages import t
 from features.misc.builder.interactive.models import (
     MAX_ACTIONS_PER_ITEM,
@@ -38,11 +36,13 @@ from features.misc.builder.interactive.models import (
     SelectConfig,
     validate_select_config,
 )
-from features.misc.builder.interactive.payload import build_outgoing
+from features.misc.builder.interactive.outgoing.payload import build_outgoing
+from features.misc.builder.interactive.outgoing.template_text import embed_slots, fit_texts
+from features.misc.builder.interactive.persistence import store
+from features.misc.builder.interactive.persistence.imports import import_button, import_component
+from features.misc.builder.interactive.persistence.store import Persisted, stored_ids
 from features.misc.builder.interactive.roles import RolePlan, RoleProblem, apply_role_plan, role_problem
-from features.misc.builder.interactive.store import Persisted, stored_ids
-from features.misc.builder.interactive.template_text import embed_slots, fit_texts
-from features.misc.builder.interactive.ui import open_action_editor, open_condition_editor, scope_of
+from features.misc.builder.interactive.upkeep.click_cleanup import can_delete
 from tests.interactive.screen_support import LANGUAGE, make_interaction
 
 # ------------------------------------------------------------------ roles

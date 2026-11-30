@@ -8,15 +8,15 @@ import pytest
 from discord.utils import format_dt
 
 from core.enums.language import SupportedLanguage
-from features.misc.builder.interactive.action_screens import (
+from features.misc.builder.interactive.editor.action_screens import (
     message_lines,
     message_preview,
     message_sections,
     variables_help,
 )
-from features.misc.builder.interactive.editor import Section, section_field, section_fields, sections_text
+from features.misc.builder.interactive.editor.describe import Section, section_field, section_fields, sections_text
 from features.misc.builder.interactive.models import Action, ActionType, MessagePayload, PayloadKind
-from features.misc.builder.interactive.variables import FORM_VARIABLES, NO_ANSWER, VARIABLES, render_variables
+from features.misc.builder.interactive.outgoing.variables import FORM_VARIABLES, NO_ANSWER, VARIABLES, render_variables
 from tests.interactive.fakes import sample_author, sample_channel
 
 LANGUAGE = SupportedLanguage.ENGLISH

@@ -13,15 +13,15 @@ from features.misc.builder.container.util.templates import node_to_data
 from features.misc.builder.embed.modals import templates as embed_save
 from features.misc.builder.interactive.draft import InteractiveLibrary
 from features.misc.builder.interactive.models import MessagePayload, PayloadKind
-from features.misc.builder.interactive.payload import OutgoingMessage, build_outgoing
-from features.misc.builder.interactive.template_text import (
+from features.misc.builder.interactive.outgoing.payload import OutgoingMessage, build_outgoing
+from features.misc.builder.interactive.outgoing.template_text import (
     MAX_LISTED_VARIABLES,
     fill_nodes,
     fit_texts,
     saved_status,
     variables_notice,
 )
-from features.misc.builder.interactive.variables import find_variables, render_variables
+from features.misc.builder.interactive.outgoing.variables import find_variables, render_variables
 from tests.interactive.fakes import sample_author, sample_channel
 from tests.interactive.screen_support import (
     AnyView,

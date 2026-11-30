@@ -6,11 +6,11 @@ import pytest
 from discord import Forbidden, Member, NotFound, TextChannel
 
 from core.enums.language import SupportedLanguage
-from features.misc.builder.interactive import executor
-from features.misc.builder.interactive.executor import ClickContext, execute_actions, execute_role_menu
 from features.misc.builder.interactive.messages import t
 from features.misc.builder.interactive.models import Action, ActionType, MessagePayload
-from features.misc.builder.interactive.payload import OutgoingMessage
+from features.misc.builder.interactive.outgoing.payload import OutgoingMessage
+from features.misc.builder.interactive.runtime import executor
+from features.misc.builder.interactive.runtime.executor import ClickContext, execute_actions, execute_role_menu
 from tests.interactive.fakes import FakeMember, FakeRole
 
 BOT_TOP = 10

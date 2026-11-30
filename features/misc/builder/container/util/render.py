@@ -5,7 +5,7 @@ from features.misc.builder.container.models import ComponentKind, ComponentNode
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.util.tree import find_parent
 from features.misc.builder.interactive.draft import InteractiveLibrary, ItemDraft
-from features.misc.builder.interactive.render import final_component, preview_component
+from features.misc.builder.interactive.editor.render import final_component, preview_component
 
 
 def _button(library: InteractiveLibrary, item_id: int, final: bool) -> Item | None:

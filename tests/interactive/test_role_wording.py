@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 
 from core.enums.language import SupportedLanguage
-from features.misc.builder.interactive.action_screens import role_sections, type_line, type_options
 from features.misc.builder.interactive.conditions import ConditionFailure
-from features.misc.builder.interactive.editor import (
+from features.misc.builder.interactive.editor.action_screens import role_sections, type_line, type_options
+from features.misc.builder.interactive.editor.describe import (
     action_help,
     action_name,
     conflict_text,

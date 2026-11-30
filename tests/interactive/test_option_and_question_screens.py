@@ -4,8 +4,8 @@ from discord.ui import Button, Select
 
 from core.discord_api.limits import MAX_SELECT_ITEMS
 from features.misc.builder.interactive.draft import DraftKind, ItemDraft
+from features.misc.builder.interactive.editor.modals import OptionModal, QuestionModal, RoleOptionsModal
 from features.misc.builder.interactive.messages import common, screen
-from features.misc.builder.interactive.modals import OptionModal, QuestionModal, RoleOptionsModal
 from features.misc.builder.interactive.models import MAX_QUESTIONS_PER_FORM, Question, SelectMode
 from tests.interactive.screen_support import (
     LANGUAGE,

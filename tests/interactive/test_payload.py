@@ -6,8 +6,8 @@ from discord.ui import LayoutView
 
 from features.misc.builder.interactive.draft import DraftKind, ItemDraft
 from features.misc.builder.interactive.models import MessagePayload, PayloadKind
-from features.misc.builder.interactive.payload import build_outgoing
-from features.misc.builder.interactive.variables import render_variables
+from features.misc.builder.interactive.outgoing.payload import build_outgoing
+from features.misc.builder.interactive.outgoing.variables import render_variables
 
 
 def _context() -> tuple[MagicMock, SimpleNamespace, SimpleNamespace]:

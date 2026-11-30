@@ -45,8 +45,8 @@ from features.misc.builder.embed.views.base import (
 )
 from features.misc.builder.formatting import format_number
 from features.misc.builder.interactive.draft import ItemDraft
-from features.misc.builder.interactive.store import Persisted, attach, persist_items, rollback
-from features.misc.builder.interactive.ui import sendable_problem
+from features.misc.builder.interactive.editor.ui import sendable_problem
+from features.misc.builder.interactive.persistence.store import Persisted, attach, persist_items, rollback
 from features.misc.builder.session import WebhookSender
 from features.misc.builder.validation import (
     build_allowed_mentions,

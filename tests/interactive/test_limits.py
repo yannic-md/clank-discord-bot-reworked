@@ -13,7 +13,7 @@ from features.misc.builder.container.views import interactive as container_views
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.views import interactive as embed_views
 from features.misc.builder.interactive.draft import DraftKind, ItemDraft
-from features.misc.builder.interactive.editor import (
+from features.misc.builder.interactive.editor.describe import (
     SECTION_BUDGET,
     SECTION_EMOJIS,
     Section,

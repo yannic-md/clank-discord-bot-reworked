@@ -9,7 +9,7 @@ from features.misc.builder.container.views import interactive as container_views
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.views import interactive as embed_views
 from features.misc.builder.interactive.draft import DraftKind, InteractiveLibrary, ItemDraft
-from features.misc.builder.interactive.editor import BLANK_LINE, BULLET, BULLET_ACTIVE, draft_sections
+from features.misc.builder.interactive.editor.describe import BLANK_LINE, BULLET, BULLET_ACTIVE, draft_sections
 from features.misc.builder.interactive.models import SelectMode
 from tests.interactive.screen_support import AnyView, find_button, only
 

@@ -17,7 +17,6 @@ from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.util.placement import place_item as place_in_embed
 from features.misc.builder.embed.util.placement import restore_rows, rows_to_data
 from features.misc.builder.embed.views import interactive as embed_views
-from features.misc.builder.interactive import runtime, store
 from features.misc.builder.interactive.conditions import CooldownTracker
 from features.misc.builder.interactive.draft import (
     DraftKind,
@@ -26,13 +25,12 @@ from features.misc.builder.interactive.draft import (
     adopt_forms,
     template_data,
 )
-from features.misc.builder.interactive.executor import ExecutionResult
-from features.misc.builder.interactive.imports import adopt_stored_forms
-from features.misc.builder.interactive.modals import (
+from features.misc.builder.interactive.editor.modals import (
     FormLookModal,
     QuestionModal,
     parse_length,
 )
+from features.misc.builder.interactive.editor.ui import open_action_editor, sendable_problem
 from features.misc.builder.interactive.models import (
     Action,
     ActionType,
@@ -48,8 +46,11 @@ from features.misc.builder.interactive.models import (
     validate_config,
     validate_form_config,
 )
-from features.misc.builder.interactive.ui import open_action_editor, sendable_problem
-from features.misc.builder.interactive.variables import render_variables
+from features.misc.builder.interactive.outgoing.variables import render_variables
+from features.misc.builder.interactive.persistence import store
+from features.misc.builder.interactive.persistence.imports import adopt_stored_forms
+from features.misc.builder.interactive.runtime import handlers as runtime
+from features.misc.builder.interactive.runtime.executor import ExecutionResult
 from tests.interactive.fakes import click_interaction
 from tests.interactive.screen_support import AnyView, component_total
 

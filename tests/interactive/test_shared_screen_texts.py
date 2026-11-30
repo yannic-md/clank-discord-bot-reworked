@@ -14,7 +14,7 @@ from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.util.placement import place_item as embed_place
 from features.misc.builder.embed.views import interactive as embed_views
 from features.misc.builder.interactive.draft import DraftKind, ItemDraft
-from features.misc.builder.interactive.editor import BLANK_LINE
+from features.misc.builder.interactive.editor.describe import BLANK_LINE
 from features.misc.builder.interactive.messages import screen
 from features.misc.builder.interactive.models import (
     Action,

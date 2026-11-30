@@ -8,9 +8,7 @@ from discord.ui import Button, Select
 
 from core.db.repositories.interactive_builder.interactive_item_repository import InteractiveItemRecord
 from core.enums.language import SupportedLanguage
-from features.misc.builder.interactive import runtime
 from features.misc.builder.interactive.conditions import CooldownTracker
-from features.misc.builder.interactive.executor import ExecutionResult
 from features.misc.builder.interactive.models import (
     Action,
     ActionType,
@@ -24,6 +22,8 @@ from features.misc.builder.interactive.models import (
     SelectConfig,
     SelectMode,
 )
+from features.misc.builder.interactive.runtime import handlers as runtime
+from features.misc.builder.interactive.runtime.executor import ExecutionResult
 from tests.interactive.fakes import FakeRole, click_interaction
 
 GUILD_ID = 1

@@ -7,9 +7,9 @@ from discord import ChannelType, ClientException, Forbidden, Member, NotFound, T
 
 from core.enums.language import SupportedLanguage
 from features.misc.builder.channels import TARGET_CHANNEL_TYPES, can_post_in, find_channel
-from features.misc.builder.interactive.action_screens import channel_select
-from features.misc.builder.interactive.executor import ClickContext, execute_actions
+from features.misc.builder.interactive.editor.action_screens import channel_select
 from features.misc.builder.interactive.models import Action, ActionType, MessagePayload
+from features.misc.builder.interactive.runtime.executor import ClickContext, execute_actions
 from tests.interactive.fakes import FakeMember, FakeRole
 
 LANGUAGE = SupportedLanguage.ENGLISH

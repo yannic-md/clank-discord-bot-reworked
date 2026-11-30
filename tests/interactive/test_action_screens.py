@@ -6,8 +6,8 @@ from discord import Member, Role
 
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
-from features.misc.builder.interactive import action_screens
-from features.misc.builder.interactive.action_screens import (
+from features.misc.builder.interactive.editor import action_screens
+from features.misc.builder.interactive.editor.action_screens import (
     MESSAGE_TYPES,
     ROLE_TYPES,
     adding_problem,
@@ -24,11 +24,11 @@ from features.misc.builder.interactive.action_screens import (
     with_roles,
     with_type,
 )
-from features.misc.builder.interactive.editor import (
+from features.misc.builder.interactive.editor.describe import (
     ACTION_GROUPS,
     action_group_options,
 )
-from features.misc.builder.interactive.modals import MessageContentModal
+from features.misc.builder.interactive.editor.modals import MessageContentModal
 from features.misc.builder.interactive.models import (
     MAX_ACTIONS_PER_ITEM,
     Action,
@@ -37,8 +37,8 @@ from features.misc.builder.interactive.models import (
     MessagePayload,
     PayloadKind,
 )
+from features.misc.builder.interactive.outgoing.templates import TemplateChoice, TemplateChoices
 from features.misc.builder.interactive.roles import RoleProblem
-from features.misc.builder.interactive.templates import TemplateChoice, TemplateChoices
 
 LANGUAGE = SupportedLanguage.ENGLISH
 

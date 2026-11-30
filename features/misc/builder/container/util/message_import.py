@@ -11,7 +11,7 @@ from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import t
 from features.misc.builder.container.util.tree import total_cost, truncate_to_budget
 from features.misc.builder.interactive.draft import BUTTONS_PER_ROW
-from features.misc.builder.interactive.imports import forget_stored_ids, import_button, import_component
+from features.misc.builder.interactive.persistence.imports import forget_stored_ids, import_button, import_component
 
 
 def _convert_component(

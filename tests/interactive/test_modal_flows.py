@@ -6,13 +6,12 @@ from discord import Member, Role
 from discord.ui import RoleSelect
 
 from core.discord_api.limits import MAX_SELECT_ITEMS
-from features.misc.builder.interactive import modals as modal_module
 from features.misc.builder.interactive.draft import MAX_ITEMS_PER_MESSAGE, DraftKind, InteractiveLibrary, ItemDraft
-from features.misc.builder.interactive.editor import problem_text
-from features.misc.builder.interactive.messages import role_problem_text, t
+from features.misc.builder.interactive.editor import modals as modal_module
+from features.misc.builder.interactive.editor.describe import problem_text
 
 # noinspection PyProtectedMember
-from features.misc.builder.interactive.modals import (
+from features.misc.builder.interactive.editor.modals import (
     ButtonModal,
     ConditionModal,
     FormLookModal,
@@ -22,9 +21,10 @@ from features.misc.builder.interactive.modals import (
     RoleOptionsModal,
     _role_select,
 )
+from features.misc.builder.interactive.messages import role_problem_text, t
 from features.misc.builder.interactive.models import Condition, ConditionType, ConfigProblem, PayloadKind, Question
+from features.misc.builder.interactive.outgoing.templates import TemplateChoice, TemplateChoices
 from features.misc.builder.interactive.roles import RoleProblem
-from features.misc.builder.interactive.templates import TemplateChoice, TemplateChoices
 from tests.interactive.screen_support import LANGUAGE
 
 

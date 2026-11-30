@@ -5,14 +5,14 @@ import pytest
 from discord.ui import Button, Select
 
 from features.misc.builder.interactive.draft import DraftKind, ItemDraft
-from features.misc.builder.interactive.messages import common, screen
-from features.misc.builder.interactive.modals import ButtonModal, ConditionModal, FormLookModal, SelectLookModal
-from features.misc.builder.interactive.models import Action, ActionType, Condition, ConditionType, MessagePayload
-from features.misc.builder.interactive.screens import action_editors
-from features.misc.builder.interactive.screens import conditions as condition_screen
+from features.misc.builder.interactive.editor.modals import ButtonModal, ConditionModal, FormLookModal, SelectLookModal
+from features.misc.builder.interactive.editor.screens import action_editors
+from features.misc.builder.interactive.editor.screens import conditions as condition_screen
 
 # noinspection PyProtectedMember
-from features.misc.builder.interactive.screens.action_editors import _MessageEditor
+from features.misc.builder.interactive.editor.screens.action_editors import _MessageEditor
+from features.misc.builder.interactive.messages import common, screen
+from features.misc.builder.interactive.models import Action, ActionType, Condition, ConditionType, MessagePayload
 from tests.interactive.screen_support import (
     LANGUAGE,
     AnyView,

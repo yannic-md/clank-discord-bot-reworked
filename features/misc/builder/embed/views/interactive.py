@@ -16,27 +16,27 @@ from features.misc.builder.embed.util.placement import (
     row_of,
 )
 from features.misc.builder.embed.views.base import BuilderScreenView, show
-from features.misc.builder.interactive.editor import BLANK_LINE, section_fields
-from features.misc.builder.interactive.hub import element_name, placement_text
-from features.misc.builder.interactive.messages import screen
-from features.misc.builder.interactive.models import Action, PayloadKind
-from features.misc.builder.interactive.payload import OutgoingMessage
-from features.misc.builder.interactive.screens.action_editors import message_action_screen, role_action_screen
-from features.misc.builder.interactive.screens.actions import actions_screen
-from features.misc.builder.interactive.screens.conditions import conditions_screen
-from features.misc.builder.interactive.screens.controls import Callback, back_button
-from features.misc.builder.interactive.screens.host import ScreenClasses, ViewHost
-from features.misc.builder.interactive.screens.hub import form_screen, hub_screen, kinds_screen
-from features.misc.builder.interactive.screens.options import options_screen
-from features.misc.builder.interactive.screens.placement import (
+from features.misc.builder.interactive.editor.describe import BLANK_LINE, section_fields
+from features.misc.builder.interactive.editor.overview import element_name, placement_text
+from features.misc.builder.interactive.editor.screens.action_editors import message_action_screen, role_action_screen
+from features.misc.builder.interactive.editor.screens.actions import actions_screen
+from features.misc.builder.interactive.editor.screens.conditions import conditions_screen
+from features.misc.builder.interactive.editor.screens.controls import Callback, back_button
+from features.misc.builder.interactive.editor.screens.host import ScreenClasses, ViewHost
+from features.misc.builder.interactive.editor.screens.hub import form_screen, hub_screen, kinds_screen
+from features.misc.builder.interactive.editor.screens.options import options_screen
+from features.misc.builder.interactive.editor.screens.placement import (
     add_back,
     add_confirmation,
     add_previews,
     add_row_movers,
     add_target_dropdown,
 )
-from features.misc.builder.interactive.screens.questions import questions_screen
-from features.misc.builder.interactive.screens.spec import Screen
+from features.misc.builder.interactive.editor.screens.questions import questions_screen
+from features.misc.builder.interactive.editor.screens.spec import Screen
+from features.misc.builder.interactive.messages import screen
+from features.misc.builder.interactive.models import Action, PayloadKind
+from features.misc.builder.interactive.outgoing.payload import OutgoingMessage
 from features.misc.builder.session import AnySelect, AnyView
 
 _PREFIX = "embed:interactive"

@@ -31,8 +31,8 @@ from features.misc.builder.container.validation import contains_mass_mention, mi
 from features.misc.builder.container.views.base import BuilderLayoutView, add_button, info_container, show
 from features.misc.builder.discord_errors import send_problem_text
 from features.misc.builder.interactive.draft import ItemDraft
-from features.misc.builder.interactive.store import Persisted, attach, persist_items, rollback
-from features.misc.builder.interactive.ui import sendable_problem
+from features.misc.builder.interactive.editor.ui import sendable_problem
+from features.misc.builder.interactive.persistence.store import Persisted, attach, persist_items, rollback
 from features.misc.builder.validation import (
     build_allowed_mentions,
     format_missing_permissions,

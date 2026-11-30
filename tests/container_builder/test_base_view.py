@@ -22,7 +22,7 @@ from features.misc.builder.container.views.base import (
     show,
     track_active_view,
 )
-from features.misc.builder.interactive.editor import Section
+from features.misc.builder.interactive.editor.describe import Section
 from tests.interactive.screen_support import make_interaction, text_of
 from tests.shared_support import (
     erroring_into_the_handler,

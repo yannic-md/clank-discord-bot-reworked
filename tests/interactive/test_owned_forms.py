@@ -10,7 +10,7 @@ from features.misc.builder.container.views import interactive as container_views
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.views import interactive as embed_views
 from features.misc.builder.interactive.draft import DraftKind, InteractiveLibrary, ItemDraft
-from features.misc.builder.interactive.modals import FormLookModal
+from features.misc.builder.interactive.editor.modals import FormLookModal
 from features.misc.builder.interactive.models import Action, ActionType, Question, SelectMode
 from features.misc.builder.interactive.models import SelectMode as Mode
 from tests.interactive.screen_support import AnyView, find_button, only, set_values

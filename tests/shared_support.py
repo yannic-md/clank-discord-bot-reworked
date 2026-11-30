@@ -8,7 +8,7 @@ from discord import NotFound
 from discord.ui import Button
 
 from features.misc.builder.interactive.draft import DraftKind, InteractiveLibrary, ItemDraft
-from features.misc.builder.interactive.store import Persisted
+from features.misc.builder.interactive.persistence.store import Persisted
 from tests.interactive.screen_support import make_interaction
 
 

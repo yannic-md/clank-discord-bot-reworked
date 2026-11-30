@@ -10,8 +10,8 @@ from features.misc.builder.container.views import interactive as container_views
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.views import interactive as embed_views
 from features.misc.builder.interactive.draft import DraftKind, ItemDraft
-from features.misc.builder.interactive.hub import delete_label
-from features.misc.builder.interactive.modals import ButtonModal
+from features.misc.builder.interactive.editor.modals import ButtonModal
+from features.misc.builder.interactive.editor.overview import delete_label
 from features.misc.builder.interactive.models import SelectMode
 from tests.interactive.screen_support import AnyView, only
 

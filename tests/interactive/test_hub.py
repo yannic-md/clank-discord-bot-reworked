@@ -22,8 +22,9 @@ from features.misc.builder.interactive.draft import (
     InteractiveLibrary,
     ItemDraft,
 )
-from features.misc.builder.interactive.editor import BLANK_LINE, draft_name, is_custom_emoji
-from features.misc.builder.interactive.hub import (
+from features.misc.builder.interactive.editor.describe import BLANK_LINE, draft_name, is_custom_emoji
+from features.misc.builder.interactive.editor.modals import ButtonModal, SelectLookModal
+from features.misc.builder.interactive.editor.overview import (
     KIND_BUTTON,
     KIND_LINK,
     KIND_ROLES,
@@ -37,7 +38,6 @@ from features.misc.builder.interactive.hub import (
     kind_view_text,
     overview_text,
 )
-from features.misc.builder.interactive.modals import ButtonModal, SelectLookModal
 from features.misc.builder.interactive.models import Action, ActionType, Condition, ConditionType, Question, SelectMode
 from features.misc.builder.session import WebhookSender
 from tests.interactive.screen_support import AnyView, find_button, set_values

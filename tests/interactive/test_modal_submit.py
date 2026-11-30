@@ -8,7 +8,7 @@ from discord import ButtonStyle, Member, Role
 
 from core.enums.language import SupportedLanguage
 from features.misc.builder.interactive.draft import MAX_ITEMS_PER_MESSAGE, DraftKind, InteractiveLibrary
-from features.misc.builder.interactive.modals import ButtonModal, ConditionModal
+from features.misc.builder.interactive.editor.modals import ButtonModal, ConditionModal
 from features.misc.builder.interactive.models import (
     Condition,
     ConditionType,

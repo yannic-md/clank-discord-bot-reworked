@@ -5,18 +5,19 @@ import pytest
 from discord.ui import ChannelSelect, RoleSelect, Select
 
 from core.enums.language import SupportedLanguage
-from features.misc.builder.interactive import action_screens
-from features.misc.builder.interactive.action_screens import (
+from features.misc.builder.interactive.draft import DraftKind
+from features.misc.builder.interactive.editor import action_screens
+from features.misc.builder.interactive.editor.action_screens import (
     MESSAGE_TYPES,
     ROLE_TYPES,
 )
-from features.misc.builder.interactive.draft import DraftKind
-from features.misc.builder.interactive.editor import (
+from features.misc.builder.interactive.editor.describe import (
     ACTION_GROUPS,
     BULLET,
     BULLET_ACTIVE,
 )
-from features.misc.builder.interactive.modals import MessageContentModal
+from features.misc.builder.interactive.editor.modals import MessageContentModal
+from features.misc.builder.interactive.editor.screens import action_editors
 from features.misc.builder.interactive.models import (
     MAX_ACTIONS_PER_ITEM,
     Action,
@@ -27,9 +28,8 @@ from features.misc.builder.interactive.models import (
     MessagePayload,
     PayloadKind,
 )
+from features.misc.builder.interactive.outgoing.templates import TemplateChoices
 from features.misc.builder.interactive.roles import RoleProblem
-from features.misc.builder.interactive.screens import action_editors
-from features.misc.builder.interactive.templates import TemplateChoices
 from tests.interactive.screen_support import (
     button_item,
     children_of,
@@ -401,7 +401,7 @@ def test_the_add_dropdown_stops_at_three_conditions(screens: SimpleNamespace) ->
 
 
 def test_the_permission_condition_is_a_dropdown_of_the_permissions_servers_use() -> None:
-    from features.misc.builder.interactive.modals import ConditionModal
+    from features.misc.builder.interactive.editor.modals import ConditionModal
 
     modal = ConditionModal(LANGUAGE, ItemConfig(), None, ConditionType.PERMISSIONS, None, AsyncMock())
 
@@ -414,7 +414,7 @@ def test_the_permission_condition_is_a_dropdown_of_the_permissions_servers_use()
 
 
 async def test_the_chosen_permissions_become_the_condition() -> None:
-    from features.misc.builder.interactive.modals import ConditionModal
+    from features.misc.builder.interactive.editor.modals import ConditionModal
 
     config = ItemConfig()
     after = AsyncMock()
@@ -429,7 +429,7 @@ async def test_the_chosen_permissions_become_the_condition() -> None:
 
 
 async def test_deleting_the_message_needs_a_free_place_for_its_restriction() -> None:
-    from features.misc.builder.interactive.ui import open_action_editor
+    from features.misc.builder.interactive.editor.ui import open_action_editor
 
     three = [
         Condition(ConditionType.ONCE_PER_USER),

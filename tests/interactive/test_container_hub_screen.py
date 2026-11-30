@@ -7,7 +7,7 @@ from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.util.placement import place_item
 from features.misc.builder.container.views import interactive as views
 from features.misc.builder.interactive.draft import DraftKind, ItemDraft
-from features.misc.builder.interactive.editor import BULLET, describe_action, describe_condition
+from features.misc.builder.interactive.editor.describe import BULLET, describe_action, describe_condition
 from features.misc.builder.interactive.models import (
     MAX_ACTIONS_PER_ITEM,
     Action,

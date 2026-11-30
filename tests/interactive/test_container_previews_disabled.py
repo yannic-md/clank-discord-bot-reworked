@@ -13,7 +13,7 @@ from features.misc.builder.container.views import interactive as views
 from features.misc.builder.container.views.component_list import ComponentKindListView
 from features.misc.builder.container.views.gui import MainView
 from features.misc.builder.interactive.draft import DraftKind, ItemDraft
-from features.misc.builder.interactive.render import final_component, preview_component
+from features.misc.builder.interactive.editor.render import final_component, preview_component
 from tests.interactive.fakes import sample_author
 from tests.interactive.screen_support import AnyView, only
 
