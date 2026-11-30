@@ -1,11 +1,15 @@
+from collections.abc import Sequence
 from types import ModuleType, SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from discord import NotFound
+from discord.ui import Button
 
 from features.misc.builder.interactive.draft import DraftKind, InteractiveLibrary, ItemDraft
 from features.misc.builder.interactive.store import Persisted
+from tests.interactive.screen_support import make_interaction
 
 
 def filled_save_modal(modal_class: type, session: Any, *, name: str = "Rules", icon: str = "") -> Any:
@@ -52,3 +56,42 @@ def assert_back_to_sending(session: Any, draft: ItemDraft) -> None:
     """The message that was being edited is gone: the session sends a new one again, and its buttons are new as well."""
     assert session.edit_mode is False and session.target_message is None
     assert draft.db_id is None and session.library.loaded_db_ids == set()
+
+
+async def expiring_without_a_message(view: Any) -> None:
+    """A screen that was never sent can expire - there is nothing to disable."""
+    view.message = None
+    await view.on_timeout()  # does not raise
+
+
+async def expiring_with_a_message(view: Any, controls: Sequence[Any]) -> None:
+    """A screen that was sent disables its controls - in the message - when it expires."""
+    message = MagicMock(edit=AsyncMock())
+    view.message = message
+
+    await view.on_timeout()
+
+    assert all(control.disabled for control in controls)
+    message.edit.assert_awaited_once_with(view=view)
+
+
+async def expiring_after_the_message_is_gone(view: Any) -> None:
+    """A screen whose message is gone meanwhile still expires without an error."""
+    message = MagicMock(edit=AsyncMock(side_effect=NotFound(SimpleNamespace(status=404, reason="Not Found"), "gone")))
+    view.message = message
+
+    await view.on_timeout()
+
+    message.edit.assert_awaited_once()
+
+
+async def erroring_into_the_handler(view: Any, monkeypatch: pytest.MonkeyPatch, module: ModuleType) -> None:
+    """An error a control of the screen raises goes to the central error handler of `module`."""
+    handler = AsyncMock()
+    # noinspection PyUnresolvedReferences
+    monkeypatch.setattr(module, "error_handler", handler)
+    interaction, error = make_interaction(), ValueError("boom")
+
+    await view.on_error(interaction, error, Button())
+
+    handler.assert_awaited_once_with(interaction, error)
