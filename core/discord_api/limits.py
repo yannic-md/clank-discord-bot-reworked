@@ -63,7 +63,7 @@ MAX_WEBHOOK_AVATARURL: int = 2048
 MAX_THREADS_NAME: int = 100
 
 # Files
-MAX_FILE_SIZE: int = 10485760
+MAX_FILE_SIZE: int = 20971520  # 20 MiB default per file (since Aug 2026)
 
 # Components V2 (Container)
 MAX_V2_TOTAL_COMPONENTS: int = 40
