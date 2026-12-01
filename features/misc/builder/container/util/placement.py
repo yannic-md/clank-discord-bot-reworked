@@ -10,7 +10,7 @@ from features.misc.builder.container.translations import t
 from features.misc.builder.container.util.options import label_for, snippet_for
 from features.misc.builder.container.util.tree import remaining_budget
 from features.misc.builder.interactive.draft import ItemDraft, row_has_room
-from features.misc.builder.interactive.editor import draft_name, fit_lines
+from features.misc.builder.interactive.editor.describe import draft_name, fit_lines
 from features.misc.builder.interactive.messages import t as shared_t
 
 NEW_ROW_COST: int = 2

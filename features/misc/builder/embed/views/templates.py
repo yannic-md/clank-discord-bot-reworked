@@ -18,7 +18,7 @@ from features.misc.builder.embed.util.templates import (
 )
 from features.misc.builder.embed.validation import append_error
 from features.misc.builder.embed.views.base import BuilderScreenView, show, track_active_view
-from features.misc.builder.interactive.template_text import SaveStatus
+from features.misc.builder.interactive.outgoing.template_text import SaveStatus
 from features.misc.builder.media_links import unreachable_image_urls
 from features.misc.builder.tasks import run_in_background
 

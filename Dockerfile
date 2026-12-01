@@ -20,9 +20,13 @@ FROM python:3.14-slim
 WORKDIR /app
 
 # runtime-only dependency for asyncmy (mariadb client lib)
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# `upgrade` pulls in Debian security fixes the base image doesn't contain yet
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     default-mysql-client \
     && rm -rf /var/lib/apt/lists/*
+
+# pip is only needed in the builder stage (the packages are copied over from there).
+RUN pip uninstall -y pip
 
 COPY --from=builder /root/.local /root/.local
 ENV PATH=/root/.local/bin:$PATH \

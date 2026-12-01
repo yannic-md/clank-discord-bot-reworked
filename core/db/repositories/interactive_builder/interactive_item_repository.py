@@ -1,7 +1,8 @@
 from collections.abc import Collection
 from dataclasses import dataclass
+from datetime import timedelta
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 
 from core.db.base import async_session
@@ -57,6 +58,18 @@ async def get_item(item_id: int) -> InteractiveItemRecord | None:
     async with async_session() as session:
         row = await session.get(InteractiveItem, item_id)
         return _to_record(row) if row is not None else None
+
+
+async def get_items(item_ids: Collection[int]) -> list[InteractiveItemRecord]:
+    """The items with these ids that exist, ordered by id."""
+    if not item_ids:
+        return []
+
+    async with async_session() as session:
+        rows = await session.scalars(
+            select(InteractiveItem).where(InteractiveItem.id.in_(item_ids)).order_by(InteractiveItem.id)
+        )
+        return [_to_record(row) for row in rows]
 
 
 async def list_items_for_message(message_id: int) -> list[InteractiveItemRecord]:
@@ -121,6 +134,56 @@ async def delete_items_for_guild(guild_id: int) -> None:
     async with async_session() as session:
         await session.execute(delete(InteractiveItem).where(InteractiveItem.guild_id == guild_id))
         await session.commit()
+
+
+@dataclass(frozen=True, slots=True)
+class StoredMessage:
+    """A message that stored items are attached to - wherever it is."""
+
+    guild_id: int
+    channel_id: int
+    message_id: int
+
+
+async def list_stored_guild_ids() -> list[int]:
+    """The id of every guild that has stored items, once."""
+    async with async_session() as session:
+        rows = await session.scalars(select(InteractiveItem.guild_id).distinct().order_by(InteractiveItem.guild_id))
+        return list(rows)
+
+
+async def list_stored_messages() -> list[StoredMessage]:
+    """Every message that has stored items attached, once, ordered by guild, channel and message - so that the messages of
+    one channel follow each other. Items that were never attached to a message have none to list."""
+    async with async_session() as session:
+        rows = await session.execute(
+            select(InteractiveItem.guild_id, InteractiveItem.channel_id, InteractiveItem.message_id)
+            .where(InteractiveItem.channel_id.is_not(None), InteractiveItem.message_id.is_not(None))
+            .distinct()
+            .order_by(InteractiveItem.guild_id, InteractiveItem.channel_id, InteractiveItem.message_id)
+        )
+        messages: list[StoredMessage] = []
+        for guild_id, channel_id, message_id in rows:
+            if channel_id is None or message_id is None:  # the query leaves these out already
+                continue
+            messages.append(StoredMessage(guild_id, channel_id, message_id))
+        return messages
+
+
+async def delete_unattached_items(older_than: timedelta) -> int:
+    """Remove the items that never got a message - created more than `older_than` ago, so that those of a message that is
+    being sent right now are left alone - and return how many there were. The age is measured by the clock of the
+    database, which also stamped them."""
+    async with async_session() as session:
+        now = await session.scalar(select(func.now()))
+        assert now is not None  # the database always has a clock
+        result = await session.execute(
+            delete(InteractiveItem).where(
+                InteractiveItem.message_id.is_(None), InteractiveItem.created_at < now - older_than
+            )
+        )
+        await session.commit()
+        return int(result.rowcount)  # type: ignore[attr-defined]
 
 
 async def reserve_use(item_id: int, option_key: str, user_id: int) -> bool:

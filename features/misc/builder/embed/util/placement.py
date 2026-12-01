@@ -10,8 +10,8 @@ from core.db.repositories.interactive_builder.interactive_item_repository import
 from core.i18n.translator import translate
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.interactive.draft import BUTTONS_PER_ROW, ItemDraft, adopt_forms, row_has_room, template_data
-from features.misc.builder.interactive.imports import import_component
-from features.misc.builder.interactive.render import final_component
+from features.misc.builder.interactive.editor.render import final_component
+from features.misc.builder.interactive.persistence.imports import import_component
 
 MAX_ROWS: int = 5
 PREVIEW_ROWS: int = 3
@@ -44,7 +44,7 @@ def describe_placement(session: BuilderSession, item_id: int) -> str | None:
 def describe_layout(session: BuilderSession) -> str:
     """The rows as text lines, e.g. "Row 1: 🎮 Gamer · 📚 Docs" - the embed builder cannot preview buttons next to
     its own controls, so this is how the user sees what sits where."""
-    from features.misc.builder.interactive.editor import draft_name
+    from features.misc.builder.interactive.editor.describe import draft_name
 
     if not session.button_rows:
         return _t(session, "info.placement.empty")

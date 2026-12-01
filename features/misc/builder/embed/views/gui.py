@@ -30,7 +30,7 @@ from features.misc.builder.embed.views.interactive import InteractiveHubView
 from features.misc.builder.embed.views.send import SendConfirmView, save_message_changes
 from features.misc.builder.embed.views.templates import TemplatesView
 from features.misc.builder.embed.views.webhook import WebhookView
-from features.misc.builder.interactive.hub import owned_counts, owned_text
+from features.misc.builder.interactive.editor.overview import owned_counts, owned_text
 from features.misc.builder.interactive.models import INTERACTIVE_EMOJI
 
 _SELECT_OPTION_VALUES: list[tuple[str, str]] = [

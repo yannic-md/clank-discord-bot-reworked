@@ -1,6 +1,5 @@
 from discord import Colour, Interaction
 from discord.ui import ActionRow, Container, TextDisplay
-from discord.ui.view import BaseView
 
 from features.misc.builder.container.models import ComponentKind
 from features.misc.builder.container.session import ContainerBuilderSession
@@ -25,26 +24,27 @@ from features.misc.builder.container.views.base import (
     sections_container,
     show,
 )
-from features.misc.builder.interactive.hub import element_name
-from features.misc.builder.interactive.messages import screen
-from features.misc.builder.interactive.models import Action, PayloadKind
-from features.misc.builder.interactive.payload import OutgoingMessage
-from features.misc.builder.interactive.screens.action_editors import message_action_screen, role_action_screen
-from features.misc.builder.interactive.screens.actions import actions_screen
-from features.misc.builder.interactive.screens.conditions import conditions_screen
-from features.misc.builder.interactive.screens.controls import Callback, back_button
-from features.misc.builder.interactive.screens.host import ScreenClasses, ViewHost
-from features.misc.builder.interactive.screens.hub import form_screen, hub_screen, kinds_screen
-from features.misc.builder.interactive.screens.options import options_screen
-from features.misc.builder.interactive.screens.placement import (
+from features.misc.builder.interactive.editor.overview import element_name
+from features.misc.builder.interactive.editor.screens.action_editors import message_action_screen, role_action_screen
+from features.misc.builder.interactive.editor.screens.actions import actions_screen
+from features.misc.builder.interactive.editor.screens.conditions import conditions_screen
+from features.misc.builder.interactive.editor.screens.controls import Callback, back_button
+from features.misc.builder.interactive.editor.screens.host import ScreenClasses, ViewHost
+from features.misc.builder.interactive.editor.screens.hub import form_screen, hub_screen, kinds_screen
+from features.misc.builder.interactive.editor.screens.options import options_screen
+from features.misc.builder.interactive.editor.screens.placement import (
     add_back,
     add_confirmation,
     add_previews,
     add_row_movers,
     add_target_dropdown,
 )
-from features.misc.builder.interactive.screens.questions import questions_screen
-from features.misc.builder.interactive.screens.spec import Screen
+from features.misc.builder.interactive.editor.screens.questions import questions_screen
+from features.misc.builder.interactive.editor.screens.spec import Screen
+from features.misc.builder.interactive.messages import screen
+from features.misc.builder.interactive.models import Action, PayloadKind
+from features.misc.builder.interactive.outgoing.payload import OutgoingMessage
+from features.misc.builder.session import AnyView
 
 
 class ContainerHost(ViewHost[ContainerBuilderSession]):
@@ -54,7 +54,7 @@ class ContainerHost(ViewHost[ContainerBuilderSession]):
         """Create the host of one session."""
         super().__init__(session, _SCREENS, PayloadKind.CONTAINER)
 
-    async def show(self, interaction: Interaction, view: BaseView) -> None:
+    async def show(self, interaction: Interaction, view: AnyView) -> None:
         """Replace the screen that is shown with `view`."""
         assert isinstance(view, BuilderLayoutView)
         await show(interaction, view)
@@ -310,7 +310,7 @@ class PlacementView(InteractiveLayoutView):
         self.render(page)
 
 
-def _main_view(session: ContainerBuilderSession) -> BaseView:
+def _main_view(session: ContainerBuilderSession) -> AnyView:
     """The main screen of the container builder (imported here: it leads to the screens above)."""
     from features.misc.builder.container.views.gui import MainView
 

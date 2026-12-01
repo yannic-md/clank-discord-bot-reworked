@@ -1,14 +1,14 @@
 import contextlib
 
 from discord import Colour, Embed, HTTPException, Interaction, Message, NotFound
-from discord.ui import Button, ChannelSelect, Item, MentionableSelect, RoleSelect, Select, UserSelect, View
+from discord.ui import Button, Item, View
 
 from core.i18n.translator import translate
 from core.setup.errors import error_handler
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.util.embed_ops import embed_snippet, non_empty_embeds
 from features.misc.builder.embed.validation import append_error
-from features.misc.builder.session import BUILDER_VIEW_TIMEOUT
+from features.misc.builder.session import BUILDER_VIEW_TIMEOUT, AnySelect
 
 
 class BuilderScreenView(View):
@@ -32,7 +32,7 @@ class BuilderScreenView(View):
             return
 
         for child in self.children:
-            if isinstance(child, (Button, Select, UserSelect, RoleSelect, MentionableSelect, ChannelSelect)):
+            if isinstance(child, Button | AnySelect):
                 child.disabled = True
 
         with contextlib.suppress(HTTPException, NotFound):

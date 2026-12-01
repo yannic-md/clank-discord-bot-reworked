@@ -7,7 +7,7 @@ requires-python = ">=3.14"
 #                       LINTING (RUFF & MYPY)
 
 [tool.ruff]
-required-version = "0.15.20"
+required-version = "0.17.6"
 line-length = 125
 target-version = "py314"
 
@@ -58,6 +58,9 @@ disallow_any_generics = false
 [[tool.mypy.overrides]]
 module = "tests.*"
 disallow_untyped_defs = false
+# the tests work with fakes (mocks, `SimpleNamespace`) and with what discord.py leaves untyped, which is `Any`
+warn_return_any = false
+disallow_untyped_calls = false
 
 
 #                       TESTING-STUFF
@@ -75,7 +78,12 @@ omit = [
 ]
 
 [tool.coverage.report]
+# the folders of the project are no packages (they have no `__init__.py`): without this, a file that no test imports is
+# not reported at all - it would look as if it were covered
+include_namespace_packages = true
 exclude_lines = [
     "pragma: no cover",
     "if __name__ == .__main__.:",
+    # the body of a stub that only declares an interface (a `Protocol` member): there is nothing in it to run
+    "^\\s*\\.\\.\\.$",
 ]
