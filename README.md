@@ -10,13 +10,13 @@
 
 <h4 align="center">
   <a href="https://www.sqlalchemy.org/">
-    <img src="https://img.shields.io/badge/sqlalchemy-2.0.51-2980b9?style=for-the-badge" alt="sqlalchemy version" style="height: 25px;">
+    <img src="https://img.shields.io/badge/sqlalchemy-2.1.9-2980b9?style=for-the-badge" alt="sqlalchemy version" style="height: 25px;">
   </a>
   <a href="https://github.com/long2ice/asyncmy">
-    <img src="https://img.shields.io/badge/asyncmy-0.2.11-2980b9?style=for-the-badge" alt="asyncmy version" style="height: 25px;">
+    <img src="https://img.shields.io/badge/asyncmy-0.2.18-2980b9?style=for-the-badge" alt="asyncmy version" style="height: 25px;">
   </a>
   <a href="https://alembic.sqlalchemy.org/en/latest/">
-    <img src="https://img.shields.io/badge/alembic-1.18.5-2980b9?style=for-the-badge" alt="alembic version" style="height: 25px;">
+    <img src="https://img.shields.io/badge/alembic-1.20.1-2980b9?style=for-the-badge" alt="alembic version" style="height: 25px;">
   </a>
   <br />
   <a href="https://docs.python.org/3.14/whatsnew/3.14.html">
