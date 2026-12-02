@@ -60,6 +60,10 @@ class ExecutionResult:
     confirmations: list[str] = field(default_factory=list)
     """What went through without the user seeing it happen (a private message, a message in a channel, the deleted
     message), one line each - a reply of the item replaces them, as it answers for the item itself."""
+    acted: bool = True
+    """Whether anything took effect: a role was handed out or taken away (or needed no change), a message was sent, the
+    message was deleted. A click where nothing did - every message failed, every role was out of reach - costs the person
+    neither the use of a "once per person" item nor the cooldown: they can try again once it is fixed."""
 
 
 def _mention_rules(member: Member) -> AllowedMentions:
@@ -188,9 +192,9 @@ async def execute_actions(
         HTTPException: Discord rejected the role change.
     """
     if not actions:
-        return ExecutionResult(text=t(click.language, "result.no_actions"))
+        return ExecutionResult(text=t(click.language, "result.no_actions"), acted=False)
 
-    result = ExecutionResult()
+    result = ExecutionResult(acted=False)
     role_actions = [action for action in actions if action.type in ROLE_ACTIONS]
     role_text = ""
     if role_actions:
@@ -202,6 +206,7 @@ async def execute_actions(
         await apply_role_plan(click.member, plan, reason=reason)
         role_text = role_plan_text(click.language, plan)
         result.broken = bool(plan.skipped)  # roles that are deleted or out of the bot's reach
+        result.acted = plan.changes_anything or not plan.skipped
 
     for action in actions:
         if action.type not in MESSAGE_ACTIONS:  # roles are done, deleting follows, a form is not run here
@@ -219,8 +224,10 @@ async def execute_actions(
         if problem is not None:
             result.lines.append(problem.text)
             result.broken = result.broken or problem.broken
-        elif confirmation is not None:
-            result.confirmations.append(confirmation)
+        else:
+            result.acted = True
+            if confirmation is not None:
+                result.confirmations.append(confirmation)
 
     if any(action.type is ActionType.DELETE_MESSAGE for action in actions):
         # an item that is not restricted to chosen people may not delete: that is for the editor to prevent, not a fault
@@ -229,6 +236,7 @@ async def execute_actions(
             result.lines.append(problem.text)
             result.broken = result.broken or problem.broken
         else:
+            result.acted = True
             result.confirmations.append(t(click.language, "result.deleted"))
 
     result.text = _summary(click.language, result, role_text=role_text)
@@ -264,4 +272,4 @@ async def execute_role_menu(
     manageable = _manageable_roles(click.member, menu)
     plan: RolePlan = plan_menu_roles({role.id for role in click.member.roles}, menu, selected, manageable)
     await apply_role_plan(click.member, plan, reason=reason)
-    return ExecutionResult(text=role_plan_text(click.language, plan))
+    return ExecutionResult(text=role_plan_text(click.language, plan), acted=plan.changes_anything or not plan.skipped)

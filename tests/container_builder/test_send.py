@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from discord import HTTPException, Member, Message, NotFound, TextChannel
 
-from core.discord_api.limits import MAX_V2_TOTAL_TEXT_LENGTH
-from features.misc.builder.container.models import ComponentKind, ComponentNode
+from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS, MAX_V2_TOTAL_MEDIA_ITEMS, MAX_V2_TOTAL_TEXT_LENGTH
+from features.misc.builder.container.models import ComponentKind, ComponentNode, GalleryItem
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import t, ts
 from features.misc.builder.container.views import send as send_module
@@ -201,6 +201,29 @@ async def test_a_message_with_more_text_than_discord_takes_is_refused(setup: _Se
     setup.persist.assert_not_awaited()
 
 
+def _too_many_pictures() -> list[ComponentNode]:
+    """Galleries of ten pictures: one more than a message holds."""
+    galleries = MAX_V2_TOTAL_MEDIA_ITEMS // MAX_V2_MEDIA_GALLERY_ITEMS + 1
+    return [
+        ComponentNode(
+            id=number,
+            kind=ComponentKind.MEDIA_GALLERY,
+            gallery_items=[GalleryItem(f"https://x/{number}-{n}.png") for n in range(MAX_V2_MEDIA_GALLERY_ITEMS)],
+        )
+        for number in range(1, galleries + 1)
+    ]
+
+
+async def test_a_message_with_more_pictures_than_discord_takes_is_refused(setup: _Setup) -> None:
+    setup.session.components[:] = _too_many_pictures()
+
+    interaction = await _confirm(setup)
+
+    assert t(LANGUAGE, "errors.media_total", max=MAX_V2_TOTAL_MEDIA_ITEMS) in view_text(shown_view(interaction))
+    setup.persist.assert_not_awaited()
+    setup.channel.send.assert_not_awaited()
+
+
 async def test_a_message_is_sent_to_the_channel_and_its_buttons_are_attached_to_it(setup: _Setup) -> None:
     view = SendConfirmView(setup.session)
     interaction = await click_button(view, ts(LANGUAGE, "buttons.confirm_yes"))
@@ -349,6 +372,15 @@ async def test_nothing_is_saved_when_there_is_more_text_than_discord_takes(editi
     interaction, _ = await _save(editing)
 
     assert t(LANGUAGE, "errors.total_text", max=MAX_V2_TOTAL_TEXT_LENGTH) in view_text(shown_view(interaction))
+    editing.persist.assert_not_awaited()
+
+
+async def test_nothing_is_saved_when_there_are_more_pictures_than_discord_takes(editing: _Setup) -> None:
+    editing.session.components[:] = _too_many_pictures()
+
+    interaction, _ = await _save(editing)
+
+    assert t(LANGUAGE, "errors.media_total", max=MAX_V2_TOTAL_MEDIA_ITEMS) in view_text(shown_view(interaction))
     editing.persist.assert_not_awaited()
 
 

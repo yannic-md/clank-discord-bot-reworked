@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 import pytest
 from discord import Attachment, Colour, SeparatorSpacing
 
-from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS, MAX_V2_TOTAL_TEXT_LENGTH
+from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS, MAX_V2_TOTAL_MEDIA_ITEMS, MAX_V2_TOTAL_TEXT_LENGTH
 from features.misc.builder.container.modals.content import ContainerModal, SeparatorModal, TextDisplayModal
 from features.misc.builder.container.modals.fields import spoiler_group, spoiler_label
 from features.misc.builder.container.modals.media import MediaGalleryItemModal, ThumbnailModal
@@ -463,3 +463,78 @@ async def test_an_item_that_is_edited_cannot_get_a_file_that_is_no_media() -> No
 
     assert node.gallery_items[0].media_url == "https://x/0.png"
     assert t(LANGUAGE, "errors.gallery_invalid_media") in view_text(shown_view(interaction))
+
+
+# ------------------------------------------------------------------ the media of the whole message
+
+
+def _use_up_the_media(session: ContainerBuilderSession, *, left: int = 0) -> None:
+    """Galleries of ten pictures until only `left` of the pictures a message may hold are free."""
+    remaining = MAX_V2_TOTAL_MEDIA_ITEMS - left
+    while remaining > 0:
+        count = min(MAX_V2_MEDIA_GALLERY_ITEMS, remaining)
+        _gallery(session, *[GalleryItem(f"https://x/{remaining}-{n}.png") for n in range(count)])
+        remaining -= count
+
+
+async def test_pictures_beyond_the_media_limit_of_the_message_are_refused() -> None:
+    session, interaction = _session(), make_interaction()
+    _use_up_the_media(session)
+    empty = _gallery(session)
+
+    await _gallery_modal(session, empty, _upload()).on_submit(interaction)
+
+    assert empty.gallery_items == []
+    assert t(LANGUAGE, "errors.media_total", max=MAX_V2_TOTAL_MEDIA_ITEMS) in view_text(shown_view(interaction))
+
+
+async def test_the_pictures_of_one_upload_may_not_cross_the_media_limit_either() -> None:
+    session, interaction = _session(), make_interaction()
+    _use_up_the_media(session, left=2)
+    empty = _gallery(session)
+
+    await _gallery_modal(session, empty, _upload(), _upload(), _upload()).on_submit(interaction)
+
+    assert empty.gallery_items == []
+    assert t(LANGUAGE, "errors.media_total", max=MAX_V2_TOTAL_MEDIA_ITEMS) in view_text(shown_view(interaction))
+
+
+async def test_the_last_pictures_the_message_has_room_for_are_taken() -> None:
+    session, interaction = _session(), make_interaction()
+    _use_up_the_media(session, left=2)
+    empty = _gallery(session)
+
+    await _gallery_modal(session, empty, _upload(url="https://x/a.png"), _upload(url="https://x/b.png")).on_submit(
+        interaction
+    )
+
+    assert [item.media_url for item in empty.gallery_items] == ["https://x/a.png", "https://x/b.png"]
+
+
+def test_the_gallery_modal_offers_only_as_many_files_as_the_message_has_room_for() -> None:
+    session = _session()
+    _use_up_the_media(session, left=3)
+    empty = _gallery(session)
+
+    assert MediaGalleryItemModal(session, node_id=empty.id, item_index=None).media_input.max_values == 3
+
+
+async def test_a_new_thumbnail_is_refused_when_the_message_holds_the_most_media() -> None:
+    session, interaction = _session(), make_interaction()
+    _use_up_the_media(session)
+    node = _add(session, ComponentKind.TEXT_DISPLAY, content="Text")
+
+    await _thumbnail_modal(session, node, _upload()).on_submit(interaction)
+
+    assert not node.has_thumbnail
+    assert t(LANGUAGE, "errors.media_total", max=MAX_V2_TOTAL_MEDIA_ITEMS) in view_text(shown_view(interaction))
+
+
+async def test_a_thumbnail_can_be_replaced_when_the_message_holds_the_most_media() -> None:
+    session, interaction = _session(), make_interaction()
+    _use_up_the_media(session, left=1)
+    node = _add(session, ComponentKind.TEXT_DISPLAY, content="Text", thumbnail_url="https://x/old.png")
+
+    await _thumbnail_modal(session, node, _upload(url="https://x/new.png")).on_submit(interaction)
+
+    assert node.thumbnail_url == "https://x/new.png"

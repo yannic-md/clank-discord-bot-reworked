@@ -5,12 +5,13 @@ from core.discord_api.limits import (
     MAX_V2_MEDIA_GALLERY_ITEM_DESCRIPTION,
     MAX_V2_MEDIA_GALLERY_ITEMS,
     MAX_V2_THUMBNAIL_DESCRIPTION,
+    MAX_V2_TOTAL_MEDIA_ITEMS,
 )
 from features.misc.builder.container.modals.fields import spoiler_group, spoiler_label
 from features.misc.builder.container.models import MAX_USER_COMPONENTS, ComponentKind, GalleryItem
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import t, ts
-from features.misc.builder.container.util.tree import find_node, find_parent, remaining_budget
+from features.misc.builder.container.util.tree import find_node, find_parent, media_count, remaining_budget
 from features.misc.builder.container.validation import is_valid_media_attachment
 from features.misc.builder.validation import is_valid_image_attachment
 
@@ -91,6 +92,10 @@ class ThumbnailModal(Modal):
             await back(t(session.language, "errors.component_limit", limit=MAX_USER_COMPONENTS))
             return
 
+        if not node.has_thumbnail and media_count(session.components) >= MAX_V2_TOTAL_MEDIA_ITEMS:
+            await back(t(session.language, "errors.media_total", max=MAX_V2_TOTAL_MEDIA_ITEMS))
+            return
+
         node.thumbnail_url = uploaded.url
         node.thumbnail_description = description
         node.thumbnail_spoiler = spoiler
@@ -114,7 +119,9 @@ class MediaGalleryItemModal(Modal):
 
         # Adding accepts as many files at once as the gallery still has free slots (each file
         # becomes its own item); editing always targets exactly one item.
-        free_slots = max(1, MAX_V2_MEDIA_GALLERY_ITEMS - len(node.gallery_items))
+        room_in_gallery = MAX_V2_MEDIA_GALLERY_ITEMS - len(node.gallery_items)
+        room_in_message = MAX_V2_TOTAL_MEDIA_ITEMS - media_count(session.components)
+        free_slots = max(1, min(room_in_gallery, room_in_message))
         max_files = free_slots if existing is None else 1
         # `min_values=0` is what makes the field really optional when editing (keeps the current file).
         self.media_input: FileUpload = FileUpload(
@@ -174,6 +181,10 @@ class MediaGalleryItemModal(Modal):
         if len(node.gallery_items) + len(uploads) > MAX_V2_MEDIA_GALLERY_ITEMS:
             error = t(session.language, "errors.gallery_max_items", max=MAX_V2_MEDIA_GALLERY_ITEMS)
             await back(None, error)
+            return
+
+        if media_count(session.components) + len(uploads) > MAX_V2_TOTAL_MEDIA_ITEMS:
+            await back(None, t(session.language, "errors.media_total", max=MAX_V2_TOTAL_MEDIA_ITEMS))
             return
 
         first_new_index = len(node.gallery_items)

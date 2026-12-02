@@ -16,6 +16,7 @@ from features.misc.builder.container.util.tree import (
     describe_location,
     find_node,
     is_empty_node,
+    media_count,
     truncate_to_budget,
 )
 from features.misc.builder.container.validation import (
@@ -109,6 +110,27 @@ def test_the_media_of_a_draft_are_listed_once_in_the_order_they_were_found() -> 
     urls = component_media_urls([with_thumbnail, gallery, _box(session, inside), _text(session)])
 
     assert urls == ["https://x/t.png", "https://x/1.png", "http://x/inner.png"]  # no duplicates, nothing that is no link
+
+
+def test_media_is_counted_over_galleries_thumbnails_and_what_is_inside_containers() -> None:
+    session = container_session()
+    with_thumbnail = ComponentNode(
+        id=session.new_id(), kind=ComponentKind.TEXT_DISPLAY, content="a", thumbnail_url="https://x/t.png"
+    )
+    gallery = ComponentNode(
+        id=session.new_id(),
+        kind=ComponentKind.MEDIA_GALLERY,
+        gallery_items=[GalleryItem("https://x/1.png"), GalleryItem("https://x/2.png")],
+    )
+    inside = ComponentNode(
+        id=session.new_id(), kind=ComponentKind.MEDIA_GALLERY, gallery_items=[GalleryItem("https://x/3.png")]
+    )
+    thumbnail_inside = ComponentNode(
+        id=session.new_id(), kind=ComponentKind.TEXT_DISPLAY, content="b", thumbnail_url="https://x/4.png"
+    )
+
+    assert media_count([]) == 0 and media_count([_text(session)]) == 0
+    assert media_count([with_thumbnail, gallery, _box(session, inside, thumbnail_inside), _text(session)]) == 1 + 2 + 1 + 1
 
 
 # ------------------------------------------------------------------ rendering

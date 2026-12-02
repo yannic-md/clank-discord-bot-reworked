@@ -460,3 +460,52 @@ async def test_a_message_that_turns_out_empty_is_reported_and_has_the_item_looke
 
     assert result.text == t(SupportedLanguage.ENGLISH, "result.message_unavailable")
     assert result.broken is True and not result.replied
+
+
+# ------------------------------------------------------------------ did anything take effect?
+
+
+async def test_a_run_where_nothing_took_effect_is_marked_so(apply: AsyncMock) -> None:
+    nothing_to_do = await _run(_click(), [])
+    out_of_reach = await _run(_click(), [Action(ActionType.ROLE_ADD, roles=(2,))])  # 2 is above the bot
+    channel_gone = await _run(_click(), [Action(ActionType.SEND_CHANNEL, payload=MessagePayload("hi"), channel_id=404)])
+    no_message = await _run(_click(), [Action(ActionType.REPLY)])  # no payload: a damaged row
+    closed = _click()
+    closed.dm.side_effect = Forbidden(MagicMock(status=403, reason=""), "closed")
+    unreachable = await _run(closed, [Action(ActionType.DM_USER, payload=MessagePayload("psst"))])
+    not_allowed = await _run(_click(), [Action(ActionType.DELETE_MESSAGE)], restricted=False)
+    forbidden = _click()
+    forbidden.deleted.side_effect = Forbidden(MagicMock(status=403, reason=""), "no")
+    not_deleted = await _run(forbidden, [Action(ActionType.DELETE_MESSAGE)], restricted=True)
+
+    runs = (nothing_to_do, out_of_reach, channel_gone, no_message, unreachable, not_allowed, not_deleted)
+    assert [result.acted for result in runs] == [False] * len(runs)
+
+
+async def test_a_run_where_something_took_effect_is_marked_so(apply: AsyncMock) -> None:
+    role = await _run(_click(), [Action(ActionType.ROLE_ADD, roles=(1,))])
+    partly = await _run(_click(), [Action(ActionType.ROLE_ADD, roles=(1, 2))])  # 2 is skipped, 1 is handed out
+    nothing_to_change = await _run(_click(LOW), [Action(ActionType.ROLE_ADD, roles=(1,))])
+    reply = await _run(_click(), [Action(ActionType.REPLY, payload=MessagePayload("hi"))])
+    dm = await _run(_click(), [Action(ActionType.DM_USER, payload=MessagePayload("psst"))])
+    channel = await _run(_click(), [Action(ActionType.SEND_CHANNEL, payload=MessagePayload("hi"), channel_id=7)])
+    deleted = await _run(_click(), [Action(ActionType.DELETE_MESSAGE)], restricted=True)
+
+    runs = (role, partly, nothing_to_change, reply, dm, channel, deleted)
+    assert [result.acted for result in runs] == [True] * len(runs)
+
+
+async def test_a_message_that_went_out_counts_even_if_the_roles_were_out_of_reach(apply: AsyncMock) -> None:
+    actions = [Action(ActionType.ROLE_ADD, roles=(2,)), Action(ActionType.REPLY, payload=MessagePayload("hi"))]
+
+    result = await _run(_click(), actions)
+
+    assert result.acted and result.broken
+
+
+async def test_a_role_dropdown_where_no_role_was_in_reach_took_no_effect(apply: AsyncMock) -> None:
+    out_of_reach = await execute_role_menu(_click(), menu=[2], selected=[2], reason="test")
+    swapped = await execute_role_menu(_click(LOW), menu=[1, 6], selected=[6], reason="test")
+    unchanged = await execute_role_menu(_click(LOW), menu=[1], selected=[1], reason="test")
+
+    assert not out_of_reach.acted and swapped.acted and unchanged.acted
