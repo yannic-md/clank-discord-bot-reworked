@@ -548,7 +548,6 @@ async def test_a_message_without_content_is_not_saved(session: ContainerBuilderS
 async def test_a_new_template_is_refused_when_the_library_is_full(
     session: ContainerBuilderSession, library_db: FakeLibraryDb, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # noinspection PyUnresolvedReferences
     monkeypatch.setattr(service, "MAX_TEMPLATES_PERSONAL", 2)
     _add(library_db, session, "One")
     _add(library_db, session, "Two")
@@ -562,7 +561,6 @@ async def test_a_new_template_is_refused_when_the_library_is_full(
 async def test_an_existing_template_can_be_overwritten_even_when_the_limit_is_reached(
     session: ContainerBuilderSession, library_db: FakeLibraryDb, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # noinspection PyUnresolvedReferences
     monkeypatch.setattr(service, "MAX_TEMPLATES_PERSONAL", 2)
     _add(library_db, session, "One")
     _add(library_db, session, "Two", "old")
