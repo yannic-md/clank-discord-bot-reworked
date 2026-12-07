@@ -2,7 +2,6 @@ import logging
 from datetime import UTC, datetime
 from types import SimpleNamespace
 from typing import Any, cast
-from unittest.mock import AsyncMock
 
 import pytest
 from discord import Embed
@@ -10,7 +9,6 @@ from discord.components import ActionRow as ActionRowComponent
 
 from core.db.repositories.embed_builder.embed_template_repository import EmbedTemplateRecord
 from features.misc.builder.embed.session import BuilderSession, is_own_message
-from features.misc.builder.embed.util import templates as template_module
 from features.misc.builder.embed.util.embed_ops import (
     embed_snippet,
     is_empty_embed,
@@ -19,15 +17,10 @@ from features.misc.builder.embed.util.embed_ops import (
     non_empty_embeds,
 )
 from features.misc.builder.embed.util.placement import MAX_ROWS, build_view, import_rows
-from features.misc.builder.embed.util.templates import (
-    EmbedTemplate,
-    delete_user_template,
-    embed_image_urls,
-    load_user_templates,
-    save_user_template,
-)
+from features.misc.builder.embed.util.templates import embed_image_urls, template_from_record
 from features.misc.builder.interactive.draft import BUTTONS_PER_ROW, DraftKind
 from tests.interactive.screen_support import embed_session
+from tests.shared_support import dicts
 
 # ------------------------------------------------------------------ fields and embeds
 
@@ -153,66 +146,34 @@ def test_a_message_is_the_bots_own_when_its_author_is_the_bot() -> None:
 
 def _record(*embeds_data: object, name: str = "Rules") -> EmbedTemplateRecord:
     return EmbedTemplateRecord(
+        id=1,
+        user_id=7,
+        guild_id=0,
         name=name,
         icon="📜",
         content="Text",
         embeds_data=cast(list[dict[str, object]], list(embeds_data)),
-        rows_data=[[{"label": "x"}]],
+        rows_data=[dicts({"label": "x"})],
     )
 
 
-@pytest.fixture
-def repo(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
-    store = SimpleNamespace(
-        list_user_templates=AsyncMock(return_value=[]), upsert_user_template=AsyncMock(), delete_user_template=AsyncMock()
-    )
-    monkeypatch.setattr(template_module, "repo", store)
-    return store
+def test_the_template_of_a_record_comes_back_as_embeds() -> None:
+    template = template_from_record(_record({"title": "Hello", "fields": [{"name": "n", "value": "v"}]}))
 
-
-async def test_the_templates_of_a_user_come_back_as_embeds(repo: SimpleNamespace) -> None:
-    repo.list_user_templates.return_value = [_record({"title": "Hello", "fields": [{"name": "n", "value": "v"}]})]
-
-    (template,) = await load_user_templates(7)
-
-    repo.list_user_templates.assert_awaited_once_with(7)
     assert (template.name, template.icon, template.content) == ("Rules", "📜", "Text")
     assert template.button_rows == [[{"label": "x"}]] and template.dropped_embeds == 0
     assert template.embeds[0].title == "Hello" and template.embeds[0].fields[0].name == "n"
 
 
 @pytest.mark.parametrize("broken", [{"author": "not a dict"}, {"fields": "not a list"}, "not an embed at all"])
-async def test_an_embed_that_cannot_be_rebuilt_is_dropped_and_the_rest_still_loads(
-    repo: SimpleNamespace, broken: object, caplog: pytest.LogCaptureFixture
+def test_an_embed_that_cannot_be_rebuilt_is_dropped_and_the_rest_still_loads(
+    broken: object, caplog: pytest.LogCaptureFixture
 ) -> None:
-    repo.list_user_templates.return_value = [_record({"title": "Fine"}, broken)]
-
     with caplog.at_level(logging.WARNING, logger="discord"):
-        (template,) = await load_user_templates(7)
+        template = template_from_record(_record({"title": "Fine"}, broken))
 
     assert [embed.title for embed in template.embeds] == ["Fine"] and template.dropped_embeds == 1
     assert "skipping unrebuildable embed" in caplog.text
-
-
-async def test_a_template_is_stored_by_its_embeds_as_data(repo: SimpleNamespace) -> None:
-    template = EmbedTemplate("Rules", "📜", "Text", [Embed(title="Hello")], button_rows=[[{"label": "x"}]])
-
-    await save_user_template(7, template)
-
-    repo.upsert_user_template.assert_awaited_once_with(
-        user_id=7,
-        name="Rules",
-        icon="📜",
-        content="Text",
-        embeds_data=[dict(Embed(title="Hello").to_dict())],
-        rows_data=[[{"label": "x"}]],
-    )
-
-
-async def test_a_template_is_deleted_by_its_name(repo: SimpleNamespace) -> None:
-    await delete_user_template(7, "Rules")
-
-    repo.delete_user_template.assert_awaited_once_with(7, "Rules")
 
 
 def test_the_images_of_the_embeds_are_listed_once_each_without_what_is_no_link() -> None:
@@ -278,7 +239,9 @@ def test_a_button_that_is_no_longer_in_the_library_is_left_out_of_the_view() -> 
 
     view = build_view(session)
 
-    assert view is not None and [child.row for child in view.children] == [0] and len(view.children) == 1
+    assert view is not None
+    assert [child.row for child in view.children] == [0]
+    assert len(view.children) == 1
 
 
 def test_a_row_of_buttons_that_are_all_gone_leaves_no_view() -> None:

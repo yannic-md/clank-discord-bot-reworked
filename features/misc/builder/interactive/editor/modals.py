@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from discord import Guild, Interaction, Member, Role, SelectOption, TextStyle
 from discord import RadioGroupOption as RadioOption
-from discord.ui import Label, Modal, RadioGroup, RoleSelect, Select, TextInput
+from discord.ui import Label, Modal, RadioGroup, RoleSelect, Select, TextDisplay, TextInput
 
 from core.discord_api.limits import (
     MAX_BUTTON_LABEL,
@@ -29,7 +29,7 @@ from features.misc.builder.interactive.draft import (
     OptionDraft,
 )
 from features.misc.builder.interactive.editor.describe import conflict_text, problem_text
-from features.misc.builder.interactive.messages import common, role_problem_text, t
+from features.misc.builder.interactive.messages import role_problem_text, t
 from features.misc.builder.interactive.models import (
     CONDITION_PERMISSIONS,
     MAX_CONDITION_ROLES,
@@ -47,7 +47,6 @@ from features.misc.builder.interactive.models import (
     validate_config,
     validate_question,
 )
-from features.misc.builder.interactive.outgoing.templates import TemplateChoice, TemplateChoices
 from features.misc.builder.interactive.roles import role_problem
 from features.misc.builder.validation import convert_to_emoji, is_valid_url
 
@@ -322,39 +321,23 @@ AfterOption = Callable[[Interaction, str | None, str | None], Awaitable[None]]
 """Called when an option modal is done: the interaction, the key of the option to show next and an error text, if any."""
 
 
-def _template_select(language: SupportedLanguage, choices: list[TemplateChoice], selected: str | None) -> Select:
-    """A dropdown of saved templates in which none (or one) can be chosen."""
-    return Select(
-        placeholder=common(language, "placeholders.templates_select"),
-        required=False,
-        min_values=0,
-        max_values=1,
-        options=[
-            SelectOption(label=choice.name[:100], value=choice.name, emoji=choice.icon, default=choice.name == selected)
-            for choice in choices
-        ],
-    )
-
-
 AfterContent = Callable[[Interaction, MessagePayload | None, str | None], Awaitable[None]]
 """Called when the modal of a message is done: the interaction, the message it describes and an error text, if any."""
 
 
 class MessageContentModal(Modal):
-    """Modal to write the message of a message action: a text, or a saved embed or container template."""
+    """Modal to write the text of a message action. A saved template is not written but picked, on a screen of its own.
+    A text of one's own and a template are alternatives: what is written here takes the place of the template."""
 
-    def __init__(
-        self,
-        language: SupportedLanguage,
-        payload: MessagePayload | None,
-        templates: TemplateChoices,
-        after: AfterContent,
-    ) -> None:
-        """`payload` is the message so far, `templates` the saved templates a snapshot can be taken of."""
+    def __init__(self, language: SupportedLanguage, payload: MessagePayload | None, after: AfterContent) -> None:
+        """`payload` is the message so far."""
         super().__init__(title=_title(language, "modals.message_action.title"))
         self.language = language
         self.after = after
-        self.templates = templates
+
+        if payload is not None and not payload.is_empty and payload.kind is not PayloadKind.TEXT:
+            name = (payload.template_name or "?").replace("`", "'")
+            self.add_item(TextDisplay(t(language, "modals.message_action.replaces_template", name=name)))
 
         # The question is the text of the `Label` around the input - Discord refuses a label on the input itself.
         self.text_input: TextInput = TextInput(
@@ -367,63 +350,10 @@ class MessageContentModal(Modal):
         )
         self.add_item(Label(text=t(language, "modals.message_action.text.question"), component=self.text_input))
 
-        self.embed_input: Select | None = None
-        self.container_input: Select | None = None
-        if templates.embed:
-            chosen = payload.template_name if payload is not None and payload.kind is PayloadKind.EMBED else None
-            embed_input = _template_select(language, templates.embed, chosen)
-            self.embed_input = embed_input
-            self.add_item(
-                Label(
-                    text=t(language, "modals.message_action.template.question"),
-                    description=t(language, "modals.message_action.embed.help"),
-                    component=embed_input,
-                )
-            )
-        if templates.container:
-            chosen = payload.template_name if payload is not None and payload.kind is PayloadKind.CONTAINER else None
-            container_input = _template_select(language, templates.container, chosen)
-            self.container_input = container_input
-            self.add_item(
-                Label(
-                    text=t(language, "modals.message_action.template.question"),
-                    description=t(language, "modals.message_action.container.help"),
-                    component=container_input,
-                )
-            )
-
-    def _payload(self) -> tuple[MessagePayload | None, str | None]:
-        """The payload the inputs describe, or an error text if they do not describe a usable one."""
-        language = self.language
-        text = self.text_input.value.strip()
-        embed_name = self.embed_input.values[0] if self.embed_input and self.embed_input.values else None
-        container_name = self.container_input.values[0] if self.container_input and self.container_input.values else None
-
-        if embed_name and container_name:
-            return None, t(language, "errors.payload_one_template")
-
-        if embed_name:
-            choice = next((entry for entry in self.templates.embed if entry.name == embed_name), None)
-            if choice is None:
-                return None, t(language, "errors.template_gone")
-
-            # The template replaces the text, as the container template does: the text of the input is not meant for it
-            # (and it often is only the example the screen started with) - what the template says is sent.
-            return MessagePayload(choice.content, PayloadKind.EMBED, choice.name, choice.data), None
-
-        if container_name:
-            choice = next((entry for entry in self.templates.container if entry.name == container_name), None)
-            if choice is None:
-                return None, t(language, "errors.template_gone")
-            return MessagePayload("", PayloadKind.CONTAINER, choice.name, choice.data), None
-
-        return MessagePayload(text), None
-
     async def on_submit(self, interaction: Interaction) -> None:
         """Hand the message over - or the reason it cannot be used."""
-        payload, error = self._payload()
-        if error is None and (payload is None or payload.is_empty):
-            error = problem_text(self.language, ConfigProblem.PAYLOAD_EMPTY)
+        payload = MessagePayload(self.text_input.value.strip())
+        error = problem_text(self.language, ConfigProblem.PAYLOAD_EMPTY) if payload.is_empty else None
         await self.after(interaction, None if error is not None else payload, error)
 
 

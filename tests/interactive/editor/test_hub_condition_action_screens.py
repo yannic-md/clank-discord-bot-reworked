@@ -1,12 +1,10 @@
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
 
 import pytest
 from discord.ui import Button, Select
 
 from features.misc.builder.interactive.draft import DraftKind, ItemDraft
 from features.misc.builder.interactive.editor.modals import ButtonModal, ConditionModal, FormLookModal, SelectLookModal
-from features.misc.builder.interactive.editor.screens import action_editors
 from features.misc.builder.interactive.editor.screens import conditions as condition_screen
 
 # noinspection PyProtectedMember
@@ -219,7 +217,8 @@ async def test_changing_a_restriction_opens_the_modal_for_it_and_the_list_comes_
     interaction = await click_button(view, screen(LANGUAGE, "buttons.edit"))
 
     modal = interaction.response.send_modal.await_args_list[-1].args[0]
-    assert isinstance(modal, ConditionModal) and modal.index == 1
+    assert isinstance(modal, ConditionModal)
+    assert modal.index == 1
     done = make_interaction()
     await modal.after(done, "Oops")
     assert "Oops" in view_text(shown_view(done))
@@ -260,7 +259,8 @@ async def test_a_restriction_is_added_with_its_own_modal(screens: SimpleNamespac
     interaction = await choose_value(add, ConditionType.COOLDOWN.value)
 
     modal = interaction.response.send_modal.await_args_list[-1].args[0]
-    assert isinstance(modal, ConditionModal) and modal.index is None
+    assert isinstance(modal, ConditionModal)
+    assert modal.index is None
 
 
 async def test_an_element_with_all_the_restrictions_it_may_have_takes_no_more(screens: SimpleNamespace) -> None:
@@ -329,12 +329,8 @@ def editor(screens: SimpleNamespace) -> _MessageEditor:
 
 
 async def test_a_message_that_the_modal_refused_is_shown_with_the_reason(
-    screens: SimpleNamespace, editor: _MessageEditor, monkeypatch: pytest.MonkeyPatch
+    screens: SimpleNamespace, editor: _MessageEditor
 ) -> None:
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(
-        action_editors, "load_template_choices", AsyncMock(return_value=SimpleNamespace(embed=[], container=[]))
-    )
     interaction = make_interaction()
     await editor.on_content(interaction)
     modal = interaction.response.send_modal.await_args_list[-1].args[0]

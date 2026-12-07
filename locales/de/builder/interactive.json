@@ -36,8 +36,6 @@
     "label_or_emoji": "› `❌` - **Leerer Button:** Ein Button braucht einen Text oder ein Emoji. <:loveangry:784930958084276224>",
     "invalid_url": "› `❌` - **Ungültiger Link:** Bitte gib einen gültigen `https://`-Link an. <:loveangry:784930958084276224>",
     "library_full": "› `❌` - **Limit erreicht:** Eine Nachricht kann höchstens `25` Buttons haben. <:loveangry:784930958084276224>",
-    "payload_one_template": "› `❌` - **Nur eine Vorlage:** Wähle entweder eine Embed- oder eine Container-Vorlage. <:loveangry:784930958084276224>",
-    "template_gone": "› `❌` - **Vorlage nicht gefunden:** Diese Vorlage gibt es nicht mehr. <:loveangry:784930958084276224>",
     "channel_no_access": "› `❌` - **Kein Zugriff:** Du kannst {channel} nicht sehen oder dort schreiben. <:loveangry:784930958084276224>",
     "option_label": "› `❌` - **Name fehlt:** Eine Option braucht einen Namen. <:loveangry:784930958084276224>",
     "select_without_options": "› `❌` - **Dropdown unvollständig:** {name} hat noch keine nutzbaren Optionen. <:loveangry:784930958084276224>",
@@ -368,15 +366,7 @@
         "question": "💬 ~ Was soll in der Nachricht stehen?",
         "placeholder": "z.B. Willkommen {{user}}! 🎉"
       },
-      "embed": {
-        "help": "Wähle eine gespeicherte Embed-Vorlage statt eines Textes - Variablen darin werden ersetzt."
-      },
-      "container": {
-        "help": "Wähle eine gespeicherte Container-Vorlage statt eines Textes - Variablen werden ersetzt."
-      },
-      "template": {
-        "question": "📁 ~ Oder welche Vorlage soll es sein?"
-      },
+      "replaces_template": "⚠️ Die Vorlage **`{name}`** wird durch diesen Text ersetzt - gesendet wird dann nur der Text, nichts von der Vorlage.",
       "title": "Nachricht bearbeiten"
     },
     "select": {
@@ -522,6 +512,7 @@
         "other": "Rollen"
       },
       "message": "Nachrichteninhalt",
+      "template": "Vorlage",
       "channel": "Kanal"
     },
     "role": {
@@ -540,6 +531,7 @@
       "title": "💬 ~ Nachrichten-Aktion",
       "description": "› Hier kannst du eine Nachricht festlegen, welche unter spezifischen Regeln versendet wird und was für einen Inhalt sie besitzt.",
       "edit": "Nachricht bearbeiten",
+      "template_hint": "Alles aus der Vorlage wird gesendet. Mit **Nachricht bearbeiten** nimmst du stattdessen einen eigenen Text - dann gilt nur dieser.",
       "no_channel": "noch keiner - wähle ihn im Dropdown darunter",
       "channel_placeholder": "Kanal wählen.. 📢",
       "sample_answer": "Beispielantwort",
@@ -633,5 +625,10 @@
         "other": "› Ein eigener Absender nutzt eine Discord-Webhook, und Webhooks können nur Link-Buttons senden.\n\n› **{count}** ungültige Elemente mit Aktionen werden daher **entfernt** - bist du dir sicher?"
       }
     }
+  },
+  "template_usage": {
+    "button": "Button · {link}",
+    "select": "Dropdown · {link}",
+    "form": "Formular · {link}"
   }
 }

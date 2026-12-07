@@ -33,7 +33,6 @@ from features.misc.builder.interactive.models import (
     ConditionType,
     ConfigProblem,
 )
-from features.misc.builder.interactive.outgoing.templates import TemplateChoice, TemplateChoices
 from tests.interactive.screen_support import input_label
 
 MODAL_CONDITIONS = [condition for condition in ConditionType if condition is not ConditionType.ONCE_PER_USER]
@@ -91,12 +90,7 @@ async def test_every_modal_fits_discords_limits(language: SupportedLanguage) -> 
 
     for kind in (DraftKind.LINK, DraftKind.BUTTON):
         _check_modal(ButtonModal(language, library, kind, None, after))
-    templates = TemplateChoices(
-        embed=[TemplateChoice("Welcome", "👋", "text", [{"title": "x"}])],
-        container=[TemplateChoice("Rules", "📜", "", [{"kind": "text_display", "content": "x"}])],
-    )
-    _check_modal(MessageContentModal(language, None, templates, after))
-    _check_modal(MessageContentModal(language, None, TemplateChoices(), after))
+    _check_modal(MessageContentModal(language, None, after))
     for condition_type in MODAL_CONDITIONS:
         _check_modal(ConditionModal(language, draft.config, _guild(), condition_type, None, after))
 

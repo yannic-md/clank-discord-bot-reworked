@@ -11,11 +11,9 @@ from features.misc.builder.container.models import (
     ORDER_VALUE,
     ComponentKind,
     ComponentNode,
-    ContainerTemplate,
 )
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import t, ts
-from features.misc.builder.container.views import gui
 from features.misc.builder.container.views import send as send_module
 from features.misc.builder.container.views.component_list import ComponentKindListView
 from features.misc.builder.container.views.gui import MainView, MessageContentView
@@ -34,10 +32,12 @@ from tests.interactive.screen_support import (
     shown_view,
     view_text,
 )
+from tests.library_support import FakeLibraryDb
+from tests.shared_support import put
 
 
-def _buttons(view: object) -> dict[str, Button]:
-    return {str(b.label): b for b in view.walk_children() if isinstance(b, Button)}  # type: ignore[attr-defined]
+def _buttons(view: AnyView) -> dict[str, Button]:
+    return {str(b.label): b for b in view.walk_children() if isinstance(b, Button)}
 
 
 # ------------------------------------------------------------------ the buttons
@@ -64,8 +64,9 @@ def test_a_person_who_may_not_manage_webhooks_cannot_set_a_sender() -> None:
 
 
 def test_the_button_for_the_channel_names_the_channel_that_was_chosen(session: ContainerBuilderSession) -> None:
-    session.channel = SimpleNamespace(  # type: ignore[assignment]
-        name="announcements", permissions_for=lambda member: SimpleNamespace(manage_webhooks=True)
+    put(
+        session,
+        channel=SimpleNamespace(name="announcements", permissions_for=lambda member: SimpleNamespace(manage_webhooks=True)),
     )
 
     assert "#announcements" in _buttons(MainView(session))
@@ -104,18 +105,16 @@ async def test_the_channel_button_opens_the_modal(session: ContainerBuilderSessi
     assert isinstance(interaction.response.send_modal.await_args_list[-1].args[0], ChannelModal)
 
 
-async def test_the_templates_button_loads_the_templates_of_the_user_and_opens_their_screen(
-    session: ContainerBuilderSession, monkeypatch: pytest.MonkeyPatch
+async def test_the_templates_button_loads_the_templates_the_user_can_use_and_opens_their_screen(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
 ) -> None:
-    template = ContainerTemplate("Rules", "📜", [])
-    loaded = AsyncMock(return_value=[template])
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(gui, "load_user_templates", loaded)
+    library_db.add_container("Rules", user_id=session.slashcmd_author_id)
 
     interaction = await click_button(MainView(session), ts(LANGUAGE, "buttons.templates"))
 
-    loaded.assert_awaited_once_with(session.slashcmd_author_id)
-    assert session.templates == [template] and isinstance(shown_view(interaction), TemplatesView)
+    assert session.catalog is not None
+    assert [entry.name for entry in session.catalog.entries] == ["Rules"]
+    assert isinstance(shown_view(interaction), TemplatesView)
 
 
 async def test_the_save_button_hands_over_to_the_saving_of_the_message(
@@ -201,7 +200,8 @@ async def test_the_order_button_opens_the_order_of_the_content(session: Containe
     interaction = await click_button(MessageContentView(session), t(LANGUAGE, "buttons.order"))
 
     view = shown_view(interaction)
-    assert isinstance(view, ComponentOrderView) and view.content_only is True
+    assert isinstance(view, ComponentOrderView)
+    assert view.content_only is True
 
 
 async def test_each_kind_of_component_that_can_sit_in_the_message_opens_its_list(session: ContainerBuilderSession) -> None:
@@ -211,7 +211,8 @@ async def test_each_kind_of_component_that_can_sit_in_the_message_opens_its_list
     interaction = await choose_value(select, ComponentKind.SEPARATOR.value)
 
     shown = shown_view(interaction)
-    assert isinstance(shown, ComponentKindListView) and shown.kind is ComponentKind.SEPARATOR
+    assert isinstance(shown, ComponentKindListView)
+    assert shown.kind is ComponentKind.SEPARATOR
     assert [option.value for option in select.options] == [
         kind.value for kind in (ComponentKind.TEXT_DISPLAY, ComponentKind.MEDIA_GALLERY, ComponentKind.SEPARATOR)
     ]

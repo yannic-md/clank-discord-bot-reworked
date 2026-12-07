@@ -14,6 +14,7 @@ from features.misc.builder.interactive.draft import DraftKind
 from features.misc.builder.session import WebhookSender
 from tests.embed_builder.conftest import session_with_channel
 from tests.interactive.screen_support import LANGUAGE, click_button, make_interaction, shown_view
+from tests.shared_support import reread
 
 
 def _tr(key: str) -> str:
@@ -140,7 +141,7 @@ async def test_without_a_chosen_channel_the_message_goes_to_where_the_command_wa
 
     await modal.on_submit(interaction)
 
-    assert session.channel is None and isinstance(shown_view(interaction), EmbedBuilderGUI)
+    assert reread(session.channel) is None and isinstance(shown_view(interaction), EmbedBuilderGUI)
 
 
 async def test_a_chosen_channel_is_looked_up_and_becomes_the_target(

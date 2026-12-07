@@ -5,7 +5,6 @@ from logging import Logger
 
 from discord import Embed
 
-from core.db.repositories.embed_builder import embed_template_repository as repo
 from core.db.repositories.embed_builder.embed_template_repository import EmbedTemplateRecord
 
 logger: Logger = logging.getLogger("discord")
@@ -15,7 +14,7 @@ logger: Logger = logging.getLogger("discord")
 class EmbedTemplate:
     """A saved embed-builder draft, as the builder screens consume it.
 
-    Persisted per user in the `builder_embed_templates` table; the embeds round-trip
+    Persisted in the `builder_embed_templates` table (see the template library); the embeds round-trip
     through `Embed.to_dict()` / `Embed.from_dict()`.
     """
 
@@ -56,21 +55,21 @@ def _assert_readable(embed: Embed) -> None:
     )
 
 
-def _rebuild_embed(data: object) -> Embed:
+def rebuild_embed(data: object) -> Embed:
     """Rebuild an embed from its stored dict, rejecting data the builder cannot handle."""
     embed = Embed.from_dict(data)  # type: ignore[arg-type]
     _assert_readable(embed)
     return embed
 
 
-def _to_template(record: EmbedTemplateRecord) -> EmbedTemplate:
+def template_from_record(record: EmbedTemplateRecord) -> EmbedTemplate:
     """Convert a stored record into a template, dropping embeds that cannot be rebuilt."""
     embeds: list[Embed] = []
     dropped: int = 0
 
     for data in record.embeds_data:
         try:
-            embeds.append(_rebuild_embed(data))
+            embeds.append(rebuild_embed(data))
         except KeyError, TypeError, ValueError, AttributeError:  # whatever a hand-edited or old embed breaks on
             dropped += 1
             logger.warning("embed-builder: skipping unrebuildable embed in template %r", record.name, exc_info=True)
@@ -83,28 +82,6 @@ def _to_template(record: EmbedTemplateRecord) -> EmbedTemplate:
         button_rows=record.rows_data,
         dropped_embeds=dropped,
     )
-
-
-async def load_user_templates(user_id: int) -> list[EmbedTemplate]:
-    """Every template owned by a user, ordered by name."""
-    return [_to_template(record) for record in await repo.list_user_templates(user_id)]
-
-
-async def save_user_template(user_id: int, template: EmbedTemplate) -> None:
-    """Persist a template for a user, replacing an existing one of the same name."""
-    await repo.upsert_user_template(
-        user_id=user_id,
-        name=template.name,
-        icon=template.icon,
-        content=template.content,
-        embeds_data=[dict(embed.to_dict()) for embed in template.embeds],
-        rows_data=template.button_rows,
-    )
-
-
-async def delete_user_template(user_id: int, name: str) -> None:
-    """Remove a template owned by a user, by name."""
-    await repo.delete_user_template(user_id, name)
 
 
 def embed_image_urls(embeds: Iterable[Embed]) -> list[str]:

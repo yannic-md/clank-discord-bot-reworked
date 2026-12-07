@@ -28,7 +28,6 @@ from features.misc.builder.interactive.models import (
     MessagePayload,
     PayloadKind,
 )
-from features.misc.builder.interactive.outgoing.templates import TemplateChoices
 from features.misc.builder.interactive.roles import RoleProblem
 from tests.interactive.screen_support import (
     button_item,
@@ -40,6 +39,7 @@ from tests.interactive.screen_support import (
     shown_view,
     view_text,
 )
+from tests.shared_support import dicts
 
 LANGUAGE = SupportedLanguage.ENGLISH
 
@@ -78,9 +78,8 @@ async def test_adding_is_refused_on_the_list_when_there_is_no_room(screens: Simp
         if dropdown is None or dropdown.disabled:
             continue  # a full list has no add dropdown to use
         interaction = await choose_value(dropdown, "roles")
-        assert isinstance(shown_view(interaction), screens.views.ItemActionsView) and expected in view_text(
-            shown_view(interaction)
-        )
+        assert isinstance(shown_view(interaction), screens.views.ItemActionsView)
+        assert expected in view_text(shown_view(interaction))
 
 
 async def test_the_edit_button_leads_to_the_screen_of_the_selected_action(screens: SimpleNamespace) -> None:
@@ -91,8 +90,10 @@ async def test_the_edit_button_leads_to_the_screen_of_the_selected_action(screen
     roles = await click_button(screens.views.ItemActionsView(screens.session, button.id, active_index=0), "Edit")
     message = await click_button(screens.views.ItemActionsView(screens.session, button.id, active_index=1), "Edit")
 
-    assert isinstance(shown_view(roles), screens.views.RoleActionView) and "<@&1>" in view_text(shown_view(roles))
-    assert isinstance(shown_view(message), screens.views.MessageActionView) and "hi" in view_text(shown_view(message))
+    assert isinstance(shown_view(roles), screens.views.RoleActionView)
+    assert "<@&1>" in view_text(shown_view(roles))
+    assert isinstance(shown_view(message), screens.views.MessageActionView)
+    assert "hi" in view_text(shown_view(message))
 
 
 def test_the_role_screen_shows_the_type_and_the_pickers(screens: SimpleNamespace) -> None:
@@ -134,7 +135,8 @@ async def test_saving_without_roles_says_what_is_missing_and_stores_nothing(scre
     interaction = await click_button(view, "Save")
 
     shown = shown_view(interaction)
-    assert isinstance(shown, screens.views.RoleActionView) and "Roles Missing" in view_text(shown)
+    assert isinstance(shown, screens.views.RoleActionView)
+    assert "Roles Missing" in view_text(shown)
     assert button.config.actions == []
 
 
@@ -211,8 +213,6 @@ def test_the_message_screen_shows_the_type_and_a_channel_picker_only_for_channel
 async def test_a_message_action_is_built_on_the_screen_and_saved(
     screens: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(action_editors, "load_template_choices", AsyncMock(return_value=TemplateChoices()))
     button = button_item(screens)
     view = screens.views.MessageActionView(screens.session, button.id)
 
@@ -233,8 +233,8 @@ async def test_a_message_action_is_built_on_the_screen_and_saved(
 
 def test_a_message_with_a_template_names_it_and_does_not_show_its_text(screens: SimpleNamespace) -> None:
     button = button_item(screens)
-    embed = MessagePayload("Text of the template", PayloadKind.EMBED, "Welcome", [{"title": "x"}])
-    container = MessagePayload("", PayloadKind.CONTAINER, "Rules", [{"kind": "text_display", "content": "x"}])
+    embed = MessagePayload("Text of the template", PayloadKind.EMBED, "Welcome", dicts({"title": "x"}))
+    container = MessagePayload("", PayloadKind.CONTAINER, "Rules", dicts({"kind": "text_display", "content": "x"}))
 
     for payload, named in ((embed, "Embed template `Welcome`"), (container, "Container template `Rules`")):
         view = screens.views.MessageActionView(screens.session, button.id, action=Action(ActionType.REPLY, payload=payload))
@@ -292,7 +292,8 @@ async def test_two_replies_do_not_fit_one_button(screens: SimpleNamespace) -> No
     saved = await click_button(view, "Save")  # a direct message does not answer the click, so it fits
     refused = await click_button(view_reply, "Save")
 
-    assert isinstance(shown_view(saved), screens.views.ItemActionsView) and len(button.config.actions) == 2
+    assert isinstance(shown_view(saved), screens.views.ItemActionsView)
+    assert len(button.config.actions) == 2
     assert "Too Many Replies" in view_text(shown_view(refused)) and len(button.config.actions) == 2
 
 
@@ -406,7 +407,8 @@ def test_the_permission_condition_is_a_dropdown_of_the_permissions_servers_use()
     modal = ConditionModal(LANGUAGE, ItemConfig(), None, ConditionType.PERMISSIONS, None, AsyncMock())
 
     dropdown = modal.permissions_input
-    assert isinstance(dropdown, Select) and dropdown.min_values == 1
+    assert isinstance(dropdown, Select)
+    assert dropdown.min_values == 1
     assert dropdown.max_values == len(dropdown.options) == 24
     labels = {option.value: option.label for option in dropdown.options}
     assert labels["manage_messages"] == "Manage Messages" and labels["send_messages"] == "Send Messages"

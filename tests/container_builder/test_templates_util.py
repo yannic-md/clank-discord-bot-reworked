@@ -1,6 +1,4 @@
-from types import SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
 
 import pytest
 from discord import Colour, SeparatorSpacing
@@ -10,17 +8,12 @@ from features.misc.builder.container.models import (
     MAX_USER_COMPONENTS,
     ComponentKind,
     ComponentNode,
-    ContainerTemplate,
     GalleryItem,
 )
-from features.misc.builder.container.util import templates as template_util
 from features.misc.builder.container.util.templates import (
-    delete_user_template,
-    load_user_templates,
     node_from_data,
     node_to_data,
     nodes_from_data,
-    save_user_template,
 )
 from features.misc.builder.interactive.draft import (
     BUTTONS_PER_ROW,
@@ -31,6 +24,7 @@ from features.misc.builder.interactive.draft import (
 )
 from features.misc.builder.session import WebhookSender
 from tests.interactive.screen_support import container_session
+from tests.shared_support import dicts
 
 
 class _Context:
@@ -137,7 +131,8 @@ def test_what_is_stored_comes_back_the_same() -> None:
         "d",
         False,
     )
-    assert accessory.accessory_item_id is not None and context.library.get(accessory.accessory_item_id) is not None
+    assert accessory.accessory_item_id is not None
+    assert context.library.get(accessory.accessory_item_id) is not None
     assert len(row.item_ids) == 1 and gallery.gallery_items == [GalleryItem("https://x/1.png", "d", True)]
     assert (separator.visible, separator.spacing) == (False, SeparatorSpacing.large)
     assert box.accent_colour == Colour(0x5865F2) and box.spoiler is True and [c.content for c in box.children] == ["Inside"]
@@ -181,7 +176,8 @@ def test_a_container_inside_a_container_is_dropped() -> None:
 def test_a_colour_that_is_no_colour_is_ignored(colour: object) -> None:
     nodes, _, _ = _rebuild([{"kind": "container", "accent_colour": colour, "children": "not a list"}])
 
-    assert nodes[0].accent_colour is None and nodes[0].children == []
+    assert nodes[0].accent_colour is None
+    assert nodes[0].children == []
 
 
 def test_a_gallery_keeps_what_has_a_url_and_what_fits() -> None:
@@ -279,36 +275,13 @@ def test_a_payload_beyond_the_budget_is_cut_down_and_the_buttons_that_were_cut_a
 def test_a_node_is_rebuilt_on_its_own_too() -> None:
     node, dropped = node_from_data(_Context(), {"kind": "separator"}, nested=True)
 
-    assert node is not None and dropped == 0
-
-
-# ------------------------------------------------------------------ the stored templates of a user
-
-
-async def test_the_templates_of_a_user_are_listed_stored_and_deleted(monkeypatch: pytest.MonkeyPatch) -> None:
-    repo = SimpleNamespace(
-        list_user_templates=AsyncMock(
-            return_value=[SimpleNamespace(name="Rules", icon="📜", components_data=[{"kind": "separator"}])]
-        ),
-        upsert_user_template=AsyncMock(),
-        delete_user_template=AsyncMock(),
-    )
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(template_util, "template_repo", repo)
-
-    assert await load_user_templates(7) == [ContainerTemplate("Rules", "📜", [{"kind": "separator"}])]
-    await save_user_template(7, ContainerTemplate("Rules", "📜", [{"kind": "separator"}]))
-    await delete_user_template(7, "Rules")
-
-    repo.upsert_user_template.assert_awaited_once_with(
-        user_id=7, name="Rules", icon="📜", components_data=[{"kind": "separator"}]
-    )
-    repo.delete_user_template.assert_awaited_once_with(7, "Rules")
+    assert node is not None
+    assert dropped == 0
 
 
 def test_the_session_of_the_builder_can_rebuild_nodes_itself() -> None:
     session = container_session()
 
-    nodes, dropped = nodes_from_data(session, [{"kind": "separator"}])
+    nodes, dropped = nodes_from_data(session, dicts({"kind": "separator"}))
 
     assert len(nodes) == 1 and dropped == 0

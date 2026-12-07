@@ -9,6 +9,8 @@ from discord.ui import Item
 from core.enums.language import SupportedLanguage
 from features.misc.builder.interactive.draft import InteractiveLibrary
 from features.misc.builder.interactive.editor.describe import Section
+from features.misc.builder.library.core.models import TemplateCatalog
+from features.misc.builder.library.ui.state import PickerState
 from features.misc.builder.session import WebhookSender
 
 
@@ -21,7 +23,13 @@ class EditorSession(Protocol):
     active_item_id: int | None
     """The element last selected on the overview."""
     slashcmd_author: Member
+    slashcmd_author_id: int
     slashcmd_channel: GuildChannel | Thread
+    guild_id: int
+    catalog: TemplateCatalog | None
+    """The templates the author can use - loaded when a message action offers them."""
+    action_picker: PickerState
+    """What the template picker of a message action has been told to show (filters, page, the chosen template)."""
 
 
 @dataclass(frozen=True, slots=True)

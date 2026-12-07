@@ -1,6 +1,5 @@
 from collections.abc import Sequence
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
 
 import discord
 import pytest
@@ -71,7 +70,8 @@ def test_the_variables_are_filled_in_everywhere_in_an_embed_template() -> None:
 
     message = _outgoing(payload)
 
-    assert message is not None and message.content == "Text for Yannic"
+    assert message is not None
+    assert message.content == "Text for Yannic"
     (sent,) = message.embeds
     assert sent.title == "Hi Yannic!"
     assert sent.description == "Welcome to Clank HQ, <@5>"
@@ -91,7 +91,8 @@ def test_the_stored_template_itself_stays_as_it_was_typed() -> None:
 def test_a_name_in_braces_that_is_no_variable_stays_as_typed() -> None:
     message = _outgoing(_embed_payload(discord.Embed(description="{usr} and {1,2} and { user }")))
 
-    assert message is not None and message.embeds[0].description == "{usr} and {1,2} and { user }"
+    assert message is not None
+    assert message.embeds[0].description == "{usr} and {1,2} and { user }"
 
 
 def test_the_answers_of_a_form_can_be_used_in_a_template() -> None:
@@ -112,7 +113,8 @@ def test_a_variable_that_stands_for_nothing_does_not_empty_a_text() -> None:
 
     message = build_outgoing(payload, member=MEMBER, guild=CHANNEL.guild, channel=None)
 
-    assert message is not None and message.embeds[0].fields[0].value == "{channel}"  # a field must not be empty
+    assert message is not None
+    assert message.embeds[0].fields[0].value == "{channel}"  # a field must not be empty
 
 
 # ------------------------------------------------------------------ filling in a container template
@@ -125,7 +127,8 @@ def test_the_variables_are_filled_in_every_text_of_a_container_template() -> Non
 
     message = _outgoing(payload)
 
-    assert message is not None and message.view is not None
+    assert message is not None
+    assert message.view is not None
     assert _texts(message.view) == ["### Hi Yannic on Clank HQ", "Second: <@5> in <#7>"]
 
 
@@ -224,7 +227,8 @@ def test_no_variables_means_no_notice() -> None:
 def test_known_variables_are_listed_with_where_they_are_replaced(language: SupportedLanguage) -> None:
     notice = variables_notice(language, ["Hi {user.name} on {server}"])
 
-    assert notice is not None and not notice.warning
+    assert notice is not None
+    assert not notice.warning
     assert "`{user.name}`, `{server}`" in notice.text
     assert ("Nachrichten-Aktion" if language is DE else "message action") in notice.text
     assert "builder.interactive" not in notice.text and "{variables}" not in notice.text
@@ -235,8 +239,13 @@ def test_variables_that_do_not_exist_are_a_warning(language: SupportedLanguage) 
     one = variables_notice(language, ["Hi {usr}"])
     several = variables_notice(language, ["Hi {usr} {name}"])
 
-    assert one is not None and one.warning and "`{usr}`" in one.text and "`⚠️`" in one.text
-    assert several is not None and several.warning and "`{usr}`, `{name}`" in several.text
+    assert one is not None
+    assert one.warning
+    assert "`{usr}`" in one.text
+    assert "`⚠️`" in one.text
+    assert several is not None
+    assert several.warning
+    assert "`{usr}`, `{name}`" in several.text
     assert one.text != several.text  # singular and plural
 
 
@@ -244,7 +253,8 @@ def test_variables_that_do_not_exist_are_a_warning(language: SupportedLanguage) 
 def test_both_hints_come_together_and_the_warning_wins(language: SupportedLanguage) -> None:
     notice = variables_notice(language, ["Hi {user} {usr}"])
 
-    assert notice is not None and notice.warning
+    assert notice is not None
+    assert notice.warning
     hint, warning = notice.text.split("\n\n")  # a blank line - two line breaks - between the two
     assert "`{user}`" in hint and "`{usr}`" not in hint
     assert "`{usr}`" in warning and "`{user}`" not in warning
@@ -254,7 +264,9 @@ def test_a_single_hint_has_no_blank_line_around_it() -> None:
     for texts in (["Hi {user}"], ["Hi {usr}"]):
         notice = variables_notice(EN, texts)
 
-        assert notice is not None and notice.text == notice.text.strip() and "\n\n" not in notice.text
+        assert notice is not None
+        assert notice.text == notice.text.strip()
+        assert "\n\n" not in notice.text
 
 
 @pytest.mark.parametrize("language", list(SupportedLanguage))
@@ -279,15 +291,18 @@ def test_a_long_list_of_variables_is_cut_short() -> None:
 
     notice = variables_notice(EN, texts)
 
-    assert notice is not None and notice.text.count("`{v") == MAX_LISTED_VARIABLES and "…" in notice.text
+    assert notice is not None
+    assert notice.text.count("`{v") == MAX_LISTED_VARIABLES
+    assert "…" in notice.text
 
 
 # ------------------------------------------------------------------ saving a template shows the notice
 
 
 def _modal_inputs(modal: object, name: str) -> None:
-    modal.name_input = SimpleNamespace(value=name)  # type: ignore[attr-defined]
-    modal.icon_input = SimpleNamespace(value="")  # type: ignore[attr-defined]
+    fields = modal.fields  # type: ignore[attr-defined]
+    fields.name_input, fields.icon_input = SimpleNamespace(value=name), SimpleNamespace(value="")
+    fields.tags_input = SimpleNamespace(value="")
 
 
 def _status_text(interaction: object) -> str:
@@ -301,13 +316,8 @@ def _status_text(interaction: object) -> str:
 
 
 @pytest.mark.parametrize(("description", "expected"), [("Hi {user.name}", "`{user.name}`"), ("Hi {usr}", "`{usr}`")])
-async def test_saving_an_embed_template_with_variables_says_so(
-    monkeypatch: pytest.MonkeyPatch, description: str, expected: str
-) -> None:
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(embed_save, "save_user_template", AsyncMock())
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(embed_save, "load_user_templates", AsyncMock(return_value=[]))
+@pytest.mark.usefixtures("library_db")
+async def test_saving_an_embed_template_with_variables_says_so(description: str, expected: str) -> None:
     session = embed_session()
     session.embeds[0].description = description
     modal = embed_save.SaveTemplateModal(session)
@@ -322,11 +332,8 @@ async def test_saving_an_embed_template_with_variables_says_so(
     assert (embeds[1].colour == discord.Colour.orange()) is (expected == "`{usr}`")
 
 
-async def test_saving_an_embed_template_without_variables_only_confirms(monkeypatch: pytest.MonkeyPatch) -> None:
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(embed_save, "save_user_template", AsyncMock())
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(embed_save, "load_user_templates", AsyncMock(return_value=[]))
+@pytest.mark.usefixtures("library_db")
+async def test_saving_an_embed_template_without_variables_only_confirms() -> None:
     session = embed_session()
     session.embeds[0].description = "Plain text"
     modal = embed_save.SaveTemplateModal(session)
@@ -340,11 +347,8 @@ async def test_saving_an_embed_template_without_variables_only_confirms(monkeypa
     assert embeds[1].colour == discord.Colour.green()
 
 
-async def test_the_text_of_the_message_counts_for_an_embed_template(monkeypatch: pytest.MonkeyPatch) -> None:
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(embed_save, "save_user_template", AsyncMock())
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(embed_save, "load_user_templates", AsyncMock(return_value=[]))
+@pytest.mark.usefixtures("library_db")
+async def test_the_text_of_the_message_counts_for_an_embed_template() -> None:
     session = embed_session()
     session.content = "Hello {user}"
     session.embeds[0].description = "Plain text"
@@ -358,13 +362,8 @@ async def test_the_text_of_the_message_counts_for_an_embed_template(monkeypatch:
 
 
 @pytest.mark.parametrize(("content", "expected"), [("Hi {user.name}", "`{user.name}`"), ("Hi {usr}", "`{usr}`")])
-async def test_saving_a_container_template_with_variables_says_so(
-    monkeypatch: pytest.MonkeyPatch, content: str, expected: str
-) -> None:
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(container_save, "save_user_template", AsyncMock())
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(container_save, "load_user_templates", AsyncMock(return_value=[]))
+@pytest.mark.usefixtures("library_db")
+async def test_saving_a_container_template_with_variables_says_so(content: str, expected: str) -> None:
     session = container_session()
     session.components.append(_text_node(session.new_id(), content))
     modal = container_save.SaveTemplateModal(session)
@@ -378,11 +377,8 @@ async def test_saving_a_container_template_with_variables_says_so(
     assert "Welcome" in confirmation and expected in hint
 
 
-async def test_saving_a_container_template_without_variables_only_confirms(monkeypatch: pytest.MonkeyPatch) -> None:
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(container_save, "save_user_template", AsyncMock())
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(container_save, "load_user_templates", AsyncMock(return_value=[]))
+@pytest.mark.usefixtures("library_db")
+async def test_saving_a_container_template_without_variables_only_confirms() -> None:
     session = container_session()
     session.components.append(_text_node(session.new_id(), "Plain text"))
     modal = container_save.SaveTemplateModal(session)
@@ -396,11 +392,8 @@ async def test_saving_a_container_template_without_variables_only_confirms(monke
     assert "Nachrichten-Aktion" not in status and "message action" not in status
 
 
-async def test_both_hints_of_a_saved_template_are_set_apart_by_a_blank_line(monkeypatch: pytest.MonkeyPatch) -> None:
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(embed_save, "save_user_template", AsyncMock())
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(embed_save, "load_user_templates", AsyncMock(return_value=[]))
+@pytest.mark.usefixtures("library_db")
+async def test_both_hints_of_a_saved_template_are_set_apart_by_a_blank_line() -> None:
     session = embed_session()
     session.embeds[0].description = "Hi {user} {usr}"
     modal = embed_save.SaveTemplateModal(session)

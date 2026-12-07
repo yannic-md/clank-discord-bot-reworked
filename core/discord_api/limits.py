@@ -23,6 +23,23 @@ MAX_SELECT_OPTION_LABEL: int = 100
 MAX_SELECT_OPTION_VALUE: int = 100
 MAX_SELECT_OPTION_DESCRIPTION: int = 100
 
+# Size of all components of ONE message (classic and Components V2) - NOT DOCUMENTED BY DISCORD, measured on 2026-12-06.
+# Past it Discord answers "Message size exceeds maximum allowed" or "Request entity too large" - no matter how few components
+# there are. It is reached long before the 25 options of 5 dropdowns: 40 options of 100 characters in label and description
+# fit, 50 do not. What Discord counts (found by sending dropdowns of growing size and reading its answer):
+#   - every character of every TextDisplay,
+#   - of every select option the label, the description and the value, plus SELECT_OPTION_SIZE_OVERHEAD (about 15 without an
+#     emoji, about 24 with one - an option without a description saves another 4 or so),
+#   - SELECT_SIZE_OVERHEAD for every dropdown (and the placeholder, 10 more than its length), BUTTON_SIZE_OVERHEAD more than
+#     the label for every button, about COMPONENT_SIZE_OVERHEAD for a container or a separator, and about 70 for the message.
+# The last size it took was 10105, the first it refused 10148 - the limit is kept below that on purpose.
+MAX_MESSAGE_COMPONENTS_SIZE: int = 10000
+SELECT_OPTION_SIZE_OVERHEAD: int = 24  # as counted for an option with an emoji (the worst case)
+SELECT_SIZE_OVERHEAD: int = 24
+BUTTON_SIZE_OVERHEAD: int = 50
+COMPONENT_SIZE_OVERHEAD: int = 10
+MESSAGE_SIZE_OVERHEAD: int = 70
+
 # Button
 MAX_BUTTON_LABEL: int = 80
 MAX_BUTTON_CUSTOM_ID: int = 100
@@ -73,3 +90,15 @@ MAX_V2_MEDIA_GALLERY_ITEMS: int = 10
 MAX_V2_MEDIA_GALLERY_ITEM_DESCRIPTION: int = 1024
 MAX_V2_THUMBNAIL_DESCRIPTION: int = 1024
 MAX_V2_TOTAL_MEDIA_ITEMS: int = 40
+
+
+#                              THESE LIMITS BELOW ARE NOT DISCORD RELATED.
+
+
+# Templates
+MAX_TEMPLATES_PERSONAL: int = 100  # templates one user may keep for themselves
+MAX_TEMPLATES_SERVER: int = 100  # templates one server may keep in its library
+BUILT_IN_FOLDER_ENTRIES: int = 6  # what the folder dropdown always has (default categories)
+MAX_FOLDERS_PER_OWNER: int = (MAX_SELECT_ITEMS - BUILT_IN_FOLDER_ENTRIES) // 2  # for a user - and for a server
+MAX_FOLDER_NAME_LENGTH: int = 50
+MAX_IMPORT_BYTES: int = 512 * 1024  # how large a file with a template may be to import it

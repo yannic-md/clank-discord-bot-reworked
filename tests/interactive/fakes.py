@@ -66,6 +66,7 @@ def sample_author() -> Any:
         display_name="Yannic",
         created_at=datetime(2019, 5, 5, tzinfo=UTC),
         joined_at=datetime(2020, 6, 6, tzinfo=UTC),
+        guild_permissions=SimpleNamespace(manage_guild=False),
     )
 
 

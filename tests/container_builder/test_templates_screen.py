@@ -1,18 +1,20 @@
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from discord import Colour, NotFound
-from discord.ui import Container, Select
+from discord import Colour, NotFound, Permissions
+from discord.ui import ActionRow, Button, Container, Select
 
 from core.discord_api.limits import MAX_SELECT_ITEMS
-from features.misc.builder.container.modals import templates as modal_module
+from core.i18n.translator import translate
 from features.misc.builder.container.modals.templates import SaveTemplateModal
-from features.misc.builder.container.models import ComponentKind, ComponentNode, ContainerTemplate, GalleryItem
+from features.misc.builder.container.models import ComponentKind, ComponentNode, GalleryItem
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import t, ts
 from features.misc.builder.container.util.templates import node_to_data
 from features.misc.builder.container.views import templates as screen_module
+from features.misc.builder.container.views.base import component_count
 from features.misc.builder.container.views.gui import MainView
 
 # noinspection PyProtectedMember
@@ -23,9 +25,13 @@ from features.misc.builder.container.views.templates import (
     template_status_box,
 )
 from features.misc.builder.interactive.outgoing.template_text import SaveStatus
+from features.misc.builder.library.core import service
+from features.misc.builder.library.operations import usage
+from features.misc.builder.library.ui.template_screens import reload_catalog
 from features.misc.builder.templates import DEFAULT_TEMPLATE_ICON
 from tests.interactive.screen_support import (
     LANGUAGE,
+    AnyView,
     children_of,
     choose_value,
     click_button,
@@ -35,7 +41,8 @@ from tests.interactive.screen_support import (
     text_of,
     view_text,
 )
-from tests.shared_support import fake_template_store, filled_save_modal
+from tests.library_support import GUILD, USER, FakeLibraryDb, FakeUsageProvider
+from tests.shared_support import filled_save_modal, reread
 
 TEXT, BOX, GALLERY = ComponentKind.TEXT_DISPLAY, ComponentKind.CONTAINER, ComponentKind.MEDIA_GALLERY
 MEDIA = "https://cdn.example/a.png"
@@ -49,12 +56,22 @@ def _data(session: ContainerBuilderSession, *nodes: ComponentNode) -> list[dict[
     return [node_to_data(node, session.library) for node in nodes]
 
 
-def _template(session: ContainerBuilderSession, name: str = "Rules", content: str = "Rules!") -> ContainerTemplate:
-    return ContainerTemplate(name, "📜", _data(session, _text(session, content)))
+def _add(library_db: FakeLibraryDb, session: ContainerBuilderSession, name: str = "Rules", content: str = "Rules!") -> int:
+    return library_db.add_container(name, components=_data(session, _text(session, content)))
 
 
-def _status_boxes(view: object) -> list[Container]:
-    return [child for child in view.children if isinstance(child, Container)]  # type: ignore[attr-defined]
+async def _screen(session: ContainerBuilderSession) -> TemplatesView:
+    """The template screen as the main screen opens it: with the templates of the user loaded."""
+    await reload_catalog(session)
+    return TemplatesView(session)
+
+
+def _selects(view: AnyView) -> list[Select]:
+    return children_of(view, Select)
+
+
+def _status_boxes(view: AnyView) -> list[Container]:
+    return [child for child in view.children if isinstance(child, Container)]
 
 
 def _answer(value: str) -> SimpleNamespace:
@@ -94,86 +111,207 @@ def test_a_saved_template_is_confirmed_in_green_and_a_warning_about_its_variable
 # ------------------------------------------------------------------ what the screen shows
 
 
-def test_without_templates_there_is_nothing_to_choose_or_delete(session: ContainerBuilderSession) -> None:
-    view = TemplatesView(session)
-    (select,) = children_of(view, Select)
+@pytest.mark.usefixtures("library_db")
+@pytest.mark.usefixtures("library_db")
+async def test_without_templates_there_is_nothing_to_choose_or_delete(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    view = await _screen(session)
+    (select,) = _selects(view)
 
-    assert select.disabled is True and select.placeholder == ts(LANGUAGE, "placeholders.templates_empty")
+    assert select.disabled is True and select.placeholder == translate(LANGUAGE, "builder.library.picker.empty")
     assert find_button(view, ts(LANGUAGE, "buttons.template_delete")).disabled is True
     assert t(LANGUAGE, "info.templates.title") in view_text(view)
 
 
-def test_the_templates_are_listed_and_the_loaded_one_is_selected(session: ContainerBuilderSession) -> None:
-    session.templates = [_template(session, "Rules"), _template(session, "Welcome")]
-    session.active_template_name = "Welcome"
+async def test_the_templates_are_listed_and_the_chosen_one_is_selected(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    _add(library_db, session, "Rules")
+    _add(library_db, session, "Welcome")
+    await _screen(session)
+    assert session.catalog is not None
+    session.picker.selected = session.catalog.entries[1].key
     view = TemplatesView(session)
-    (select,) = children_of(view, Select)
+    (select,) = _selects(view)
 
-    assert [(option.value, option.default) for option in select.options] == [("Rules", False), ("Welcome", True)]
-    assert select.disabled is False and select.placeholder == ts(LANGUAGE, "placeholders.templates_select")
+    assert [(option.label, option.default) for option in select.options] == [("Rules", False), ("Welcome", True)]
+    assert select.disabled is False
     assert find_button(view, ts(LANGUAGE, "buttons.template_delete")).disabled is False
 
 
-def test_deleting_needs_a_template_that_is_loaded(session: ContainerBuilderSession) -> None:
-    session.templates = [_template(session)]
+async def test_turning_the_page_shows_the_screen_again_with_the_next_templates(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    for number in range(300):
+        _add(library_db, session, f"T{number:03}")
+    view = await _screen(session)
 
-    assert find_button(TemplatesView(session), ts(LANGUAGE, "buttons.template_delete")).disabled is True
+    interaction = await click_button(view, translate(LANGUAGE, "builder.library.picker.next"))
+
+    assert session.picker.page == 1
+    assert isinstance(shown_view(interaction), TemplatesView)
+    assert _selects(shown_view(interaction))[0].options[0].label == "T125"  # the screen holds five dropdowns of 25
 
 
-def test_no_more_templates_are_listed_than_a_dropdown_holds(session: ContainerBuilderSession) -> None:
-    session.templates = [_template(session, f"T{number}") for number in range(MAX_SELECT_ITEMS + 5)]
+async def test_only_the_container_templates_are_listed(session: ContainerBuilderSession, library_db: FakeLibraryDb) -> None:
+    _add(library_db, session, "Rules")
+    library_db.add_embed("Welcome")
 
-    (select,) = children_of(TemplatesView(session), Select)
+    (select,) = _selects(await _screen(session))
 
-    assert len(select.options) == MAX_SELECT_ITEMS
+    assert [option.label for option in select.options] == ["Rules"]
+
+
+async def test_deleting_needs_a_template_that_is_chosen(session: ContainerBuilderSession, library_db: FakeLibraryDb) -> None:
+    _add(library_db, session)
+
+    assert find_button(await _screen(session), ts(LANGUAGE, "buttons.template_delete")).disabled is True
+
+
+async def test_more_than_25_templates_get_more_dropdowns_instead_of_being_cut_off(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    for number in range(MAX_SELECT_ITEMS * 3 + 7):
+        _add(library_db, session, f"T{number:03}")
+
+    selects = _selects(await _screen(session))
+
+    assert [len(select.options) for select in selects] == [MAX_SELECT_ITEMS, MAX_SELECT_ITEMS, MAX_SELECT_ITEMS, 7]
+
+
+def _rows(view: AnyView) -> list[list[str]]:
+    """What is in each row of the screen: the labels of its buttons, `dropdown` for a dropdown."""
+    return [
+        [str(item.label) if isinstance(item, Button) else "dropdown" for item in row.children]
+        for row in view.children
+        if isinstance(row, ActionRow)
+    ]
+
+
+async def test_the_buttons_are_in_two_rows_above_the_dropdowns(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    library_db.add_folder("Welcome")
+    for number in range(120):
+        _add(library_db, session, f"T{number:03}")
+
+    rows = _rows(await _screen(session))
+
+    assert rows == [
+        [ts(LANGUAGE, "buttons.back"), ts(LANGUAGE, "buttons.template_save"), ts(LANGUAGE, "buttons.template_delete")],
+        [
+            translate(LANGUAGE, "builder.library.picker.search"),
+            translate(LANGUAGE, "builder.library.buttons.favourite"),
+            "1/2",  # the pages come after them
+            translate(LANGUAGE, "builder.library.picker.next"),
+        ],
+        ["dropdown"],  # the folders
+        *[["dropdown"]] * 4,  # and four dropdowns of 25 templates
+    ]
+
+
+async def test_without_pages_the_second_row_has_the_search_and_the_favourite_only(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    _add(library_db, session)
+
+    rows = _rows(await _screen(session))
+
+    assert rows[1] == [
+        translate(LANGUAGE, "builder.library.picker.search"),
+        translate(LANGUAGE, "builder.library.buttons.favourite"),
+    ]
+    assert rows[2:] == [["dropdown"]]
+
+
+async def test_the_screen_stays_within_the_components_of_a_message(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    library_db.add_folder("Welcome")
+    for number in range(300):
+        _add(library_db, session, f"T{number:03}")
+    session.picker.selected = None
+
+    view = await _screen(session)
+
+    assert component_count(view) <= 40 and len(_selects(view)) == 5  # the folders and four dropdowns
 
 
 def test_a_status_and_an_error_are_shown(session: ContainerBuilderSession) -> None:
     status = Container(saved_status_box(SaveStatus("All saved", warning=False)).children[0])
 
-    text = view_text(TemplatesView(session, status=status, error="Oops"))
+    text = view_text(TemplatesView(session, status=status, error="Oops", warning="Careful"))
 
-    assert "All saved" in text and "Oops" in text
+    assert "All saved" in text and "Oops" in text and "Careful" in text
 
 
 # ------------------------------------------------------------------ the buttons
 
 
+@pytest.mark.usefixtures("library_db")
 async def test_back_leads_to_the_main_screen(session: ContainerBuilderSession) -> None:
-    interaction = await click_button(TemplatesView(session), ts(LANGUAGE, "buttons.back"))
+    interaction = await click_button(await _screen(session), ts(LANGUAGE, "buttons.back"))
 
     assert isinstance(shown_view(interaction), MainView)
 
 
+@pytest.mark.usefixtures("library_db")
 async def test_saving_opens_the_modal(session: ContainerBuilderSession) -> None:
-    interaction = await click_button(TemplatesView(session), ts(LANGUAGE, "buttons.template_save"))
+    interaction = await click_button(await _screen(session), ts(LANGUAGE, "buttons.template_save"))
 
     assert isinstance(interaction.response.send_modal.await_args_list[-1].args[0], SaveTemplateModal)
 
 
-async def test_deleting_without_a_loaded_template_is_refused(session: ContainerBuilderSession) -> None:
-    interaction = await click_button(TemplatesView(session), ts(LANGUAGE, "buttons.template_delete"))
-
-    assert ts(LANGUAGE, "errors.no_template_selected") in view_text(shown_view(interaction))
-
-
-async def test_the_loaded_template_is_deleted_and_the_list_is_read_again(
-    session: ContainerBuilderSession, monkeypatch: pytest.MonkeyPatch
+async def test_the_chosen_template_is_deleted_and_the_list_is_read_again(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
 ) -> None:
-    remaining = [_template(session, "Welcome")]
-    delete, load = AsyncMock(), AsyncMock(return_value=remaining)
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(screen_module, "delete_user_template", delete)
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(screen_module, "load_user_templates", load)
-    session.templates = [_template(session, "Rules"), remaining[0]]
-    session.active_template_name = "Rules"
+    _add(library_db, session, "Rules")
+    _add(library_db, session, "Welcome")
+    await reload_catalog(session)
+    assert session.catalog is not None
+    session.picker.selected = session.catalog.entries[0].key
 
     interaction = await click_button(TemplatesView(session), ts(LANGUAGE, "buttons.template_delete"))
 
-    delete.assert_awaited_once_with(session.slashcmd_author_id, "Rules")
-    assert session.templates == remaining and session.active_template_name is None
+    assert [entry.name for entry in session.catalog.entries] == ["Welcome"]
+    assert reread(session.picker.selected) is None
     assert isinstance(shown_view(interaction), TemplatesView)
+
+
+async def test_a_template_that_is_still_used_is_only_deleted_after_a_warning(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    template_id = _add(library_db, session, "Rules")
+    await reload_catalog(session)
+    assert session.catalog is not None
+    session.picker.selected = session.catalog.entries[0].key
+    await library_db.record_usage("container", template_id, GUILD, "test", "place:1")
+    usage.register_provider(FakeUsageProvider())
+    try:
+        first = await click_button(TemplatesView(session), ts(LANGUAGE, "buttons.template_delete"))
+        assert len(library_db.rows) == 1 and "A button" in view_text(shown_view(first))
+
+        second = await click_button(TemplatesView(session), ts(LANGUAGE, "buttons.template_delete"))
+        assert library_db.rows == {}
+        assert isinstance(shown_view(second), TemplatesView)
+    finally:
+        usage.unregister_provider("test")
+
+
+async def test_the_chosen_template_is_made_a_favourite_and_back(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    _add(library_db, session, "Rules")
+    await reload_catalog(session)
+    assert session.catalog is not None
+    session.picker.selected = session.catalog.entries[0].key
+
+    await click_button(TemplatesView(session), translate(LANGUAGE, "builder.library.buttons.favourite"))
+    assert session.catalog.entries[0].favourite is True
+
+    await click_button(TemplatesView(session), translate(LANGUAGE, "builder.library.buttons.unfavourite"))
+    assert session.catalog.entries[0].favourite is False
 
 
 # ------------------------------------------------------------------ loading a template
@@ -189,58 +327,81 @@ def background(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 
 
 async def test_loading_a_template_replaces_the_components_and_starts_afresh(
-    session: ContainerBuilderSession, background: MagicMock
+    session: ContainerBuilderSession, library_db: FakeLibraryDb, background: MagicMock
 ) -> None:
-    session.templates = [_template(session, "Rules", "Rules!")]
+    _add(library_db, session, "Rules", "Rules!")
     session.active_item_id, session.active_selection[(None, TEXT)] = 5, 1
-    (select,) = children_of(TemplatesView(session), Select)
+    (select,) = _selects(await _screen(session))
 
-    interaction = await choose_value(select, "Rules")
+    interaction = await choose_value(select, select.options[0].value)
 
     (node,) = session.components
-    assert node.content == "Rules!" and session.active_template_name == "Rules"
-    assert session.active_item_id is None and session.active_selection == {}
-    shown = shown_view(interaction)
+    assert node.content == "Rules!"
+    assert session.active_template is not None
+    assert session.active_template.name == "Rules"
+    assert reread(session.active_item_id) is None
+    assert session.active_selection == {}
+    shown: Any = shown_view(interaction)
     assert t(LANGUAGE, "info.templates.loaded", count=1, name="Rules") in view_text(shown)
-    assert session.active_view is shown and shown.message is interaction.original_response.return_value
+    assert shown.message is interaction.original_response.return_value
+    assert session.active_view is shown
     background.assert_not_called()  # no media to check
+    assert (USER, "container", session.active_template.key.id) in library_db.states  # it counts as used now
 
 
 async def test_a_template_with_components_that_cannot_be_rebuilt_warns_about_them(
-    session: ContainerBuilderSession, background: MagicMock
+    session: ContainerBuilderSession, library_db: FakeLibraryDb, background: MagicMock
 ) -> None:
-    session.templates = [
-        ContainerTemplate("Broken", "📜", [{"kind": "text_display", "content": "Fine"}, {"kind": "nonsense"}])
-    ]
-    (select,) = children_of(TemplatesView(session), Select)
+    library_db.add_container("Broken", components=[{"kind": "text_display", "content": "Fine"}, {"kind": "nonsense"}])
+    (select,) = _selects(await _screen(session))
 
-    interaction = await choose_value(select, "Broken")
+    interaction = await choose_value(select, select.options[0].value)
 
     assert t(LANGUAGE, "info.templates.broken_components", count=1) in view_text(shown_view(interaction))
     assert len(session.components) == 1
 
 
 async def test_a_template_that_has_been_deleted_meanwhile_just_shows_the_list_again(
-    session: ContainerBuilderSession,
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
 ) -> None:
-    session.templates = [_template(session)]
+    template_id = _add(library_db, session)
     before = list(session.components)
-    (select,) = children_of(TemplatesView(session), Select)
-    session.templates = []  # deleted somewhere else
+    (select,) = _selects(await _screen(session))
+    del library_db.rows[("container", template_id)]  # deleted somewhere else
 
-    interaction = await choose_value(select, "Rules")
+    interaction = await choose_value(select, select.options[0].value)
 
-    assert isinstance(shown_view(interaction), TemplatesView) and session.components == before
+    assert isinstance(shown_view(interaction), TemplatesView)
+    assert session.components == before
+    assert "Template Not Found" in view_text(shown_view(interaction))
+
+
+async def test_the_template_of_somebody_else_cannot_be_loaded(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    other = library_db.add_container("Secret", user_id=999)
+    await reload_catalog(session)
+    assert session.catalog is not None
+    assert session.catalog.entries == []  # it is not even listed
+    info = await library_db.get_info("container", other)
+    assert info is not None
+    session.catalog.entries.append(service.entry_of(info))  # but suppose a click names it anyway
+    before = list(session.components)
+    (select,) = _selects(TemplatesView(session))
+
+    interaction = await choose_value(select, select.options[0].value)
+
+    assert session.components == before and "Template Not Found" in view_text(shown_view(interaction))
 
 
 async def test_the_media_of_a_loaded_template_is_checked_in_the_background(
-    session: ContainerBuilderSession, background: MagicMock
+    session: ContainerBuilderSession, library_db: FakeLibraryDb, background: MagicMock
 ) -> None:
     gallery = ComponentNode(id=session.new_id(), kind=GALLERY, gallery_items=[GalleryItem(media_url=MEDIA)])
-    session.templates = [ContainerTemplate("Pics", "🖼️", _data(session, gallery))]
-    (select,) = children_of(TemplatesView(session), Select)
+    library_db.add_container("Pics", icon="🖼️", components=_data(session, gallery))
+    (select,) = _selects(await _screen(session))
 
-    await choose_value(select, "Pics")
+    await choose_value(select, select.options[0].value)
 
     background.assert_called_once()
     background.call_args_list[-1].args[0].close()  # it is only the check that was started, which these tests run themselves
@@ -307,105 +468,187 @@ async def test_a_message_or_network_that_cannot_be_reached_does_not_break_the_ch
 # ------------------------------------------------------------------ the modal that saves a template
 
 
-def _modal(session: ContainerBuilderSession, *, name: str = "Rules", icon: str = "") -> SaveTemplateModal:
-    return filled_save_modal(SaveTemplateModal, session, name=name, icon=icon)
-
-
-@pytest.fixture
-def stored(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
-    return fake_template_store(monkeypatch, modal_module)
+def _interaction_in_guild() -> MagicMock:
+    interaction = make_interaction()
+    interaction.guild = MagicMock(emojis=[])
+    return interaction
 
 
 def test_the_modal_starts_empty_for_a_message_that_is_not_from_a_template(session: ContainerBuilderSession) -> None:
     modal = SaveTemplateModal(session)
 
-    assert modal.name_input.default is None and modal.icon_input.default is None
+    assert modal.name_input.default is None
+    assert modal.icon_input.default is None
 
 
-def test_the_modal_starts_with_the_template_that_is_loaded(session: ContainerBuilderSession) -> None:
-    session.templates = [_template(session, "Rules"), _template(session, "Welcome")]
-    session.templates[1] = ContainerTemplate("Welcome", "👋", [])
-    session.active_template_name = "Welcome"
+async def test_the_modal_starts_with_the_template_that_is_loaded(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    library_db.add_container("Rules", icon="📜")
+    await reload_catalog(session)
+    assert session.catalog is not None
+    session.active_template = session.catalog.entries[0]
 
     modal = SaveTemplateModal(session)
 
-    assert modal.name_input.default == "Welcome" and modal.icon_input.default == "👋"
+    assert (modal.name_input.default, modal.icon_input.default) == ("Rules", "📜")
 
 
 async def test_a_template_is_saved_with_the_components_of_the_message(
-    session: ContainerBuilderSession, stored: SimpleNamespace
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
 ) -> None:
-    interaction = make_interaction()
-    template = _template(session, "Rules", "Rules!")
-    stored.existing = [template]
+    interaction = _interaction_in_guild()
 
-    await _modal(session, name="  Rules  ", icon="🔥").on_submit(interaction)
+    await filled_save_modal(SaveTemplateModal, session, name=" Rules ", icon="🎉").on_submit(interaction)
 
-    saved = stored.save.await_args_list[-1].args
-    assert saved[0] == session.slashcmd_author_id
-    assert (saved[1].name, saved[1].icon) == ("Rules", "🔥") and len(saved[1].components) == 1
-    assert session.active_template_name == "Rules" and session.templates == [template]
-    shown = shown_view(interaction)
-    assert isinstance(shown, TemplatesView)
-    assert t(LANGUAGE, "info.templates.saved", count=1, name="Rules") in view_text(shown)
+    ((kind, _), row) = next(iter(library_db.rows.items()))
+    assert kind == "container" and (row["name"], row["icon"]) == ("Rules", "🎉")
+    assert row["components"][0]["kind"] == "text_display" and (row["user_id"], row["guild_id"]) == (2, 0)
+    assert session.active_template is not None
+    assert session.active_template.name == "Rules"
+    assert t(LANGUAGE, "info.templates.saved", count=1, name="Rules") in view_text(shown_view(interaction))
 
 
-async def test_without_an_icon_the_default_one_is_used(session: ContainerBuilderSession, stored: SimpleNamespace) -> None:
-    await _modal(session, icon="  ").on_submit(make_interaction())
+async def test_without_an_icon_the_default_one_is_used(session: ContainerBuilderSession, library_db: FakeLibraryDb) -> None:
+    await filled_save_modal(SaveTemplateModal, session, name="Rules").on_submit(_interaction_in_guild())
 
-    assert stored.save.await_args_list[-1].args[1].icon == DEFAULT_TEMPLATE_ICON
+    assert next(iter(library_db.rows.values()))["icon"] == DEFAULT_TEMPLATE_ICON
 
 
+@pytest.mark.usefixtures("library_db")
+@pytest.mark.usefixtures("library_db")
 async def test_the_variables_of_the_texts_are_pointed_out_after_saving(
-    session: ContainerBuilderSession, stored: SimpleNamespace
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
 ) -> None:
-    session.components[:] = [_text(session, "Hi {user}, {typo}")]
-    interaction = make_interaction()
+    session.components[0].content = "Hi {user.name}"
+    interaction = _interaction_in_guild()
 
-    await _modal(session).on_submit(interaction)
+    await filled_save_modal(SaveTemplateModal, session, name="Rules").on_submit(interaction)
 
-    text = view_text(shown_view(interaction))
-    assert "`{user}`" in text and "`{typo}`" in text
-    assert _status_boxes(shown_view(interaction))[-1].accent_colour == Colour.orange()  # a typo is a warning
+    assert "`{user.name}`" in view_text(shown_view(interaction))
 
 
-async def test_an_icon_that_is_no_emoji_is_refused(session: ContainerBuilderSession, stored: SimpleNamespace) -> None:
-    interaction = make_interaction()
+async def test_an_icon_that_is_no_emoji_is_refused(session: ContainerBuilderSession, library_db: FakeLibraryDb) -> None:
+    interaction = _interaction_in_guild()
 
-    await _modal(session, icon="not an emoji").on_submit(interaction)
+    await filled_save_modal(SaveTemplateModal, session, name="Rules", icon="nope").on_submit(interaction)
 
-    assert ts(LANGUAGE, "errors.invalid_icon") in view_text(shown_view(interaction))
-    stored.save.assert_not_awaited()
-
-
-async def test_a_message_without_content_is_not_saved(session: ContainerBuilderSession, stored: SimpleNamespace) -> None:
-    session.components[:] = [ComponentNode(id=session.new_id(), kind=BOX)]  # an empty container is nothing
-    interaction = make_interaction()
-
-    await _modal(session).on_submit(interaction)
-
-    assert t(LANGUAGE, "errors.nothing_to_save") in view_text(shown_view(interaction))
-    stored.save.assert_not_awaited()
+    assert library_db.rows == {} and ts(LANGUAGE, "errors.invalid_icon") in view_text(shown_view(interaction))
 
 
-async def test_a_new_template_is_refused_when_the_user_has_as_many_as_a_dropdown_holds(
-    session: ContainerBuilderSession, stored: SimpleNamespace
+async def test_a_message_without_content_is_not_saved(session: ContainerBuilderSession, library_db: FakeLibraryDb) -> None:
+    session.components.clear()
+    interaction = _interaction_in_guild()
+
+    await filled_save_modal(SaveTemplateModal, session, name="Rules").on_submit(interaction)
+
+    assert library_db.rows == {} and t(LANGUAGE, "errors.nothing_to_save") in view_text(shown_view(interaction))
+
+
+async def test_a_new_template_is_refused_when_the_library_is_full(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    stored.existing = [_template(session, f"T{number}") for number in range(MAX_SELECT_ITEMS)]
-    interaction = make_interaction()
+    # noinspection PyUnresolvedReferences
+    monkeypatch.setattr(service, "MAX_TEMPLATES_PERSONAL", 2)
+    _add(library_db, session, "One")
+    _add(library_db, session, "Two")
+    interaction = _interaction_in_guild()
 
-    await _modal(session, name="One more").on_submit(interaction)
+    await filled_save_modal(SaveTemplateModal, session, name="Three").on_submit(interaction)
 
-    assert ts(LANGUAGE, "errors.template_limit", limit=MAX_SELECT_ITEMS) in view_text(shown_view(interaction))
-    assert session.templates == stored.existing
-    stored.save.assert_not_awaited()
+    assert len(library_db.rows) == 2 and "Too Many Templates" in view_text(shown_view(interaction))
 
 
 async def test_an_existing_template_can_be_overwritten_even_when_the_limit_is_reached(
-    session: ContainerBuilderSession, stored: SimpleNamespace
+    session: ContainerBuilderSession, library_db: FakeLibraryDb, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    stored.existing = [_template(session, f"T{number}") for number in range(MAX_SELECT_ITEMS)]
+    # noinspection PyUnresolvedReferences
+    monkeypatch.setattr(service, "MAX_TEMPLATES_PERSONAL", 2)
+    _add(library_db, session, "One")
+    _add(library_db, session, "Two", "old")
 
-    await _modal(session, name="t3").on_submit(make_interaction())  # the same name, whatever its case
+    asked = _interaction_in_guild()
 
-    stored.save.assert_awaited_once()
+    await filled_save_modal(SaveTemplateModal, session, name="two").on_submit(asked)
+    await click_button(shown_view(asked), translate(LANGUAGE, "builder.library.overwrite.confirm"))
+
+    assert len(library_db.rows) == 2
+
+
+async def test_a_template_is_not_replaced_before_it_is_asked_for(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    template = _add(library_db, session, "Rules", "old")
+    session.components = [_text(session, "new")]
+    interaction = _interaction_in_guild()
+
+    await filled_save_modal(SaveTemplateModal, session, name=" RULES ").on_submit(interaction)  # the case does not matter
+
+    question = view_text(shown_view(interaction))
+    assert translate(LANGUAGE, "builder.library.overwrite.title") in question
+    assert translate(LANGUAGE, "builder.library.overwrite.ask", name="RULES") in question
+    assert library_db.rows[("container", template)]["components"][0]["content"] == "old"  # nothing is touched yet
+
+
+async def test_after_the_answer_the_template_is_replaced_and_the_list_shows_what_was_saved(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    template = _add(library_db, session, "Rules", "old")
+    session.components = [_text(session, "new")]
+    asked = _interaction_in_guild()
+    await filled_save_modal(SaveTemplateModal, session, name="Rules").on_submit(asked)
+
+    answered = await click_button(shown_view(asked), translate(LANGUAGE, "builder.library.overwrite.confirm"))
+
+    assert library_db.rows[("container", template)]["components"][0]["content"] == "new" and len(library_db.rows) == 1
+    assert t(LANGUAGE, "info.templates.saved", count=1, name="Rules") in view_text(shown_view(answered))
+    assert isinstance(shown_view(answered), TemplatesView)
+
+
+async def test_a_template_stays_as_it_is_when_the_question_is_answered_with_cancel(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    template = _add(library_db, session, "Rules", "old")
+    session.components = [_text(session, "new")]
+    asked = _interaction_in_guild()
+    await filled_save_modal(SaveTemplateModal, session, name="Rules").on_submit(asked)
+
+    answered = await click_button(shown_view(asked), translate(LANGUAGE, "builder.library.overwrite.cancel"))
+
+    assert library_db.rows[("container", template)]["components"][0]["content"] == "old"
+    assert isinstance(shown_view(answered), TemplatesView)  # back at the list
+
+
+async def test_a_name_that_only_the_other_kind_has_is_no_reason_to_ask(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    library_db.add_embed("Rules")  # an embed template of that name is another template than a container template
+    session.components = [_text(session, "new")]
+    interaction = _interaction_in_guild()
+
+    await filled_save_modal(SaveTemplateModal, session, name="Rules").on_submit(interaction)
+
+    assert len(library_db.rows) == 2
+    assert isinstance(shown_view(interaction), TemplatesView)  # saved at once
+
+
+async def test_a_server_template_is_saved_for_the_server_by_those_who_manage_it(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session.slashcmd_author, "guild_permissions", Permissions(manage_guild=True))
+
+    await filled_save_modal(SaveTemplateModal, session, name="Rules", scope="server").on_submit(_interaction_in_guild())
+
+    (row,) = library_db.rows.values()
+    assert (row["user_id"], row["guild_id"]) == (0, GUILD)
+
+
+async def test_a_server_template_is_refused_for_everybody_else(
+    session: ContainerBuilderSession, library_db: FakeLibraryDb
+) -> None:
+    assert SaveTemplateModal(session).fields.scope_select is None  # they are not even asked
+    interaction = _interaction_in_guild()
+
+    await filled_save_modal(SaveTemplateModal, session, name="Rules", scope="server").on_submit(interaction)
+
+    assert library_db.rows == {} and "Missing Permission" in view_text(shown_view(interaction))

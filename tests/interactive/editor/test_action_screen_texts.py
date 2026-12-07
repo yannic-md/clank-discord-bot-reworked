@@ -320,7 +320,7 @@ def test_the_message_is_edited_before_it_is_saved(screens: SimpleNamespace) -> N
 
     labels = _button_labels(screens.views.MessageActionView(screens.session, button.id))
 
-    assert labels == ["Back", "Edit message", "Save"]  # "Edit message" sits to the left of "Save"
+    assert labels == ["Back", "Edit message", "Template", "Save"]  # the ways to write the message sit left of "Save"
 
 
 def test_the_role_screen_keeps_back_and_save_side_by_side(screens: SimpleNamespace) -> None:

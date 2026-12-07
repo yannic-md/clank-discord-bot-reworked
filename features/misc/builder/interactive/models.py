@@ -202,6 +202,9 @@ class MessagePayload:
     kind: PayloadKind = PayloadKind.TEXT
     template_name: str | None = None
     data: list[dict[str, object]] = field(default_factory=list)
+    template_id: int | None = None
+    """The id of the template the snapshot was taken of (in the table of its `kind`) - what lets the template library
+    tell where a template is used, and refresh the snapshot. `None` for a text, and for snapshots of earlier versions."""
 
     @property
     def is_empty(self) -> bool:
@@ -216,6 +219,8 @@ class MessagePayload:
         if self.kind is not PayloadKind.TEXT:
             data["template_name"] = self.template_name
             data["data"] = self.data
+            if self.template_id is not None:
+                data["template_id"] = self.template_id
         return data
 
     @classmethod
@@ -231,11 +236,13 @@ class MessagePayload:
         text = data.get("text")
         name = data.get("template_name")
         stored = data.get("data")
+        template_id = data.get("template_id")
         return cls(
             text=text[:MAX_MESSAGE_CONTENT] if isinstance(text, str) else "",
             kind=PayloadKind(raw_kind),
             template_name=name if isinstance(name, str) else None,
             data=[dict(entry) for entry in stored if isinstance(entry, dict)] if isinstance(stored, list) else [],
+            template_id=template_id if isinstance(template_id, int) and not isinstance(template_id, bool) else None,
         )
 
 

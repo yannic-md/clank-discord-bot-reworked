@@ -50,10 +50,12 @@ indent-style = "space"
 strict = true
 python_version = "3.14"
 #files = ["core", "features", "system", "misc", "utils", "misc.py"]
-files = ["core", "utils", "features", "main.py"]
-exclude = ["tests/", "venv/", "scripts/alembic/"]
+files = ["core", "utils", "features", "tests", "main.py"]
+exclude = ["venv/", "scripts/alembic/"]
 explicit_package_bases = true
 disallow_any_generics = false
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "truthy-bool", "possibly-undefined"]
 
 [[tool.mypy.overrides]]
 module = "tests.*"

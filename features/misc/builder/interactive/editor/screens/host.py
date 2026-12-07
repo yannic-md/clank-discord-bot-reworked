@@ -28,7 +28,8 @@ class ScreenClasses:
     conditions: Callable[..., AnyView]
     questions: Callable[..., AnyView]
     template_preview: Callable[..., AnyView]
-    """The message a template makes, shown on its own; called with the session, the message and the way back."""
+    template_picker: Callable[..., AnyView]
+    """The picker that chooses the template of a message action; called like the screen of a message action."""
 
 
 class ViewHost[S: EditorSession](ABC):
@@ -136,6 +137,22 @@ class ViewHost[S: EditorSession](ABC):
     ) -> None:
         """A message action - `index` is its position, `action` the working copy so far."""
         view = self._classes.message_action(
+            self.session, item_id, option_key=option_key, index=index, action=action, error=error
+        )
+        await self.show(interaction, view)
+
+    async def template_picker(
+        self,
+        interaction: Interaction,
+        item_id: int,
+        *,
+        option_key: str | None = None,
+        index: int | None = None,
+        action: Action | None = None,
+        error: str | None = None,
+    ) -> None:
+        """The template picker of a message action - `index` is its position, `action` the working copy so far."""
+        view = self._classes.template_picker(
             self.session, item_id, option_key=option_key, index=index, action=action, error=error
         )
         await self.show(interaction, view)

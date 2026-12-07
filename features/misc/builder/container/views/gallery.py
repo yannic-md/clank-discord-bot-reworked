@@ -8,20 +8,19 @@ from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import kind_empty_text, kind_label, t, ts
 from features.misc.builder.container.util.render import preview_item
 from features.misc.builder.container.util.tree import find_node, find_parent, media_count
-from features.misc.builder.container.views.base import BuilderLayoutView, add_button, add_select, empty_node_container, \
-    show
+from features.misc.builder.container.views.base import BuilderLayoutView, add_button, add_select, empty_node_container, show
 
 
 class MediaGalleryItemsView(BuilderLayoutView):
     """Screen to add, edit, remove and reorder the items of one media gallery."""
 
     def __init__(
-            self,
-            session: ContainerBuilderSession,
-            *,
-            node_id: int,
-            active_index: int | None = None,
-            error: str | None = None,
+        self,
+        session: ContainerBuilderSession,
+        *,
+        node_id: int,
+        active_index: int | None = None,
+        error: str | None = None,
     ) -> None:
         """`node_id` is the media gallery, `active_index` the selected item (defaults to the first) and `error` an optional
         error box to show.
@@ -76,7 +75,7 @@ class MediaGalleryItemsView(BuilderLayoutView):
                     MediaGalleryItemsView(session, node_id=node_id, active_index=active_index, error=media_error),
                 )
                 return
-            
+
             await interaction.response.send_modal(MediaGalleryItemModal(session, node_id=node_id, item_index=None))
 
         add_button(
@@ -91,8 +90,7 @@ class MediaGalleryItemsView(BuilderLayoutView):
         async def on_edit(interaction: Interaction) -> None:
             """Open the modal to replace the media of the selected item."""
             assert active_index is not None
-            await interaction.response.send_modal(
-                MediaGalleryItemModal(session, node_id=node_id, item_index=active_index))
+            await interaction.response.send_modal(MediaGalleryItemModal(session, node_id=node_id, item_index=active_index))
 
         add_button(
             nav_row,

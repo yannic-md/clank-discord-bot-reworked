@@ -2,7 +2,6 @@ from typing import Protocol
 
 from discord import Colour, SeparatorSpacing
 
-from core.db.repositories.container_builder import container_template_repository as template_repo
 from core.discord_api.limits import (
     MAX_EMBED_URL,
     MAX_V2_MEDIA_GALLERY_ITEM_DESCRIPTION,
@@ -14,7 +13,6 @@ from features.misc.builder.container.models import (
     MAX_USER_COMPONENTS,
     ComponentKind,
     ComponentNode,
-    ContainerTemplate,
     GalleryItem,
 )
 from features.misc.builder.container.util.placement import placed_item_ids
@@ -224,23 +222,3 @@ def nodes_from_data(session: TemplateContext, data: list[dict[str, object]]) -> 
     for item_id in set(session.library.items) - known_items - kept:
         session.library.remove(item_id)
     return nodes, dropped
-
-
-async def load_user_templates(user_id: int) -> list[ContainerTemplate]:
-    """Every template owned by a user, ordered by name."""
-    return [
-        ContainerTemplate(name=record.name, icon=record.icon, components=record.components_data)
-        for record in await template_repo.list_user_templates(user_id)
-    ]
-
-
-async def save_user_template(user_id: int, template: ContainerTemplate) -> None:
-    """Persist a template for a user, replacing an existing one of the same name."""
-    await template_repo.upsert_user_template(
-        user_id=user_id, name=template.name, icon=template.icon, components_data=template.components
-    )
-
-
-async def delete_user_template(user_id: int, name: str) -> None:
-    """Delete the template `name` of the user."""
-    await template_repo.delete_user_template(user_id, name)

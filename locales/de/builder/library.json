@@ -1,0 +1,245 @@
+{
+  "scope": {
+    "personal": "Persönlich",
+    "server": "Server"
+  },
+  "kind": {
+    "embed": "Embed",
+    "container": "Container",
+    "filter": {
+      "all": "Alle",
+      "embed": "Embeds",
+      "container": "Container"
+    }
+  },
+  "folders": {
+    "all": "Alle Vorlagen",
+    "favourites": "Favoriten",
+    "personal": "Persönliche Vorlagen",
+    "server": "Server-Vorlagen",
+    "alphabetical": "Alphabetisch",
+    "created": "Erstellungsdatum (neu → alt)",
+    "none": "Kein Ordner",
+    "placeholder": "Wähle einen Ordner.. 📁",
+    "description": {
+      "all": "› Zeigt die zuletzt benutzten Vorlagen zuerst.",
+      "favourites": "› Alle deine Lieblingsvorlagen an einem Ort.",
+      "personal": "› Zeige nur deine eigenen erstellten Vorlagen.",
+      "server": "› Vorlagen, die auf dem Server erstellt wurden.",
+      "alphabetical": "› Jede Vorlage alphabetisch sortiert.",
+      "created": "› Jede Vorlage sortiert nach Erstellungsdatum.",
+      "folder": {
+        "one": "{scope} · 1 Vorlage",
+        "other": "{scope} · {count} Vorlagen"
+      }
+    }
+  },
+  "picker": {
+    "select": "Wähle eine Vorlage aus.. 🖱️",
+    "range": "Vorlagen {first}-{last}.. 🖱️",
+    "none_found": "Keine Vorlage passt.. 🔍",
+    "empty": "Keine Vorlagen vorhanden.. 😢",
+    "next": "Seite vorwärts",
+    "search": "Suchen",
+    "created": "Erstellt am: {date}",
+    "nothing_chosen": "› `❌` - **Keine Vorlage gewählt:** Wähle zuerst eine Vorlage aus den Dropdowns. <:loveangry:784930958084276224>",
+    "title": "📂 ~ Vorlage wählen",
+    "description": "› Wähle eine Vorlage dieses Servers. Persönliche Vorlagen gehören nur dir und können hier nicht verwendet werden - speichere sie dafür als Server-Vorlage. Die Nachricht übernimmt eine Momentaufnahme: Sie sendet die Vorlage weiter so, wie sie jetzt ist - auch wenn die Vorlage später geändert oder gelöscht wird.",
+    "use": "Vorlage verwenden",
+    "button": "Vorlage",
+    "no_folder": "› `❌` - **Kein Ordner gewählt:** Wähle zuerst einen Ordner im Ordner-Dropdown. <:loveangry:784930958084276224>"
+  },
+  "search": {
+    "title": "Vorlagen suchen",
+    "question": "🔍 ~ Wonach suchst du?",
+    "placeholder": "Suche nach Vorlagennamen.."
+  },
+  "buttons": {
+    "back": "Zurück",
+    "send": "Senden",
+    "content": "Nachrichteninhalt",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "favourite": "Als Favorit markieren",
+    "unfavourite": "Favorit entfernen",
+    "preview": "Vorschau",
+    "duplicate": "Kopieren",
+    "export": "Exportieren",
+    "search": "Suchen",
+    "kind": "Vorlagentyp: {kind}",
+    "folder_new": "Ordner erstellen",
+    "folder_rename": "Ordner umbenennen",
+    "folder_delete": "Ordner löschen",
+    "import": "Importieren"
+  },
+  "save": {
+    "folder": {
+      "question": "📁 ~ In welchen Ordner soll sie?",
+      "placeholder": "Kein Ordner - oder wähle einen"
+    },
+    "scope": {
+      "question": "👥 ~ Wem gehört die Vorlage?",
+      "personal": "› Nur du kannst sie nutzen - in jedem Discord-Server.",
+      "server": "› Ausgewählte User des Server-Teams können sie nutzen."
+    }
+  },
+  "usage": {
+    "more": {
+      "one": "…und `1` weiterer Ort.",
+      "other": "…und `{count}` weitere Orte."
+    },
+    "delete_warning": {
+      "one": "`⚠️` ~ **`{name}` wird noch an `1` Ort verwendet:** Es funktioniert dort weiter - die Orte haben eine Kopie -, aber du kannst sie nicht mehr aus der Vorlage aktualisieren. Drücke erneut auf Löschen, um sie trotzdem zu löschen.",
+      "other": "`⚠️` ~ **`{name}` wird noch an `{count}` Orten verwendet:** Es funktioniert dort weiter - die Orte haben eine Kopie -, aber du kannst sie nicht mehr aus der Vorlage aktualisieren. Drücke erneut auf Löschen, um sie trotzdem zu löschen."
+    }
+  },
+  "errors": {
+    "not_found": "› `❌` - **Vorlage nicht gefunden:** Sie existiert nicht - oder du darfst sie nicht nutzen. <:loveangry:784930958084276224>",
+    "no_permission": "› `❌` - **Fehlende Berechtigung:** Nur Mitglieder, die den Server verwalten können, dürfen die Vorlagen und Ordner des Servers ändern. <:loveangry:784930958084276224>",
+    "name_invalid": "› `❌` - **Ungültiger Name:** Der Name darf nicht leer sein und muss in das Dropdown passen. <:loveangry:784930958084276224>",
+    "name_taken": "› `❌` - **Name vergeben:** Du hast bereits eine Vorlage dieser Art mit diesem Namen. <:loveangry:784930958084276224>",
+    "limit_reached": "› `❌` - **Zu viele Vorlagen:** Die Bibliothek ist voll - lösche zuerst eine Vorlage. <:loveangry:784930958084276224>",
+    "folder_not_found": "› `❌` - **Ordner nicht gefunden:** Diesen Ordner gibt es für diesen Besitzer nicht. <:loveangry:784930958084276224>",
+    "folder_name_invalid": "› `❌` - **Ungültiger Ordnername:** Der Name darf nicht leer oder zu lang sein. <:loveangry:784930958084276224>",
+    "folder_name_taken": "› `❌` - **Ordnername vergeben:** Es gibt bereits einen Ordner mit diesem Namen. <:loveangry:784930958084276224>",
+    "folder_limit": "› `❌` - **Zu viele Ordner:** Es ist Platz für {folders} Ordner pro Besitzer - lösche zuerst einen Ordner. <:loveangry:784930958084276224>",
+    "import_too_large": "› `❌` - **Datei zu groß:** Eine Vorlagen-Datei darf bis zu {size} groß sein. <:loveangry:784930958084276224>",
+    "import_invalid": "› `❌` - **Ungültige Datei:** Das ist keine mit dem Button **Exportieren** erstellte Datei. <:loveangry:784930958084276224>",
+    "import_empty": "› `❌` - **Nichts zu importieren:** In der Datei ist nichts übrig, das verwendet werden könnte. <:loveangry:784930958084276224>",
+    "nothing_to_save": "› `❌` - **Nichts zu speichern:** Füge der Nachricht etwas hinzu, bevor du sie speicherst. <:loveangry:784930958084276224>",
+    "template_empty": "› `❌` - **Leere Vorlage:** In dieser Vorlage ist nichts, das gesendet werden könnte. <:loveangry:784930958084276224>",
+    "ambiguous": "› `❌` - **Name nicht eindeutig:** Mehrere Vorlagen heißen so - wähle eine aus den Vorschlägen. <:loveangry:784930958084276224>",
+    "server_only": "› `❌` - **Nur Server-Vorlagen:** Hier können nur Vorlagen dieses Servers verwendet werden - persönliche gehören nur dir. <:loveangry:784930958084276224>",
+    "invalid_emoji": "› `❌` - **Ungültiges Emoji:** Verwende ein Standard-Emoji oder ein Emoji dieses Servers. <:loveangry:784930958084276224>"
+  },
+  "send": {
+    "done": "`✅` ~ **`{name}`** wurde nach {channel} gesendet - [zur Nachricht springen]({jump_url}).",
+    "no_access": "› `❌` - **Kein Zugriff:** Du kannst in {channel} nicht schreiben. <:loveangry:784930958084276224>",
+    "interactive": "› `❌` - **Buttons mit Aktionen:** Diese Vorlage hat Buttons oder Dropdowns, die Aktionen ausführen. Öffne sie mit dem Button **Nachrichteninhalt** und sende sie aus dem Builder. <:loveangry:784930958084276224>",
+    "failed": "› `❌` - **Nicht gesendet:** Discord hat die Nachricht in {channel} abgelehnt - darf der Bot dort schreiben? <:loveangry:784930958084276224>"
+  },
+  "delete": {
+    "ask": "Die Vorlage **{name}** löschen? Das lässt sich nicht rückgängig machen."
+  },
+  "done": {
+    "copy_suffix": "Kopie",
+    "duplicated": "`✅` ~ Von **`{name}`** wurde eine Kopie erstellt.",
+    "deleted": "`✅` ~ **`{name}`** wurde gelöscht.",
+    "favourited": "`⭐` ~ **`{name}`** ist jetzt einer deiner Favoriten.",
+    "unfavourited": "`✅` ~ **`{name}`** ist kein Favorit mehr.",
+    "folder_created": "`✅` ~ Der Ordner **`{name}`** wurde erstellt.",
+    "folder_renamed": "`✅` ~ Der Ordner heißt jetzt **`{name}`**.",
+    "folder_deleted": "`✅` ~ Der Ordner **`{name}`** wurde gelöscht - seine Vorlagen sind jetzt unsortiert.",
+    "updated": "`✅` ~ **`{name}`** wurde aktualisiert."
+  },
+  "export": {
+    "done": "`✅` ~ Hier ist **`{name}`** als Datei. Du kannst sie mit `/vorlagen` über den Button **Importieren** wieder einlesen."
+  },
+  "import": {
+    "done": "`✅` ~ **`{name}`** wurde importiert.",
+    "left_out": {
+      "one": "`⚠️` ~ `1` Button oder Dropdown mit Aktionen wurde weggelassen.",
+      "other": "`⚠️` ~ `{count}` Buttons oder Dropdowns mit Aktionen wurden weggelassen."
+    },
+    "dropped": {
+      "one": "`⚠️` ~ `1` unbrauchbarer Teil der Datei wurde übersprungen.",
+      "other": "`⚠️` ~ `{count}` unbrauchbare Teile der Datei wurden übersprungen."
+    }
+  },
+  "screen": {
+    "title": "📂  ~ Nachricht-Vorlagen",
+    "description": "› Mit Vorlagen kannst du Nachrichten (welche du über den Embed-oder Container-Builder erstellst) permanent speichern und jederzeit wieder aufrufen oder für andere Module in diesem Bot verwenden, um vordefinierte Bot-Nachrichten mit deiner eigenen Version auszutauschen.\n",
+    "template_description": "› Deine Vorlage ist mehr als nur langweiliger Text! Unter dieser Nachricht siehst du einige Details und Aktionen, die du ausführen kannst.",
+    "capacity": {
+      "personal": "`👤` ~ **Deine Vorlagen:** `{used}` von `{limit}` Plätzen belegt",
+      "server": "`🏠` ~ **Server-Vorlagen:** `{used}` von `{limit}` Plätzen belegt",
+      "almost": {
+        "personal": "> `⚠️` ~ **Fast voll:** Du hast schon `{used}` von `{limit}` Plätzen für eigene Vorlagen belegt. Lösche nicht mehr benötigte Vorlagen, damit du weiterhin neue speichern kannst.\n",
+        "server": "> `⚠️` ~ **Fast voll:** Dieser Server hat schon `{used}` von `{limit}` Plätzen für Server-Vorlagen belegt. Lösche nicht mehr benötigte Vorlagen, damit weiterhin neue gespeichert werden können."
+      },
+      "full": {
+        "personal": "> `❌` ~ **Alle Plätze belegt:** Du kannst keine weitere eigene Vorlage speichern - lösche zuerst eine, die du nicht mehr brauchst.\n",
+        "server": "> `❌` ~ **Alle Plätze belegt:** Dieser Server kann keine weitere Server-Vorlage speichern - lösche zuerst eine, die nicht mehr gebraucht wird."
+      }
+    }
+  },
+  "modals": {
+    "name": {
+      "question": "🏷️ ~ Wie lautet der Name?"
+    },
+    "duplicate": {
+      "title": "Vorlage kopieren"
+    },
+    "send": {
+      "title": "Vorlage senden",
+      "ask": "Möchtest du die Vorlage **{name}** in dem ausgewählten Kanal senden?",
+      "channel": "📢 ~ Wähle einen Kanal aus.."
+    },
+    "delete": {
+      "title": "Vorlage löschen"
+    },
+    "folder": {
+      "name": {
+        "placeholder": "Mein toller Ordner.."
+      },
+      "emoji": {
+        "question": "😀 ~ Welches Emoji soll er haben?",
+        "placeholder": "z.B. 📁 (oder Server-Emoji)"
+      }
+    },
+    "folder_new": {
+      "title": "Neuer Ordner"
+    },
+    "folder_rename": {
+      "title": "Ordner umbenennen"
+    },
+    "folder_delete": {
+      "title": "Ordner löschen",
+      "ask": "Den Ordner **{name}** löschen? Seine Vorlagen bleiben - sie sind dann unsortiert."
+    },
+    "import": {
+      "title": "Vorlage importieren",
+      "file": "📥 ~ Welche Datei?",
+      "help": "Eine mit dem Export-Button erstellte Datei."
+    },
+    "edit": {
+      "title": "Vorlage bearbeiten"
+    }
+  },
+  "details": {
+    "type": "`🧩` ~ **Typ:** {kind} · {parts}",
+    "parts": {
+      "embed": {
+        "one": "`1` Embed",
+        "other": "`{count}` Embeds"
+      },
+      "container": {
+        "one": "`1` Komponente",
+        "other": "`{count}` Komponenten"
+      }
+    },
+    "owner": "`{emoji}` ~ **Besitzer:** {owner}",
+    "folder": "`📁` ~ **Ordner:** {folder}",
+    "created": "`🕒` ~ **Erstellt:** {date}",
+    "changed": "`✏️` ~ **Geändert:** {date}",
+    "length": {
+      "one": "`📏` ~ **Länge:** `{length}` Zeichen",
+      "other": "`📏` ~ **Länge:** `{length}` Zeichen"
+    },
+    "variables": "`🔤` ~ **Variablen:** {variables}",
+    "no_variables": "keine",
+    "actions": "`🎯` ~ **Aktionen:** Sie hat Buttons oder Dropdowns, die Aktionen ausführen.",
+    "used_in": "`📍` ~ **Verwendet:** {used}",
+    "used": {
+      "one": "an `1` Ort",
+      "other": "an `{count}` Orten"
+    },
+    "not_used": "noch nirgends"
+  },
+  "overwrite": {
+    "title": "⚠️ ~ Vorlage überschreiben?",
+    "ask": "› Es gibt bereits eine Vorlage mit dem Namen **`{name}`**. Wenn du fortfährst, wird sie durch die neue ersetzt - das lässt sich nicht rückgängig machen.",
+    "confirm": "Überschreiben",
+    "cancel": "Abbrechen"
+  }
+}

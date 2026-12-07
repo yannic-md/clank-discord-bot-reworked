@@ -48,7 +48,7 @@ class _PayloadContext:
         return node_id
 
 
-def _container_view(data: list[dict[str, object]], render: Callable[[str], str]) -> LayoutView | None:
+def container_view(data: list[dict[str, object]], render: Callable[[str], str]) -> LayoutView | None:
     """The Components V2 message a snapshot of a container template describes - its texts with the variables filled in by
     `render`; `None` if nothing usable is left."""
     # Imported here because the container builder itself depends on this package.
@@ -66,7 +66,7 @@ def _container_view(data: list[dict[str, object]], render: Callable[[str], str])
     return StaticLayoutView([build_item(node, context.library, final=True) for node in nodes])
 
 
-def _embeds(data: list[dict[str, object]], render: Callable[[str], str]) -> list[Embed]:
+def rebuilt_embeds(data: list[dict[str, object]], render: Callable[[str], str]) -> list[Embed]:
     """The embeds of a snapshot of an embed template - their texts with the variables filled in by `render`; those that
     cannot be rebuilt are left out."""
     entries: list[dict[str, Any]] = [copy.deepcopy(entry) for entry in data[:MAX_EMBED_COUNT]]  # the snapshot stays as it is
@@ -106,8 +106,8 @@ def build_outgoing(
         return OutgoingMessage(content=text) if text else None
 
     if payload.kind is PayloadKind.EMBED:
-        embeds = _embeds(payload.data, render)
+        embeds = rebuilt_embeds(payload.data, render)
         return OutgoingMessage(content=text or None, embeds=embeds) if embeds or text else None
 
-    view = _container_view(payload.data, render)
+    view = container_view(payload.data, render)
     return OutgoingMessage(view=view) if view is not None else None

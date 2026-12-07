@@ -19,6 +19,7 @@ from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.validation import text_limit_problem
 from features.misc.builder.embed.views.gui import EmbedBuilderGUI
 from tests.interactive.screen_support import LANGUAGE, make_interaction, shown_view
+from tests.shared_support import reread
 
 
 def _tr(key: str) -> str:
@@ -197,7 +198,7 @@ async def test_an_empty_colour_removes_it(session: BuilderSession) -> None:
 
     await _colour_modal(session, "  ").on_submit(interaction)
 
-    assert session.active_embed.colour is None and isinstance(shown_view(interaction), EmbedBuilderGUI)
+    assert reread(session.active_embed.colour) is None and isinstance(shown_view(interaction), EmbedBuilderGUI)
 
 
 async def test_a_colour_that_is_none_is_refused(session: BuilderSession) -> None:

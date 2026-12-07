@@ -100,13 +100,3 @@ class ComponentNode:
     def has_accessory(self) -> bool:
         """Whether this text display has a thumbnail or a button next to it (and is thus rendered as a section)."""
         return self.thumbnail_url is not None or self.accessory_item_id is not None
-
-
-@dataclass(frozen=True, slots=True)
-class ContainerTemplate:
-    """A saved container-builder draft. `components` is the raw JSON-able payload (see
-    `node_to_data`); it is only rebuilt into nodes when the template is actually loaded."""
-
-    name: str
-    icon: str
-    components: list[dict[str, object]]

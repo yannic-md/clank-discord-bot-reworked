@@ -53,6 +53,7 @@ from features.misc.builder.interactive.runtime import handlers as runtime
 from features.misc.builder.interactive.runtime.executor import ExecutionResult
 from tests.interactive.fakes import click_interaction
 from tests.interactive.screen_support import AnyView, component_total
+from tests.shared_support import reread
 
 LANGUAGE = SupportedLanguage.ENGLISH
 GUILD_ID = 1
@@ -269,7 +270,7 @@ async def test_forms_are_stored_before_the_buttons_that_open_them(rows: SimpleNa
 
     await store.rollback(library, persisted)
 
-    assert form.db_id is None and button.db_id is None and rows.deleted == [set(persisted.new_ids)]
+    assert reread(form.db_id) is None and reread(button.db_id) is None and rows.deleted == [set(persisted.new_ids)]
 
 
 async def test_a_stored_form_is_updated_not_created_again(rows: SimpleNamespace) -> None:

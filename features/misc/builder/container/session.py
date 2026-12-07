@@ -5,9 +5,11 @@ from discord.abc import GuildChannel
 from discord.ui import LayoutView
 
 from core.enums.language import SupportedLanguage
-from features.misc.builder.container.models import ComponentKind, ComponentNode, ContainerTemplate
+from features.misc.builder.container.models import ComponentKind, ComponentNode
 from features.misc.builder.container.translations import t
 from features.misc.builder.interactive.draft import InteractiveLibrary
+from features.misc.builder.library.core.models import LibraryEntry, TemplateCatalog
+from features.misc.builder.library.ui.state import PickerState
 from features.misc.builder.session import WebhookSender
 
 
@@ -32,16 +34,20 @@ class ContainerBuilderSession:
     """The buttons the user defined; which of them sit where in the message is stored in `components`."""
     active_item_id: int | None = None
     """The button last selected on the "Buttons & Dropdowns" screen."""
-    templates: list[ContainerTemplate] = field(default_factory=list)
-    """The invoking user's templates loaded from the database, refreshed by the template
-    screen whenever it opens or changes the set."""
-    active_template_name: str | None = None
+    catalog: TemplateCatalog | None = None
+    """The templates the invoking user can use (their own and the server's), loaded from the database and refreshed by
+    the template screen whenever it opens or changes the set."""
+    picker: PickerState = field(default_factory=PickerState)
+    """What the template screen has been told to show (filters, page, the chosen template)."""
+    action_picker: PickerState = field(default_factory=PickerState)
+    """The same for the template picker of a message action of a button or dropdown."""
+    active_template: LibraryEntry | None = None
+    """The template loaded last (or saved from the builder): saving under its name replaces it."""
     edit_mode: bool = False
     target_message: Message | None = None
     """Set (together with `edit_mode`) when one of the bot's own messages is being edited in place;
     otherwise a loaded message is only a copy and gets sent as a new message."""
     channel: GuildChannel | Thread | None = None
-    """Explicit target channel chosen via the "Kanal" button; `None` means the invocation channel."""
     active_view: LayoutView | None = field(default=None, repr=False)
     """The currently shown screen's view - tracked so switching screens can `stop()` the
     previous one, whose own timeout would otherwise still fire independently later and

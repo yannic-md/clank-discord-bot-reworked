@@ -22,6 +22,7 @@ from core.db.repositories.interactive_builder.interactive_item_repository import
     delete_items_for_messages,
 )
 from core.setup.errors import error_handler
+from features.misc.builder.interactive.persistence.template_usage import MODULE, InteractiveUsageProvider
 from features.misc.builder.interactive.runtime.handlers import (
     FORM_PREFIX,
     InteractiveButton,
@@ -29,6 +30,7 @@ from features.misc.builder.interactive.runtime.handlers import (
     handle_form_submit,
 )
 from features.misc.builder.interactive.upkeep.cleanup import CLEANUP_TIME, is_cleanup_day, sweep_and_report
+from features.misc.builder.library.operations.usage import register_provider, unregister_provider
 from features.misc.builder.tasks import run_in_background
 
 logger: Logger = logging.getLogger("discord")
@@ -124,6 +126,7 @@ class FormSubmissions(Cog):
 async def setup(client: AutoShardedBot) -> None:
     """Register the handlers of interactive buttons and dropdowns and the cleanup listeners."""
     client.add_dynamic_items(InteractiveButton, InteractiveSelect)
+    register_provider(InteractiveUsageProvider())
     await client.add_cog(InteractiveCleanup(client))
     await client.add_cog(FormSubmissions(client))
 
@@ -131,3 +134,4 @@ async def setup(client: AutoShardedBot) -> None:
 async def teardown(client: AutoShardedBot) -> None:
     """Unregister the handlers of interactive buttons and dropdowns again, so a reload does not register them twice."""
     client.remove_dynamic_items(InteractiveButton, InteractiveSelect)
+    unregister_provider(MODULE)

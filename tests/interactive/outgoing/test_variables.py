@@ -15,9 +15,11 @@ from features.misc.builder.interactive.editor.action_screens import (
     variables_help,
 )
 from features.misc.builder.interactive.editor.describe import Section, section_field, section_fields, sections_text
+from features.misc.builder.interactive.messages import t
 from features.misc.builder.interactive.models import Action, ActionType, MessagePayload, PayloadKind
 from features.misc.builder.interactive.outgoing.variables import FORM_VARIABLES, NO_ANSWER, VARIABLES, render_variables
 from tests.interactive.fakes import sample_author, sample_channel
+from tests.shared_support import dicts
 
 LANGUAGE = SupportedLanguage.ENGLISH
 LOCALES = Path(__file__).resolve().parents[3] / "locales"
@@ -163,8 +165,8 @@ def test_no_quotation_marks_and_no_cut_after_a_few_words() -> None:
 
 
 def test_a_template_is_named_and_the_text_it_comes_with_is_not_shown() -> None:
-    embed = MessagePayload("text of the template", PayloadKind.EMBED, "Welcome", [{"title": "x"}])
-    container = MessagePayload("", PayloadKind.CONTAINER, "Rules", [{"kind": "text_display", "content": "x"}])
+    embed = MessagePayload("text of the template", PayloadKind.EMBED, "Welcome", dicts({"title": "x"}))
+    container = MessagePayload("", PayloadKind.CONTAINER, "Rules", dicts({"kind": "text_display", "content": "x"}))
     preview = message_preview(LANGUAGE, sample_author(), sample_channel())
 
     for shown_with in (None, preview):
@@ -174,12 +176,43 @@ def test_a_template_is_named_and_the_text_it_comes_with_is_not_shown() -> None:
 
 def test_the_embed_builder_shows_a_template_like_the_container_builder_does() -> None:
     embed = Action(
-        ActionType.REPLY, payload=MessagePayload("text of the template", PayloadKind.EMBED, "Welcome", [{"t": 1}])
+        ActionType.REPLY, payload=MessagePayload("text of the template", PayloadKind.EMBED, "Welcome", dicts({"t": 1}))
     )
 
     (message,) = [section for section in message_sections(LANGUAGE, embed) if section.lines[0].startswith("Embed")]
 
-    assert message.lines == ["Embed template `Welcome`"]
+    assert message.lines[0] == "Embed template `Welcome`"
+    assert message.name == t(
+        LANGUAGE, "action_screen.section.template"
+    )  # it is no "message content" - it is the whole message
+
+
+def test_a_template_and_a_text_of_ones_own_are_alternatives_and_the_summary_says_which_it_is() -> None:
+    template = Action(ActionType.REPLY, payload=MessagePayload("", PayloadKind.EMBED, "Welcome", dicts({"t": 1})))
+    text = Action(ActionType.REPLY, payload=MessagePayload("Hello"))
+    nothing = Action(ActionType.REPLY, payload=None)
+
+    def titles(action: Action) -> list[str]:
+        return [section.name for section in message_sections(LANGUAGE, action)]
+
+    message, own = t(LANGUAGE, "action_screen.section.message"), t(LANGUAGE, "action_screen.section.template")
+    assert message not in titles(template) and own in titles(template)  # the template stands where the text would be
+    assert own not in titles(text) and message in titles(text)
+    assert own not in titles(nothing) and message in titles(nothing)  # without a message it is still "message content"
+
+
+def test_the_summary_of_a_template_says_how_to_take_a_text_of_ones_own_instead() -> None:
+    template = Action(
+        ActionType.REPLY, payload=MessagePayload("", PayloadKind.CONTAINER, "Rules", dicts({"kind": "text_display"}))
+    )
+    text = Action(ActionType.REPLY, payload=MessagePayload("Hello"))
+
+    (shown,) = [s for s in message_sections(LANGUAGE, template) if s.name == t(LANGUAGE, "action_screen.section.template")]
+    (own,) = [s for s in message_sections(LANGUAGE, text) if s.name == t(LANGUAGE, "action_screen.section.message")]
+
+    hint = t(LANGUAGE, "action_screen.message.template_hint")
+    assert shown.lines[-1] == hint and t(LANGUAGE, "action_screen.message.edit") in hint  # it names the button
+    assert hint not in own.lines  # a text of one's own needs no such note
 
 
 def test_an_empty_message_says_so() -> None:
