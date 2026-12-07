@@ -21,7 +21,6 @@ from features.misc.builder.embed.modals import (
 )
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.util.placement import place_item
-from features.misc.builder.embed.util.templates import EmbedTemplate
 from features.misc.builder.embed.views import base, gui
 from features.misc.builder.embed.views.base import (
     BuilderScreenView,
@@ -41,6 +40,7 @@ from features.misc.builder.embed.views.webhook import WebhookView
 from features.misc.builder.interactive.draft import DraftKind
 from tests.embed_builder.conftest import session_with_channel
 from tests.interactive.screen_support import LANGUAGE, children_of, choose_value, click_button, make_interaction, shown_view
+from tests.library_support import FakeLibraryDb
 from tests.shared_support import (
     erroring_into_the_handler,
     expiring_after_the_message_is_gone,
@@ -334,18 +334,16 @@ async def test_the_channel_button_opens_the_modal(session: BuilderSession) -> No
     assert isinstance(interaction.response.send_modal.await_args_list[-1].args[0], ChannelModal)
 
 
-async def test_the_templates_button_loads_the_templates_of_the_user_and_opens_their_screen(
-    session: BuilderSession, monkeypatch: pytest.MonkeyPatch
+async def test_the_templates_button_loads_the_templates_the_user_can_use_and_opens_their_screen(
+    session: BuilderSession, library_db: FakeLibraryDb
 ) -> None:
-    template = EmbedTemplate("Rules", "📜", "", [])
-    loaded = AsyncMock(return_value=[template])
-    # noinspection PyUnresolvedReferences
-    monkeypatch.setattr(gui, "load_user_templates", loaded)
+    library_db.add_embed("Rules", user_id=session.slashcmd_author_id)
 
     interaction = await click_button(EmbedBuilderGUI(session), _tr("builder.buttons.templates"))
 
-    loaded.assert_awaited_once_with(session.slashcmd_author_id)
-    assert session.templates == [template] and isinstance(shown_view(interaction), TemplatesView)
+    assert session.catalog is not None
+    assert [entry.name for entry in session.catalog.entries] == ["Rules"]
+    assert isinstance(shown_view(interaction), TemplatesView)
 
 
 async def test_the_active_embed_is_moved_up_and_down_from_the_main_screen(session: BuilderSession) -> None:
@@ -353,7 +351,8 @@ async def test_the_active_embed_is_moved_up_and_down_from_the_main_screen(sessio
     session.active_embed_index = 1
 
     interaction = await click_button(EmbedBuilderGUI(session), _tr("builder.buttons.up"))
-    assert session.embeds == [second, first, third] and isinstance(shown_view(interaction), EmbedBuilderGUI)
+    assert session.embeds == [second, first, third]
+    assert isinstance(shown_view(interaction), EmbedBuilderGUI)
 
     await click_button(EmbedBuilderGUI(session), _tr("builder.buttons.down"))
     assert session.embeds == [first, second, third] and session.active_embed_index == 1
@@ -446,7 +445,8 @@ async def test_removing_without_embeds_changes_nothing(session: BuilderSession) 
 
     interaction = await click_button(EmbedListView(session), _tr("builder.embed.buttons.embed_remove"))
 
-    assert session.embeds == [] and isinstance(shown_view(interaction), EmbedListView)
+    assert session.embeds == []
+    assert isinstance(shown_view(interaction), EmbedListView)
 
 
 async def test_another_embed_is_chosen_with_the_dropdown(session: BuilderSession) -> None:
@@ -454,7 +454,8 @@ async def test_another_embed_is_chosen_with_the_dropdown(session: BuilderSession
 
     interaction = await choose_value(_embed_select(EmbedListView(session)), "2")
 
-    assert session.active_embed_index == 2 and isinstance(shown_view(interaction), EmbedListView)
+    assert session.active_embed_index == 2
+    assert isinstance(shown_view(interaction), EmbedListView)
 
 
 async def test_the_active_embed_is_moved_up_and_down_in_the_list(session: BuilderSession) -> None:
@@ -549,7 +550,8 @@ async def test_adding_a_field_opens_the_modal(session: BuilderSession) -> None:
     interaction = await click_button(EmbedFieldsView(session), _tr("builder.embed.buttons.field_add"))
 
     modal = interaction.response.send_modal.await_args_list[-1].args[0]
-    assert isinstance(modal, EmbedFieldModal) and modal.field_index is None
+    assert isinstance(modal, EmbedFieldModal)
+    assert modal.field_index is None
 
 
 async def test_an_embed_that_is_full_takes_no_new_field(session: BuilderSession) -> None:
@@ -569,7 +571,8 @@ async def test_editing_a_field_opens_the_modal_for_it(session: BuilderSession) -
     interaction = await click_button(EmbedFieldsView(session), _tr("builder.embed.buttons.field_edit"))
 
     modal = interaction.response.send_modal.await_args_list[-1].args[0]
-    assert isinstance(modal, EmbedFieldModal) and modal.field_index == 1
+    assert isinstance(modal, EmbedFieldModal)
+    assert modal.field_index == 1
 
 
 async def test_deleting_a_field_selects_the_one_that_takes_its_place(session: BuilderSession) -> None:
@@ -595,7 +598,8 @@ async def test_another_field_is_chosen_with_the_dropdown(session: BuilderSession
 
     interaction = await choose_value(_field_select(EmbedFieldsView(session)), "2")
 
-    assert session.active_field == 2 and isinstance(shown_view(interaction), EmbedFieldsView)
+    assert session.active_field == 2
+    assert isinstance(shown_view(interaction), EmbedFieldsView)
 
 
 async def test_a_field_goes_up_and_down_and_stays_selected(session: BuilderSession) -> None:

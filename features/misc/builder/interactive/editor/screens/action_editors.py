@@ -38,9 +38,10 @@ from features.misc.builder.interactive.editor.screens.controls import (
 )
 from features.misc.builder.interactive.editor.screens.host import Host
 from features.misc.builder.interactive.editor.screens.spec import Screen
+from features.misc.builder.interactive.editor.screens.template_picker import open_template_picker
 from features.misc.builder.interactive.messages import common, t
 from features.misc.builder.interactive.models import Action, ActionType, MessagePayload
-from features.misc.builder.interactive.outgoing.templates import load_template_choices
+from features.misc.builder.library.core.messages import lt
 
 
 class _ActionEditor(ABC):
@@ -137,10 +138,13 @@ class _MessageEditor(_ActionEditor):
         await self.again(interaction, with_payload(self.working, payload))
 
     async def on_content(self, interaction: Interaction) -> None:
-        """Open the modal to write the message - with the templates of this builder to choose from."""
-        templates = await load_template_choices(interaction.user.id, self.host.template_kind)
-        await interaction.response.send_modal(
-            MessageContentModal(self.language, self.working.payload, templates, self.after_content)
+        """Open the modal to write the message."""
+        await interaction.response.send_modal(MessageContentModal(self.language, self.working.payload, self.after_content))
+
+    async def on_template(self, interaction: Interaction) -> None:
+        """Open the picker that takes a template - of the kind this builder makes - as the message."""
+        await open_template_picker(
+            self.host, interaction, self.item_id, option_key=self.option_key, index=self.index, action=self.working
         )
 
     def questions(self) -> list[str]:
@@ -253,6 +257,16 @@ def message_action_screen(
             label=t(language, "action_screen.message.edit"),
             style=ButtonStyle.blurple,
             emoji="✏️",
+        ),
+    )
+    page.add(
+        0,
+        button(
+            "template",
+            editor.on_template,
+            label=lt(language, "picker.button"),
+            style=ButtonStyle.blurple,
+            emoji="📂",
         ),
     )
     if editor.has_template():

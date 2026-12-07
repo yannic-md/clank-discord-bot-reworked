@@ -222,11 +222,11 @@ def _text_channel(*webhooks: object) -> MagicMock:
     return channel
 
 
-def _hook(name: str, owner_id: int | None) -> SimpleNamespace:
+def _hook(name: str, owner_id: int | None) -> Any:
     return SimpleNamespace(name=name, user=SimpleNamespace(id=owner_id) if owner_id is not None else None)
 
 
-def _bot() -> SimpleNamespace:
+def _bot() -> Any:
     return SimpleNamespace(id=99, name="Clank")
 
 
@@ -234,7 +234,7 @@ async def test_a_webhook_of_the_wanted_name_is_reused() -> None:
     wanted = _hook("Welcome", 5)
     channel = _text_channel(_hook("Other", 99), wanted)
 
-    assert await find_webhook(channel, "Welcome", _bot()) is wanted  # type: ignore[arg-type, comparison-overlap]
+    assert await find_webhook(channel, "Welcome", _bot()) is wanted
     channel.create_webhook.assert_not_awaited()
 
 
@@ -242,16 +242,16 @@ async def test_a_webhook_of_the_bot_is_reused_when_the_name_matches_none() -> No
     mine = _hook("Whatever", 99)
     channel = _text_channel(_hook("Other", 5), _hook("Orphan", None), mine)
 
-    assert await find_webhook(channel, "Welcome", _bot()) is mine  # type: ignore[arg-type, comparison-overlap]
-    assert await find_webhook(channel, None, _bot()) is mine  # type: ignore[arg-type, comparison-overlap]
+    assert await find_webhook(channel, "Welcome", _bot()) is mine
+    assert await find_webhook(channel, None, _bot()) is mine
 
 
 async def test_a_webhook_is_created_under_the_wanted_name_or_the_name_of_the_bot() -> None:
     channel = _text_channel(_hook("Other", 5))
 
-    assert await find_webhook(channel, "Welcome", _bot()) == "created"  # type: ignore[arg-type]
+    assert await find_webhook(channel, "Welcome", _bot()) == "created"
     assert channel.create_webhook.await_args_list[-1].kwargs == {"name": "Welcome"}
-    await find_webhook(channel, None, _bot())  # type: ignore[arg-type]
+    await find_webhook(channel, None, _bot())
     assert channel.create_webhook.await_args_list[-1].kwargs == {"name": "Clank"}
     await find_webhook(channel, None, None)
     assert channel.create_webhook.await_args_list[-1].kwargs == {"name": "Embed Builder"}
@@ -262,18 +262,18 @@ async def test_a_thread_uses_the_webhooks_of_its_channel() -> None:
     thread = MagicMock(spec=discord.Thread)
     thread.parent = parent
 
-    assert await find_webhook(thread, "Welcome", _bot()) == "created"  # type: ignore[arg-type]
+    assert await find_webhook(thread, "Welcome", _bot()) == "created"
     parent.create_webhook.assert_awaited_once()
 
 
 async def test_a_channel_that_cannot_have_webhooks_is_refused() -> None:
     with pytest.raises(ValueError, match="does not support webhooks"):
-        await find_webhook(MagicMock(spec=discord.CategoryChannel), "x", _bot())  # type: ignore[arg-type]
+        await find_webhook(MagicMock(spec=discord.CategoryChannel), "x", _bot())
 
     orphan = MagicMock(spec=discord.Thread)
     orphan.parent = None
     with pytest.raises(ValueError, match="does not support webhooks"):
-        await find_webhook(orphan, "x", _bot())  # type: ignore[arg-type]
+        await find_webhook(orphan, "x", _bot())
 
 
 async def test_a_pasted_webhook_url_is_used_as_it_is(monkeypatch: pytest.MonkeyPatch) -> None:

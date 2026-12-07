@@ -132,6 +132,7 @@
     "total_text": "› `❌` - **Text Too Long:** The total text of all text fields must not exceed `{max}` characters. <:loveangry:784930958084276224>",
     "move_target_gone": "› `❌` - **Target Not Found:** The target no longer exists. <:loveangry:784930958084276224>",
     "gallery_max_items": "› `❌` - **Gallery Full:** A media gallery can hold at most `{max}` items. <:loveangry:784930958084276224>",
+    "media_total": "› `❌` - **Too Many Media:** A message can hold at most `{max}` pictures and videos in all - the items of all galleries and the thumbnails together. <:loveangry:784930958084276224>",
     "load_nothing_usable": "› `❌` - **Nothing To Take Over:** This message contains no text or components that could be taken over. <:loveangry:784930958084276224>",
     "load_no_supported": "› `❌` - **Not Supported:** This message contains no components the Container Builder supports. <:loveangry:784930958084276224>",
     "thumbnail_no_image": "› `❌` - **No Image:** No image was uploaded. <:loveangry:784930958084276224>",

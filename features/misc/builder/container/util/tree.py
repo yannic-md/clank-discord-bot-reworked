@@ -130,6 +130,12 @@ def count_nodes(nodes: list[ComponentNode]) -> int:
     return sum(1 + count_nodes(node.children) for node in nodes)
 
 
+def media_count(nodes: list[ComponentNode]) -> int:
+    """How many pictures and videos `nodes` hold: the items of the galleries and the thumbnails, those inside containers too.
+    Discord takes `MAX_V2_TOTAL_MEDIA_ITEMS` of them in one message, however few components they sit in."""
+    return sum(len(node.gallery_items) + (1 if node.has_thumbnail else 0) + media_count(node.children) for node in nodes)
+
+
 def component_media_urls(nodes: list[ComponentNode]) -> list[str]:
     """Every distinct `http(s)` media URL used across `nodes`, in first-seen order. These are the
     uploaded attachments a template restores - Discord serves them behind signed, expiring URLs."""

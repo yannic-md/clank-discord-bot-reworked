@@ -6,6 +6,10 @@ blocks, with and without the variation selector and a skin tone: 7110 + 2649 mes
 characters), not copied from the Unicode data: Discord is stricter than the standard in places (it refuses the
 variation selector after a character that is shown as an emoji anyway, and after (c), (r) and (tm)).
 
+Discord also knows the emoji of Unicode 17 (2025), which Python's own Unicode data does not know yet: every code point of
+the emoji blocks that is unassigned there was tried as well, and these seven are taken: landslide, trombone, treasure
+chest, hairy creature, orca, distorted face and fight cloud. The next newer emoji have to be added the same way.
+
 What the tables cannot know are the combinations (a family, a flag): a sequence is checked by its structure, so an
 invented combination of valid emoji can still be refused by Discord - sending catches that.
 """
@@ -146,7 +150,7 @@ _BARE: tuple[tuple[int, int], ...] = (
     (0x1F5FA, 0x1F64F),
     (0x1F680, 0x1F6C5),
     (0x1F6CB, 0x1F6D2),
-    (0x1F6D5, 0x1F6D7),
+    (0x1F6D5, 0x1F6D8),
     (0x1F6DC, 0x1F6E5),
     (0x1F6E9, 0x1F6E9),
     (0x1F6EB, 0x1F6EC),
@@ -159,11 +163,12 @@ _BARE: tuple[tuple[int, int], ...] = (
     (0x1F947, 0x1F9AF),
     (0x1F9B4, 0x1F9FF),
     (0x1FA70, 0x1FA7C),
-    (0x1FA80, 0x1FA89),
-    (0x1FA8F, 0x1FAC6),
-    (0x1FACE, 0x1FADC),
-    (0x1FADF, 0x1FAE9),
-    (0x1FAF0, 0x1FAF8),
+    (0x1FA80, 0x1FA8A),
+    (0x1FA8E, 0x1FAC6),
+    (0x1FAC8, 0x1FAC8),
+    (0x1FACD, 0x1FADC),
+    (0x1FADF, 0x1FAEA),
+    (0x1FAEF, 0x1FAF8),
 )
 
 # Characters Discord also takes followed by the variation selector (those a text display would not show as an emoji).

@@ -4,3 +4,5 @@ import os
 # connects, so a placeholder lets tests import code that merely uses the database without needing one.
 os.environ.setdefault("DB_URL", "mysql+asyncmy://user:password@localhost/")
 os.environ.setdefault("DB_NAME", "test")
+
+from tests.library_support import library_db as library_db  # noqa: E402,F401  (a fixture every test module may use)

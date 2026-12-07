@@ -1,0 +1,245 @@
+{
+  "scope": {
+    "personal": "Personal",
+    "server": "Server"
+  },
+  "kind": {
+    "embed": "Embed",
+    "container": "Container",
+    "filter": {
+      "all": "All",
+      "embed": "Embeds",
+      "container": "Containers"
+    }
+  },
+  "folders": {
+    "all": "All templates",
+    "favourites": "Favourites",
+    "personal": "Personal templates",
+    "server": "Server templates",
+    "alphabetical": "Alphabetical",
+    "created": "Creation date (new → old)",
+    "none": "No folder",
+    "placeholder": "Choose a folder.. 📁",
+    "description": {
+      "all": "› Shows the most recently used templates first.",
+      "favourites": "› All templates you love the most.",
+      "personal": "› Show only your own created templates.",
+      "server": "› Templates that were created on this server.",
+      "alphabetical": "› Every template, from A to Z",
+      "created": "› Every template, the newest first",
+      "folder": {
+        "one": "{scope} · 1 template",
+        "other": "{scope} · {count} templates"
+      }
+    }
+  },
+  "picker": {
+    "select": "Select a template.. 🖱️",
+    "range": "Templates {first}-{last}.. 🖱️",
+    "none_found": "No template matches.. 🔍",
+    "empty": "No templates exist.. 😢",
+    "next": "Next page",
+    "search": "Search",
+    "created": "Created on: {date}",
+    "nothing_chosen": "› `❌` - **No Template Chosen:** Choose a template from the dropdowns first. <:loveangry:784930958084276224>",
+    "title": "📂 ~ Choose a Template",
+    "description": "› Choose a template of this server. Personal templates are yours alone and cannot be used here - save them as a server template to do so. The message takes a snapshot of it: it keeps sending the template as it is now, even if the template is changed or deleted later.",
+    "use": "Use template",
+    "button": "Template",
+    "no_folder": "› `❌` - **No Folder Chosen:** Choose a folder in the folder dropdown first. <:loveangry:784930958084276224>"
+  },
+  "search": {
+    "title": "Search Templates",
+    "question": "🔍 ~ What are you looking for?",
+    "placeholder": "Search for template names.."
+  },
+  "buttons": {
+    "back": "Back",
+    "send": "Send",
+    "content": "Message content",
+    "edit": "Edit",
+    "delete": "Delete",
+    "favourite": "Mark as favourite",
+    "unfavourite": "Remove favourite",
+    "preview": "Preview",
+    "duplicate": "Copy",
+    "export": "Export",
+    "search": "Search",
+    "kind": "Template type: {kind}",
+    "folder_new": "Create folder",
+    "folder_rename": "Rename folder",
+    "folder_delete": "Delete folder",
+    "import": "Import"
+  },
+  "save": {
+    "folder": {
+      "question": "📁 ~ In which folder should it be?",
+      "placeholder": "No folder - or choose one"
+    },
+    "scope": {
+      "question": "👥 ~ Whose template is it?",
+      "personal": "› Only you can use it - in every discord-server.",
+      "server": "› Everybody who may use the builders here can use it."
+    }
+  },
+  "usage": {
+    "more": {
+      "one": "…and `1` more place.",
+      "other": "…and `{count}` more places."
+    },
+    "delete_warning": {
+      "one": "`⚠️` ~ **`{name}` is still used in `1` place:** It keeps working there - the places hold a copy - but you cannot refresh them from the template any more. Press delete again to delete it anyway.",
+      "other": "`⚠️` ~ **`{name}` is still used in `{count}` places:** It keeps working there - the places hold a copy - but you cannot refresh them from the template any more. Press delete again to delete it anyway."
+    }
+  },
+  "errors": {
+    "not_found": "› `❌` - **Template Not Found:** It does not exist - or it is not yours to use. <:loveangry:784930958084276224>",
+    "no_permission": "› `❌` - **Missing Permission:** Only members who can manage the server may change the templates and folders of the server. <:loveangry:784930958084276224>",
+    "name_invalid": "› `❌` - **Invalid Name:** The name must not be empty and has to fit into the dropdown. <:loveangry:784930958084276224>",
+    "name_taken": "› `❌` - **Name Taken:** You already have a template of this kind with that name. <:loveangry:784930958084276224>",
+    "limit_reached": "› `❌` - **Too Many Templates:** The library is full - delete a template first. <:loveangry:784930958084276224>",
+    "folder_not_found": "› `❌` - **Folder Not Found:** That folder does not exist for this owner. <:loveangry:784930958084276224>",
+    "folder_name_invalid": "› `❌` - **Invalid Folder Name:** The name must not be empty or too long. <:loveangry:784930958084276224>",
+    "folder_name_taken": "› `❌` - **Folder Name Taken:** There is a folder with that name already. <:loveangry:784930958084276224>",
+    "folder_limit": "› `❌` - **Too Many Folders:** There is room for {folders} folders per owner - delete a folder first. <:loveangry:784930958084276224>",
+    "import_too_large": "› `❌` - **File Too Large:** A template file can be up to {size}. <:loveangry:784930958084276224>",
+    "import_invalid": "› `❌` - **Invalid File:** That is not a file made with the **Export** button. <:loveangry:784930958084276224>",
+    "import_empty": "› `❌` - **Nothing To Import:** There is nothing left in the file that could be used. <:loveangry:784930958084276224>",
+    "nothing_to_save": "› `❌` - **Nothing To Save:** Add something to the message before saving it. <:loveangry:784930958084276224>",
+    "template_empty": "› `❌` - **Empty Template:** There is nothing in this template to send. <:loveangry:784930958084276224>",
+    "ambiguous": "› `❌` - **Name Ambiguous:** Several templates have this name - choose one from the suggestions. <:loveangry:784930958084276224>",
+    "server_only": "› `❌` - **Server Templates Only:** Only templates of this server can be used here - personal ones are yours alone. <:loveangry:784930958084276224>",
+    "invalid_emoji": "› `❌` - **Invalid Emoji:** Use a standard emoji or an emoji from this server. <:loveangry:784930958084276224>"
+  },
+  "send": {
+    "done": "`✅` ~ **`{name}`** was sent to {channel} - [jump to the message]({jump_url}).",
+    "no_access": "› `❌` - **No Access:** You cannot write in {channel}. <:loveangry:784930958084276224>",
+    "interactive": "› `❌` - **Buttons With Actions:** This template has buttons or dropdowns that run actions. Open it with the **Message content** button and send it from the builder. <:loveangry:784930958084276224>",
+    "failed": "› `❌` - **Not Sent:** Discord refused the message in {channel} - does the bot have the permissions to write there? <:loveangry:784930958084276224>"
+  },
+  "delete": {
+    "ask": "Delete the template **{name}**? This cannot be undone."
+  },
+  "done": {
+    "copy_suffix": "copy",
+    "duplicated": "`✅` ~ A copy of **`{name}`** was made.",
+    "deleted": "`✅` ~ **`{name}`** was deleted.",
+    "favourited": "`⭐` ~ **`{name}`** is now one of your favourites.",
+    "unfavourited": "`✅` ~ **`{name}`** is no longer one of your favourites.",
+    "folder_created": "`✅` ~ The folder **`{name}`** was created.",
+    "folder_renamed": "`✅` ~ The folder is now called **`{name}`**.",
+    "folder_deleted": "`✅` ~ The folder **`{name}`** was deleted - its templates are unsorted now.",
+    "updated": "`✅` ~ **`{name}`** was updated."
+  },
+  "export": {
+    "done": "`✅` ~ Here is **`{name}`** as a file. You can import it again with `/templates` using the **Import** button."
+  },
+  "import": {
+    "done": "`✅` ~ **`{name}`** was imported.",
+    "left_out": {
+      "one": "`⚠️` ~ `1` button or dropdown with actions was left out.",
+      "other": "`⚠️` ~ `{count}` buttons or dropdowns with actions were left out."
+    },
+    "dropped": {
+      "one": "`⚠️` ~ `1` unusable part of the file was skipped.",
+      "other": "`⚠️` ~ `{count}` unusable parts of the file were skipped."
+    }
+  },
+  "screen": {
+    "title": "📂 ~ Message Templates",
+    "description": "› With templates you can permanently save messages (created with the Embed or Container Builder) and call them up again at any time, or use them for other modules in this bot to replace predefined bot messages with your own version.\n",
+    "template_description": "› Your template is more than just boring text! Below this message, you will see some details and actions that you can carry out.",
+    "capacity": {
+      "personal": "`👤` ~ **Your templates:** `{used}` of `{limit}` slots used",
+      "server": "`🏠` ~ **Server templates:** `{used}` of `{limit}` slots used",
+      "almost": {
+        "personal": "> `⚠️` ~ **Almost full:** You already use `{used}` of `{limit}` slots for your own templates. Delete templates you no longer need so you can keep saving new ones.\n",
+        "server": "> `⚠️` ~ **Almost full:** This server already uses `{used}` of `{limit}` slots for server templates. Delete templates that are no longer needed so new ones can still be saved."
+      },
+      "full": {
+        "personal": "> `❌` ~ **All slots used:** You cannot save another template of your own - delete one you no longer need first.\n",
+        "server": "> `❌` ~ **All slots used:** This server cannot save another server template - delete one that is no longer needed first."
+      }
+    }
+  },
+  "modals": {
+    "name": {
+      "question": "🏷️ ~ What is the name?"
+    },
+    "duplicate": {
+      "title": "Copy Template"
+    },
+    "send": {
+      "title": "Send Template",
+      "ask": "Do you want to send the template **{name}** to the selected channel below?",
+      "channel": "📢 ~ Select a channel.."
+    },
+    "delete": {
+      "title": "Delete Template"
+    },
+    "folder": {
+      "name": {
+        "placeholder": "my awesome folder.."
+      },
+      "emoji": {
+        "question": "😀 ~ Which emoji should it have?",
+        "placeholder": "e.g. 📁 (or server emoji)"
+      }
+    },
+    "folder_new": {
+      "title": "New Folder"
+    },
+    "folder_rename": {
+      "title": "Rename Folder"
+    },
+    "folder_delete": {
+      "title": "Delete Folder",
+      "ask": "Delete the folder **{name}**? Its templates stay - they are unsorted then."
+    },
+    "import": {
+      "title": "Import Template",
+      "file": "📥 ~ Which file?",
+      "help": "A file made with the export button."
+    },
+    "edit": {
+      "title": "Edit Template"
+    }
+  },
+  "details": {
+    "type": "`🧩` ~ **Type:** {kind} · {parts}",
+    "parts": {
+      "embed": {
+        "one": "`1` embed",
+        "other": "`{count}` embeds"
+      },
+      "container": {
+        "one": "`1` component",
+        "other": "`{count}` components"
+      }
+    },
+    "owner": "`{emoji}` ~ **Owner:** {owner}",
+    "folder": "`📁` ~ **Folder:** {folder}",
+    "created": "`🕒` ~ **Created:** {date}",
+    "changed": "`✏️` ~ **Changed:** {date}",
+    "length": {
+      "one": "`📏` ~ **Length:** `{length}` character",
+      "other": "`📏` ~ **Length:** `{length}` characters"
+    },
+    "variables": "`🔤` ~ **Variables:** {variables}",
+    "no_variables": "none",
+    "actions": "`🎯` ~ **Actions:** It has buttons or dropdowns that run actions.",
+    "used_in": "`📍` ~ **Used:** {used}",
+    "used": {
+      "one": "in `1` place",
+      "other": "in `{count}` places"
+    },
+    "not_used": "nowhere yet"
+  },
+  "overwrite": {
+    "title": "⚠️ ~ Replace Template?",
+    "ask": "› There is already a template called **`{name}`**. If you go on, the new one replaces it - this cannot be undone.",
+    "confirm": "Replace",
+    "cancel": "Cancel"
+  }
+}

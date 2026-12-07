@@ -52,5 +52,28 @@
         "description": "Welche Nachricht möchtest du bearbeiten?"
       }
     }
+  },
+  "templates": {
+    "name": "vorlagen",
+    "description": "› Öffne deine Nachrichten-Vorlagen und die dieses Servers. 📂",
+    "parameters": {
+      "action": {
+        "name": "aktion",
+        "description": "Springe direkt zu einer Aktion - ein Fenster öffnet sich."
+      },
+      "template": {
+        "name": "vorlage",
+        "description": "Welche Vorlage? Tippe, um alle zu durchsuchen."
+      }
+    },
+    "choices": {
+      "search": "🔎 ~ Vorlagen suchen",
+      "new_folder": "➕ ~ Ordner erstellen",
+      "import": "📥 ~ Vorlage importieren",
+      "edit": "✏️ ~ Vorlage bearbeiten",
+      "duplicate": "📑 ~ Vorlage kopieren",
+      "send": "📬 ~ Vorlage in einen Kanal senden",
+      "delete": "❌ ~ Vorlage löschen"
+    }
   }
 }

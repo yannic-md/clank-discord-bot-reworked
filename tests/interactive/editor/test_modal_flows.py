@@ -22,8 +22,13 @@ from features.misc.builder.interactive.editor.modals import (
     _role_select,
 )
 from features.misc.builder.interactive.messages import role_problem_text, t
-from features.misc.builder.interactive.models import Condition, ConditionType, ConfigProblem, PayloadKind, Question
-from features.misc.builder.interactive.outgoing.templates import TemplateChoice, TemplateChoices
+from features.misc.builder.interactive.models import (
+    Condition,
+    ConditionType,
+    ConfigProblem,
+    MessagePayload,
+    Question,
+)
 from features.misc.builder.interactive.roles import RoleProblem
 from tests.interactive.screen_support import LANGUAGE
 
@@ -60,7 +65,8 @@ def test_a_role_picker_offers_the_roles_that_were_chosen_before() -> None:
     empty = _role_select(guild, (6,), maximum=3)
     without_guild = _role_select(None, (5,), maximum=3)
 
-    assert isinstance(chosen, RoleSelect) and [value.id for value in chosen.default_values] == [5]
+    assert isinstance(chosen, RoleSelect)
+    assert [value.id for value in chosen.default_values] == [5]
     assert empty.default_values == [] and without_guild.default_values == []
     assert (chosen.min_values, chosen.max_values) == (1, 3)
 
@@ -74,7 +80,8 @@ async def test_the_link_of_a_link_button_can_be_changed() -> None:
 
     await modal.on_submit(_interaction())
 
-    assert draft.url == "https://example.com/new" and after.await_args_list[-1].args[2] is None
+    assert draft.url == "https://example.com/new"
+    assert after.await_args_list[-1].args[2] is None
 
 
 async def test_a_restriction_without_anything_to_enter_is_stored_as_it_is() -> None:
@@ -91,48 +98,29 @@ async def test_a_restriction_without_anything_to_enter_is_stored_as_it_is() -> N
 # ------------------------------------------------------------------ the message of an action
 
 
-def _templates() -> TemplateChoices:
-    return TemplateChoices(
-        embed=[TemplateChoice("Welcome", "👋", "text", [{"title": "x"}])],
-        container=[TemplateChoice("Rules", "📜", "", [{"kind": "text_display", "content": "x"}])],
-    )
-
-
-def _content_modal(**inputs: object) -> tuple[MessageContentModal, AsyncMock]:
+def _content_modal() -> tuple[MessageContentModal, AsyncMock]:
     after = AsyncMock()
-    modal = MessageContentModal(LANGUAGE, None, _templates(), after)
+    modal = MessageContentModal(LANGUAGE, None, after)
     modal.text_input = _text("")  # type: ignore[assignment]
-    for name, value in inputs.items():
-        setattr(modal, name, value)
     return modal, after
 
 
-async def test_an_embed_template_that_was_deleted_meanwhile_cannot_be_used() -> None:
-    modal, after = _content_modal(embed_input=SimpleNamespace(values=["Deleted"]))
+async def test_the_message_modal_hands_over_the_text_it_was_given() -> None:
+    modal, after = _content_modal()
+    modal.text_input = _text("  Hello {user}  ")  # type: ignore[assignment]
 
     await modal.on_submit(_interaction())
 
-    assert after.await_args_list[-1].args[1:] == (None, t(LANGUAGE, "errors.template_gone"))
+    assert after.await_args_list[-1].args[1:] == (MessagePayload("Hello {user}"), None)
 
 
-async def test_a_container_template_that_was_deleted_meanwhile_cannot_be_used() -> None:
-    modal, after = _content_modal(container_input=SimpleNamespace(values=["Deleted"]))
+async def test_the_message_modal_refuses_an_empty_text() -> None:
+    modal, after = _content_modal()
 
     await modal.on_submit(_interaction())
 
-    assert after.await_args_list[-1].args[1:] == (None, t(LANGUAGE, "errors.template_gone"))
-
-
-async def test_the_template_that_exists_is_taken_as_the_message() -> None:
-    modal, after = _content_modal(embed_input=SimpleNamespace(values=["Welcome"]))
-    await modal.on_submit(_interaction())
-    payload = after.await_args_list[-1].args[1]
-    assert (payload.kind, payload.template_name, payload.text) == (PayloadKind.EMBED, "Welcome", "text")
-
-    modal, after = _content_modal(container_input=SimpleNamespace(values=["Rules"]))
-    await modal.on_submit(_interaction())
-    payload = after.await_args_list[-1].args[1]
-    assert (payload.kind, payload.template_name, payload.text) == (PayloadKind.CONTAINER, "Rules", "")
+    assert after.await_args_list[-1].args[1] is None
+    assert "Message Missing" in after.await_args_list[-1].args[2]
 
 
 # ------------------------------------------------------------------ the options of a dropdown

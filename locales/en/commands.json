@@ -52,5 +52,28 @@
         "description": "Which message do you want to edit?"
       }
     }
+  },
+  "templates": {
+    "name": "templates",
+    "description": "› Open your message templates and those of this server. 📂",
+    "parameters": {
+      "action": {
+        "name": "action",
+        "description": "Jump straight to an action - a window opens."
+      },
+      "template": {
+        "name": "template",
+        "description": "Which template? Type to search all of them."
+      }
+    },
+    "choices": {
+      "search": "🔎 ~ Search templates",
+      "new_folder": "➕ ~ Create folder",
+      "import": "📥 ~ Import template",
+      "edit": "✏️ ~ Edit template",
+      "duplicate": "📑 ~ Duplicate template",
+      "send": "📬 ~ Send template to a channel",
+      "delete": "❌ ~ Delete template"
+    }
   }
 }

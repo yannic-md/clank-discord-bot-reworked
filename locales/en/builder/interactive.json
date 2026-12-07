@@ -36,8 +36,6 @@
     "label_or_emoji": "› `❌` - **Empty Button:** A button needs a text or an emoji. <:loveangry:784930958084276224>",
     "invalid_url": "› `❌` - **Invalid Link:** Please enter a valid `https://` link. <:loveangry:784930958084276224>",
     "library_full": "› `❌` - **Limit Reached:** A message can have at most `25` buttons. <:loveangry:784930958084276224>",
-    "payload_one_template": "› `❌` - **One Template Only:** Choose either an embed template or a container template. <:loveangry:784930958084276224>",
-    "template_gone": "› `❌` - **Template Not Found:** That template no longer exists. <:loveangry:784930958084276224>",
     "channel_no_access": "› `❌` - **No Access:** You can't see or write in {channel}. <:loveangry:784930958084276224>",
     "option_label": "› `❌` - **Name Missing:** An option needs a name. <:loveangry:784930958084276224>",
     "select_without_options": "› `❌` - **Dropdown Incomplete:** {name} has no usable options yet. <:loveangry:784930958084276224>",
@@ -368,15 +366,7 @@
         "question": "💬 ~ What should the message say?",
         "placeholder": "e.g. Welcome {{user}}! 🎉"
       },
-      "embed": {
-        "help": "Choose a saved embed template instead of a text. Its variables are replaced."
-      },
-      "container": {
-        "help": "Choose a saved container template instead of a text. Its variables are replaced."
-      },
-      "template": {
-        "question": "📁 ~ Or which template should it be?"
-      },
+      "replaces_template": "⚠️ The template **`{name}`** is replaced by this text - only the text is sent then, nothing of the template.",
       "title": "Edit message"
     },
     "select": {
@@ -522,6 +512,7 @@
         "other": "Roles"
       },
       "message": "Message content",
+      "template": "Template",
       "channel": "Channel"
     },
     "role": {
@@ -540,6 +531,7 @@
       "title": "💬 ~ Message action",
       "description": "› Here you can set a message that is sent under specific rules and what content it has.",
       "edit": "Edit message",
+      "template_hint": "Everything of the template is sent. With **Edit message** you take a text of your own instead - then only that text counts.",
       "no_channel": "none yet - pick it in the dropdown below",
       "channel_placeholder": "Select a channel.. 📢",
       "sample_answer": "Sample answer",
@@ -633,5 +625,10 @@
         "other": "› A custom sender uses a Discord webhook, and webhooks can only send link buttons.\n\n› **{count}** invalid elements with actions will therefore be **removed** - are you sure?"
       }
     }
+  },
+  "template_usage": {
+    "button": "Button · {link}",
+    "select": "Dropdown · {link}",
+    "form": "Form · {link}"
   }
 }

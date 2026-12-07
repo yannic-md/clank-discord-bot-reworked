@@ -5,8 +5,9 @@ from discord.abc import GuildChannel
 from discord.ui import View
 
 from core.enums.language import SupportedLanguage
-from features.misc.builder.embed.util.templates import EmbedTemplate
 from features.misc.builder.interactive.draft import InteractiveLibrary
+from features.misc.builder.library.core.models import LibraryEntry, TemplateCatalog
+from features.misc.builder.library.ui.state import PickerState
 from features.misc.builder.session import WebhookSender
 
 
@@ -16,7 +17,7 @@ class BuilderSession:
 
     Lives only on the `EmbedBuilderGUI` view hierarchy for the duration of the
     interaction (view timeout); nothing here is persisted. Saved templates live
-    in the database - `templates` is just a per-interaction cache of them, which
+    in the database - `catalog` is just a per-interaction cache of them, which
     the screens that touch templates refresh.
     """
 
@@ -40,10 +41,14 @@ class BuilderSession:
     edit_mode: bool = False
     target_message: Message | None = None
     active_field: int | None = None
-    active_template_name: str | None = None
-    templates: list[EmbedTemplate] = field(default_factory=list)
-    """The invoking user's templates loaded from the database, refreshed by the
-    template screens whenever they open or change the set (see `views/templates.py`)."""
+    active_template: LibraryEntry | None = None
+    catalog: TemplateCatalog | None = None
+    """The templates the invoking user can use (their own and the server's), loaded from the database and refreshed by
+    the template screens whenever they open or change the set (see `views/templates.py`)."""
+    picker: PickerState = field(default_factory=PickerState)
+    """What the template screen has been told to show (filters, page, the chosen template)."""
+    action_picker: PickerState = field(default_factory=PickerState)
+    """The same for the template picker of a message action of a button or dropdown."""
     active_view: View | None = field(default=None, repr=False)
     """The currently shown screen's view - tracked so switching screens can `stop()` the
     previous one, whose own timeout would otherwise still fire independently later and

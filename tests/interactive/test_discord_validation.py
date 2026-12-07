@@ -22,6 +22,20 @@ REFUSED_EMOJI = [
 ]  # fmt: skip
 
 
+UNICODE_17_EMOJI = [0x1F6D8, 0x1FA8A, 0x1FA8E, 0x1FAC8, 0x1FACD, 0x1FAEA, 0x1FAEF]
+"""The emoji Unicode 17 added: Discord takes them although the Unicode data of Python 3.14 does not know them yet."""
+
+
+@pytest.mark.parametrize("code", UNICODE_17_EMOJI)
+def test_the_emoji_of_unicode_17_are_taken(code: int) -> None:
+    assert is_discord_emoji(chr(code)), hex(code)
+
+
+@pytest.mark.parametrize("code", [0x1F6D9, 0x1F6DB, 0x1FA8B, 0x1FA8D, 0x1FAC7, 0x1FACC, 0x1FAEB, 0x1FAEE])
+def test_the_code_points_next_to_the_newest_emoji_are_still_refused(code: int) -> None:
+    assert not is_discord_emoji(chr(code)), hex(code)
+
+
 @pytest.mark.parametrize("text", ACCEPTED_EMOJI)
 def test_discord_takes_these_emoji(text: str) -> None:
     assert is_discord_emoji(text), text.encode("unicode_escape")

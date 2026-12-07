@@ -41,6 +41,7 @@ from features.misc.builder.interactive.editor.overview import (
 from features.misc.builder.interactive.models import Action, ActionType, Condition, ConditionType, Question, SelectMode
 from features.misc.builder.session import WebhookSender
 from tests.interactive.screen_support import AnyView, find_button, set_values
+from tests.shared_support import reread
 
 LANGUAGE = SupportedLanguage.ENGLISH
 
@@ -486,7 +487,7 @@ async def test_deleting_the_only_element_goes_back_to_the_overview(adapter: Adap
 
     await find_button(adapter.hub(session), "Delete button").callback(interaction)
 
-    assert session.library.elements() == [] and session.active_item_id is None
+    assert session.library.elements() == [] and reread(session.active_item_id) is None
     assert "Clickable elements" in adapter.text(_shown(interaction))
 
 
@@ -601,7 +602,7 @@ async def test_back_leads_from_a_selected_element_to_the_overview_and_from_there
     first = _interaction()
     await find_button(adapter.hub(session), "Back").callback(first)
     overview = _shown(first)
-    assert isinstance(overview, adapter.hub_class) and session.active_item_id is None
+    assert isinstance(overview, adapter.hub_class) and reread(session.active_item_id) is None
     assert "Clickable elements" in adapter.text(overview)
 
     second = _interaction()

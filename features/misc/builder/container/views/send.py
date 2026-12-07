@@ -13,7 +13,7 @@ from discord import (
 from discord.abc import GuildChannel, Messageable
 from discord.ui import ActionRow
 
-from core.discord_api.limits import MAX_V2_TOTAL_TEXT_LENGTH
+from core.discord_api.limits import MAX_V2_TOTAL_MEDIA_ITEMS, MAX_V2_TOTAL_TEXT_LENGTH
 from core.enums.language import SupportedLanguage
 from features.misc.builder.container.models import ComponentNode
 from features.misc.builder.container.session import ContainerBuilderSession
@@ -25,7 +25,7 @@ from features.misc.builder.container.util.render import (
     preview_items,
     text_message_view,
 )
-from features.misc.builder.container.util.tree import non_empty_nodes, total_text_length
+from features.misc.builder.container.util.tree import media_count, non_empty_nodes, total_text_length
 from features.misc.builder.container.util.webhook import send_via_webhook
 from features.misc.builder.container.validation import contains_mass_mention, missing_send_permissions
 from features.misc.builder.container.views.base import BuilderLayoutView, add_button, info_container, show
@@ -111,6 +111,12 @@ class SendConfirmView(BuilderLayoutView):
                 # The editor keeps every text within the limit, so only a stored template could get here with too much.
                 text_problem = t(language, "errors.total_text", max=MAX_V2_TOTAL_TEXT_LENGTH)
                 await show(interaction, SendConfirmView(session, error=text_problem))
+                return
+
+            if media_count(nodes) > MAX_V2_TOTAL_MEDIA_ITEMS:
+                # the editor keeps the media within the limit as well, so only a stored template could get here with too many
+                media_problem = t(language, "errors.media_total", max=MAX_V2_TOTAL_MEDIA_ITEMS)
+                await show(interaction, SendConfirmView(session, error=media_problem))
                 return
 
             allowed = build_allowed_mentions(channel, member)
@@ -209,6 +215,11 @@ async def save_message_changes(interaction: Interaction, session: ContainerBuild
 
     if total_text_length(nodes) > MAX_V2_TOTAL_TEXT_LENGTH:
         error = t(session.language, "errors.total_text", max=MAX_V2_TOTAL_TEXT_LENGTH)
+        await show(interaction, MainView(session, error=error))
+        return
+
+    if media_count(nodes) > MAX_V2_TOTAL_MEDIA_ITEMS:
+        error = t(session.language, "errors.media_total", max=MAX_V2_TOTAL_MEDIA_ITEMS)
         await show(interaction, MainView(session, error=error))
         return
 

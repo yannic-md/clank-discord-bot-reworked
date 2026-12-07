@@ -22,8 +22,6 @@
     "preview": "Vorschau"
   },
   "placeholders": {
-    "templates_select": "Wähle eine Vorlage aus.. 🖱️",
-    "templates_empty": "Keine Vorlagen vorhanden.. 😢",
     "this_channel": "diesem Kanal",
     "other_channel": "dem Kanal {channel}"
   },
@@ -52,7 +50,6 @@
   "errors": {
     "no_template_selected": "› `❌` - **Keine Vorlage ausgewählt:** Wähle eine Vorlage aus dem Dropdown aus, bevor du sie bearbeitest. <:loveangry:784930958084276224>",
     "invalid_icon": "› `❌` - **Ungültiges Emoji:** Verwende ein Standard-Emoji oder einen Emoji dieses Servers. <:loveangry:784930958084276224>",
-    "template_limit": "› `❌` - **Zu viele Vorlagen:** Du kannst maximal `{limit}` Vorlagen speichern. <:loveangry:784930958084276224>",
     "webhook_forbidden": "› `❌` - **Bot-Rechte fehlen:** Mir fehlt die Berechtigung `WEBHOOKS VERWALTEN` in {channel}, um einen Webhook zu erstellen. <:loveangry:784930958084276224>",
     "webhook_limit": "› `❌` - **Webhook-Limit erreicht:** In {channel} wurde bereits die maximale Anzahl an Webhooks (`{limit}`) erreicht. <:loveangry:784930958084276224>",
     "webhook_invalid": "› `❌` - **Ungültiger Webhook:** Der hintergelegte Webhook konnte nicht gefunden werden (vermutlich wurde er gelöscht) - Lege den Webhook erneut fest. <:loveangry:784930958084276224>",

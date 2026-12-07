@@ -22,8 +22,6 @@
     "preview": "Preview"
   },
   "placeholders": {
-    "templates_select": "Select a template.. 🖱️",
-    "templates_empty": "No templates exist.. 😢",
     "this_channel": "this channel",
     "other_channel": "the channel {channel}"
   },
@@ -52,7 +50,6 @@
   "errors": {
     "no_template_selected": "› `❌` - **No Template Selected:** Select a template from the dropdown before editing it. <:loveangry:784930958084276224>",
     "invalid_icon": "› `❌` - **Invalid Emoji:** Use a standard emoji or an emoji from this server. <:loveangry:784930958084276224>",
-    "template_limit": "› `❌` - **Too Many Templates:** You can save a maximum of `{limit}` templates. <:loveangry:784930958084276224>",
     "webhook_forbidden": "› `❌` - **Missing Bot Permissions:** I lack the permission `MANAGE WEBHOOKS` in {channel} to create a webhook. <:loveangry:784930958084276224>",
     "webhook_limit": "› `❌` - **Webhook Limit Reached:** The maximum number of webhooks (`{limit}`) has already been reached in {channel}. <:loveangry:784930958084276224>",
     "webhook_invalid": "› `❌` - **Invalid Webhook:** The stored webhook could not be found (it was likely deleted) - Set the webhook again. <:loveangry:784930958084276224>",

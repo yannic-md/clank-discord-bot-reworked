@@ -4,12 +4,15 @@ from dataclasses import dataclass, field
 from core.db.repositories.interactive_builder.interactive_item_repository import (
     InteractiveItemRecord,
     attach_items_to_message,
-    create_item,
     delete_items,
     update_item_config,
 )
+from core.db.repositories.interactive_builder.interactive_item_repository import (
+    create_item as create_item,  # (the tests change it here)
+)
 from features.misc.builder.interactive.draft import DraftKind, InteractiveLibrary, ItemDraft
 from features.misc.builder.interactive.models import FormConfig, ItemConfig, ItemKind
+from features.misc.builder.interactive.persistence.template_usage import record_item_usages
 
 
 @dataclass
@@ -49,13 +52,17 @@ async def _store(
 ) -> None:
     """Create the row of an item, or update its config if it has one already."""
     data = draft.stored_config_data(form_ids)
-    if draft.db_id is None:
+    db_id = draft.db_id
+    if db_id is None:
         kind = ItemKind.FORM if draft.is_form else ItemKind.SELECT if draft.is_select else ItemKind.BUTTON
-        draft.db_id = await create_item(guild_id, creator_id, kind.value, data)
-        result.new_ids.append(draft.db_id)
+        db_id = await create_item(guild_id, creator_id, kind.value, data)
+        draft.db_id = db_id
+        result.new_ids.append(db_id)
     else:
-        await update_item_config(draft.db_id, data)
-    result.all_ids.append(draft.db_id)
+        await update_item_config(db_id, data)
+
+    result.all_ids.append(db_id)
+    await record_item_usages(draft, item_id=db_id, guild_id=guild_id)
 
 
 async def rollback(library: InteractiveLibrary, persisted: Persisted) -> None:

@@ -1,3 +1,5 @@
+from collections.abc import Sequence
+
 from discord import Colour
 from discord.ui import ActionRow, Container, Item, LayoutView, MediaGallery, Section, Separator, TextDisplay, Thumbnail
 
@@ -86,7 +88,7 @@ class StaticLayoutView(LayoutView):
     """A plain, non-interactive `LayoutView` for one-off confirmation/success screens
     and for the final message actually sent to the channel."""
 
-    def __init__(self, items: list[Item]) -> None:
+    def __init__(self, items: Sequence[Item]) -> None:
         """Wrap `items` in a view that never times out."""
         super().__init__(timeout=None)
         for item in items:

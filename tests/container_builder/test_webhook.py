@@ -25,6 +25,7 @@ from tests.interactive.screen_support import (
     shown_view,
     view_text,
 )
+from tests.shared_support import reread
 
 
 def _session() -> ContainerBuilderSession:
@@ -142,7 +143,7 @@ async def test_without_a_chosen_channel_the_message_goes_to_where_the_command_wa
 
     await modal.on_submit(interaction)
 
-    assert session.channel is None and isinstance(shown_view(interaction), MainView)
+    assert reread(session.channel) is None and isinstance(shown_view(interaction), MainView)
 
 
 async def test_a_chosen_channel_is_looked_up_and_becomes_the_target(monkeypatch: pytest.MonkeyPatch) -> None:

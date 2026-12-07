@@ -45,7 +45,7 @@ ROLE_TYPES: tuple[ActionType, ...] = (
 MESSAGE_TYPES: tuple[ActionType, ...] = (ActionType.REPLY, ActionType.DM_USER, ActionType.SEND_CHANNEL)
 
 ROLE_SECTION_EMOJIS: dict[str, str] = {"type": "🎯", "roles": "🎭"}
-MESSAGE_SECTION_EMOJIS: dict[str, str] = {"type": "🎯", "message": "💬", "channel": "📢"}
+MESSAGE_SECTION_EMOJIS: dict[str, str] = {"type": "🎯", "message": "💬", "template": "📂", "channel": "📢"}
 
 
 def with_type(action: Action, action_type: ActionType) -> Action:
@@ -309,6 +309,12 @@ def message_sections(
 ) -> list[Section]:
     """The parts of the summary of a message action: its type, its message and - for a channel message - its channel.
     The message is shown as it is written (not quoted), with its variables filled by `preview`."""
+    payload = action.payload
+    is_template = payload is not None and not payload.is_empty and payload.kind is not PayloadKind.TEXT
+    message = message_lines(language, payload, preview)
+    if is_template:
+        message.append(t(language, "action_screen.message.template_hint"))
+    kind = "template" if is_template else "message"
     sections = [
         Section(
             MESSAGE_SECTION_EMOJIS["type"],
@@ -317,9 +323,9 @@ def message_sections(
             inline=True,
         ),
         Section(
-            MESSAGE_SECTION_EMOJIS["message"],
-            t(language, "action_screen.section.message"),
-            message_lines(language, action.payload, preview),
+            MESSAGE_SECTION_EMOJIS[kind],
+            t(language, f"action_screen.section.{kind}"),
+            message,
             spaced=True,
             quoted=False,
             divided=True,

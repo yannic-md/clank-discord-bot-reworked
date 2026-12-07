@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import ClassVar
 
 from discord import ButtonStyle, Embed, Interaction, SelectOption
@@ -18,7 +18,6 @@ from features.misc.builder.embed.modals import (
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.util.embed_ops import move_active_embed, non_empty_embeds
 from features.misc.builder.embed.util.placement import placed_item_ids
-from features.misc.builder.embed.util.templates import load_user_templates
 from features.misc.builder.embed.views.base import (
     BuilderScreenView,
     create_embed_label,
@@ -32,6 +31,7 @@ from features.misc.builder.embed.views.templates import TemplatesView
 from features.misc.builder.embed.views.webhook import WebhookView
 from features.misc.builder.interactive.editor.overview import owned_counts, owned_text
 from features.misc.builder.interactive.models import INTERACTIVE_EMOJI
+from features.misc.builder.library.ui.template_screens import reload_catalog
 
 _SELECT_OPTION_VALUES: list[tuple[str, str]] = [
     ("embed_list", "🗂️"),
@@ -59,14 +59,14 @@ def _select_key(value: str, field: str) -> str:
 class EmbedBuilderGUI(BuilderScreenView):
     """Main screen of the embed builder: a live preview with the controls to edit and send it."""
 
-    _MODALS: ClassVar[dict[str, Callable[[BuilderSession], Modal]]] = {
-        "embed_content": MessageContentModal,
-        "embed_colors": EmbedColourModal,
-        "embed_title": EmbedTitleDescModal,
-        "embed_images": EmbedImagesModal,
-        "embed_author": EmbedAuthorModal,
-        "embed_footer": EmbedFooterModal,
-        "embed_timestamp": EmbedTimestampModal,
+    _MODALS: ClassVar[Mapping[str, Callable[[BuilderSession], Modal]]] = {
+        "embed_content": lambda session: MessageContentModal(session),
+        "embed_colors": lambda session: EmbedColourModal(session),
+        "embed_title": lambda session: EmbedTitleDescModal(session),
+        "embed_images": lambda session: EmbedImagesModal(session),
+        "embed_author": lambda session: EmbedAuthorModal(session),
+        "embed_footer": lambda session: EmbedFooterModal(session),
+        "embed_timestamp": lambda session: EmbedTimestampModal(session),
     }
 
     def __init__(self, session: BuilderSession) -> None:
@@ -191,8 +191,8 @@ class EmbedBuilderGUI(BuilderScreenView):
 
     @button(label="Embed-Vorlagen", style=ButtonStyle.red, row=0, custom_id="embed:gui:manage_template")
     async def manage_template(self: EmbedBuilderGUI, interaction: Interaction, _button: Button) -> None:
-        """Reload the user's templates and open the template screen."""
-        self.session.templates = await load_user_templates(self.session.slashcmd_author_id)
+        """Reload the templates the user can use and open the template screen."""
+        await reload_catalog(self.session)
         await show(interaction, TemplatesView(self.session))
 
     @button(label="Active embed", style=ButtonStyle.gray, row=2, disabled=True)

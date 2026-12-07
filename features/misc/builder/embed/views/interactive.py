@@ -34,6 +34,7 @@ from features.misc.builder.interactive.editor.screens.placement import (
 )
 from features.misc.builder.interactive.editor.screens.questions import questions_screen
 from features.misc.builder.interactive.editor.screens.spec import Screen
+from features.misc.builder.interactive.editor.screens.template_picker import template_picker_screen
 from features.misc.builder.interactive.messages import screen
 from features.misc.builder.interactive.models import Action, PayloadKind
 from features.misc.builder.interactive.outgoing.payload import OutgoingMessage
@@ -220,6 +221,27 @@ class TemplatePreviewView(InteractiveScreenView):
         self.add_controls(page)
 
 
+class TemplatePickerView(InteractiveScreenView):
+    """The picker on which a message action takes one of the user's templates."""
+
+    def __init__(
+        self,
+        session: BuilderSession,
+        item_id: int,
+        *,
+        option_key: str | None = None,
+        index: int | None = None,
+        action: Action | None = None,
+        error: str | None = None,
+    ) -> None:
+        """`item_id` is the item and `option_key` the option of a dropdown the action belongs to. `index` is the
+        position of the action to change (`None` for a new one) and `action` the working copy so far."""
+        super().__init__(session)
+        self.render(
+            template_picker_screen(self.host, item_id, option_key=option_key, index=index, action=action, error=error)
+        )
+
+
 class ItemConditionsView(InteractiveScreenView):
     """Lists the restrictions of one item (a dropdown option, or the dropdown as a whole)."""
 
@@ -316,5 +338,6 @@ _SCREENS = ScreenClasses(
     conditions=ItemConditionsView,
     questions=QuestionsView,
     template_preview=TemplatePreviewView,
+    template_picker=TemplatePickerView,
 )
 """The screens `EmbedHost` switches between."""

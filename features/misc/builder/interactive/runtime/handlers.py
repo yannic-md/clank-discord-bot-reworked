@@ -95,7 +95,8 @@ async def _run(
     """Check who may use the item (option), then carry it out and report the outcome.
 
     `execute` runs the actual actions. A failing check explains itself and runs nothing; a use that is counted
-    ("once per person") is given back if the actions fail, as nothing happened for the user then.
+    ("once per person") is given back if the actions fail - they raise, or none of them took effect - as nothing
+    happened for the user then.
     """
     member, language = click.member, click.language
     cooldown_key = (item_id, option_key, member.id)
@@ -123,9 +124,13 @@ async def _run(
             await release_use(item_id, option_key, member.id)
         raise
 
-    cooldown = _find_condition(conditions, ConditionType.COOLDOWN)
-    if cooldown is not None:
-        cooldowns.start(cooldown_key, cooldown.amount)
+    if result.acted:
+        cooldown = _find_condition(conditions, ConditionType.COOLDOWN)
+        if cooldown is not None:
+            cooldowns.start(cooldown_key, cooldown.amount)
+    elif reserved:
+        # nothing happened (a channel that is gone, roles out of reach): the person keeps their use - and has no cooldown
+        await release_use(item_id, option_key, member.id)
     return Outcome(text=result.text, replied=result.replied, broken=result.broken)
 
 

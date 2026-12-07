@@ -416,6 +416,65 @@ async def test_a_use_that_was_counted_is_given_back_when_the_bot_may_not_hand_ou
     assert database.released == [(9, "", 5)] and database.reserved == set()
 
 
+async def test_a_use_that_was_counted_is_given_back_when_no_action_took_effect(
+    database: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = ItemConfig(
+        actions=[Action(ActionType.SEND_CHANNEL, payload=MessagePayload("hi"), channel_id=404)],
+        conditions=[Condition(ConditionType.ONCE_PER_USER)],
+    )
+    database.record = _record("button", config.to_data())
+
+    async def nothing_happened(*_: object, **__: object) -> ExecutionResult:
+        return ExecutionResult(text="The channel is gone", broken=True, acted=False)
+
+    # noinspection PyUnresolvedReferences
+    monkeypatch.setattr(runtime, "execute_actions", nothing_happened)
+    first, second = _interaction(), _interaction()
+
+    await runtime.handle_click(first, 9)
+    await runtime.handle_click(second, 9)
+
+    assert database.released == [(9, "", 5), (9, "", 5)] and database.reserved == set()
+    assert "once per person" not in _texts(second)  # the person can try again - the use was never spent
+
+
+async def test_a_use_that_took_effect_stays_counted(database: SimpleNamespace) -> None:
+    config = ItemConfig(
+        actions=[Action(ActionType.ROLE_ADD, roles=(1,))], conditions=[Condition(ConditionType.ONCE_PER_USER)]
+    )
+    database.record = _record("button", config.to_data())
+
+    await runtime.handle_click(_interaction(), 9)
+
+    assert database.released == [] and database.reserved == {(9, "", 5)}
+
+
+async def test_a_cooldown_does_not_start_when_no_action_took_effect(
+    database: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = ItemConfig(
+        actions=[Action(ActionType.REPLY, payload=MessagePayload("hi"))],
+        conditions=[Condition(ConditionType.COOLDOWN, amount=60)],
+    )
+    database.record = _record("button", config.to_data())
+    results = iter([ExecutionResult(text="nothing", acted=False), ExecutionResult(text="done")])
+
+    async def one_after_the_other(*_: object, **__: object) -> ExecutionResult:
+        return next(results)
+
+    # noinspection PyUnresolvedReferences
+    monkeypatch.setattr(runtime, "execute_actions", one_after_the_other)
+    nothing, done, too_soon = _interaction(), _interaction(), _interaction()
+
+    await runtime.handle_click(nothing, 9)  # nothing happened: no cooldown
+    await runtime.handle_click(done, 9)  # runs, and starts the cooldown
+    await runtime.handle_click(too_soon, 9)  # now the cooldown holds
+
+    assert "done" in _texts(done)
+    assert "done" not in _texts(too_soon) and _texts(too_soon)
+
+
 async def test_nothing_is_done_for_a_use_outside_of_a_server(database: SimpleNamespace) -> None:
     database.record = _role_button()
     outside = _interaction()

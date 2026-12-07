@@ -1,6 +1,6 @@
 from discord.ui import Select
 
-from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS
+from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS, MAX_V2_TOTAL_MEDIA_ITEMS
 from features.misc.builder.container.modals.media import MediaGalleryItemModal
 from features.misc.builder.container.models import ComponentKind, ComponentNode, GalleryItem
 from features.misc.builder.container.session import ContainerBuilderSession
@@ -137,6 +137,23 @@ async def test_a_full_gallery_takes_no_more_items(session: ContainerBuilderSessi
     shown = shown_view(interaction)
     assert isinstance(shown, MediaGalleryItemsView) and _selected(shown) == 4
     assert t(LANGUAGE, "errors.gallery_max_items", max=MAX_V2_MEDIA_GALLERY_ITEMS) in view_text(shown)
+    interaction.response.send_modal.assert_not_awaited()
+
+
+async def test_a_message_with_the_most_media_takes_no_more_items(session: ContainerBuilderSession) -> None:
+    for number in range(MAX_V2_TOTAL_MEDIA_ITEMS // MAX_V2_MEDIA_GALLERY_ITEMS):
+        pictures = [GalleryItem(f"https://x/{number}-{n}.png") for n in range(MAX_V2_MEDIA_GALLERY_ITEMS)]
+        session.components.append(
+            ComponentNode(id=session.new_id(), kind=ComponentKind.MEDIA_GALLERY, gallery_items=pictures)
+        )
+    empty = ComponentNode(id=session.new_id(), kind=ComponentKind.MEDIA_GALLERY)
+    session.components.append(empty)
+    view = MediaGalleryItemsView(session, node_id=empty.id)
+    assert find_button(view, _label("buttons.item_add")).disabled is False  # this gallery has room, the message has not
+
+    interaction = await click_button(view, _label("buttons.item_add"))
+
+    assert t(LANGUAGE, "errors.media_total", max=MAX_V2_TOTAL_MEDIA_ITEMS) in view_text(shown_view(interaction))
     interaction.response.send_modal.assert_not_awaited()
 
 

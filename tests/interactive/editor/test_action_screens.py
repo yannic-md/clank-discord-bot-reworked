@@ -3,9 +3,9 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from discord import Member, Role
+from discord.ui import TextDisplay
 
 from core.enums.language import SupportedLanguage
-from core.i18n.translator import translate
 from features.misc.builder.interactive.editor import action_screens
 from features.misc.builder.interactive.editor.action_screens import (
     MESSAGE_TYPES,
@@ -29,6 +29,7 @@ from features.misc.builder.interactive.editor.describe import (
     action_group_options,
 )
 from features.misc.builder.interactive.editor.modals import MessageContentModal
+from features.misc.builder.interactive.messages import t
 from features.misc.builder.interactive.models import (
     MAX_ACTIONS_PER_ITEM,
     Action,
@@ -37,8 +38,8 @@ from features.misc.builder.interactive.models import (
     MessagePayload,
     PayloadKind,
 )
-from features.misc.builder.interactive.outgoing.templates import TemplateChoice, TemplateChoices
 from features.misc.builder.interactive.roles import RoleProblem
+from tests.shared_support import dicts
 
 LANGUAGE = SupportedLanguage.ENGLISH
 
@@ -70,7 +71,8 @@ def test_the_message_and_the_channel_are_set_on_a_copy() -> None:
     action = Action(ActionType.SEND_CHANNEL)
 
     assert with_payload(action, MessagePayload("hi")).payload == MessagePayload("hi")
-    assert with_channel(action, 4).channel_id == 4 and action.channel_id is None
+    assert with_channel(action, 4).channel_id == 4
+    assert action.channel_id is None
 
 
 def test_the_type_dropdown_names_each_type_and_marks_the_current_one() -> None:
@@ -130,18 +132,24 @@ def test_an_incomplete_action_is_not_saved(action: Action, expected: str) -> Non
 
     problem = save_action(LANGUAGE, config, [], None, action, in_form=False)
 
-    assert problem is not None and expected in problem and config.actions == []
+    assert problem is not None
+    assert expected in problem
+    assert config.actions == []
 
 
 def test_an_action_that_breaks_a_rule_of_the_item_is_not_saved() -> None:
     replying = ItemConfig(actions=[Action(ActionType.REPLY, payload=MessagePayload("a"))])
     problem = save_action(LANGUAGE, replying, [], None, Action(ActionType.REPLY, payload=MessagePayload("b")), in_form=False)
-    assert problem is not None and "Too Many Replies" in problem and len(replying.actions) == 1
+    assert problem is not None
+    assert "Too Many Replies" in problem
+    assert len(replying.actions) == 1
 
     full = ItemConfig()
     full.actions.extend(Action(ActionType.ROLE_ADD, roles=(number,)) for number in range(MAX_ACTIONS_PER_ITEM))
     problem = save_action(LANGUAGE, full, [], None, Action(ActionType.ROLE_ADD, roles=(99,)), in_form=False)
-    assert problem is not None and "Too Many Actions" in problem and len(full.actions) == MAX_ACTIONS_PER_ITEM
+    assert problem is not None
+    assert "Too Many Actions" in problem
+    assert len(full.actions) == MAX_ACTIONS_PER_ITEM
 
 
 def test_adding_is_refused_when_the_item_is_full_or_opens_a_form() -> None:
@@ -164,7 +172,8 @@ def test_a_role_the_user_may_not_hand_out_is_named(monkeypatch: pytest.MonkeyPat
 
     problem = chosen_role_problem(LANGUAGE, roles, MagicMock(spec=Member), guild)
 
-    assert problem is not None and "<@&2>" in problem
+    assert problem is not None
+    assert "<@&2>" in problem
     assert chosen_role_problem(LANGUAGE, roles[:1], MagicMock(spec=Member), guild) is None
 
 
@@ -217,77 +226,19 @@ def test_the_pickers_start_with_what_is_chosen() -> None:
 # ------------------------------------------------------------------ the modal that writes the message
 
 
-def _templates() -> TemplateChoices:
-    return TemplateChoices(
-        embed=[TemplateChoice("Welcome", "👋", "text", [{"title": "x"}])],
-        container=[TemplateChoice("Rules", "📜", "", [{"kind": "text_display", "content": "x"}])],
-    )
-
-
-async def _submit_modal(
-    modal: MessageContentModal, text: str, embed: str | None = None, container: str | None = None
-) -> AsyncMock:
+async def _submit_modal(modal: MessageContentModal, text: str) -> AsyncMock:
     modal.text_input = SimpleNamespace(value=text)  # type: ignore[assignment]
-    if modal.embed_input is not None:
-        modal.embed_input = SimpleNamespace(values=[embed] if embed else [])  # type: ignore[assignment]
-    if modal.container_input is not None:
-        modal.container_input = SimpleNamespace(values=[container] if container else [])  # type: ignore[assignment]
     await modal.on_submit(MagicMock())
     return modal.after  # type: ignore[return-value]
 
 
 async def test_the_message_modal_hands_over_a_text() -> None:
     after = AsyncMock()
-    modal = MessageContentModal(LANGUAGE, None, _templates(), after)
+    modal = MessageContentModal(LANGUAGE, None, after)
 
     await _submit_modal(modal, "  Hello {user}  ")
 
     assert after.await_args_list[-1].args[1:] == (MessagePayload("Hello {user}"), None)
-
-
-async def test_the_message_modal_hands_over_a_snapshot_of_a_template() -> None:
-    after = AsyncMock()
-    await _submit_modal(MessageContentModal(LANGUAGE, None, _templates(), after), "", embed="Welcome")
-    payload = after.await_args_list[-1].args[1]
-    assert payload.kind is PayloadKind.EMBED and payload.template_name == "Welcome" and payload.text == "text"
-
-    after = AsyncMock()
-    await _submit_modal(MessageContentModal(LANGUAGE, None, _templates(), after), "", container="Rules")
-    assert after.await_args_list[-1].args[1].kind is PayloadKind.CONTAINER
-
-
-@pytest.mark.parametrize("language", list(SupportedLanguage))
-def test_the_template_dropdowns_of_the_message_modal_have_the_placeholder_for_templates(
-    language: SupportedLanguage,
-) -> None:
-    modal = MessageContentModal(language, None, _templates(), AsyncMock())
-
-    expected = translate(language, "builder.placeholders.templates_select")
-    assert modal.embed_input is not None and modal.container_input is not None
-    assert modal.embed_input.placeholder == expected and modal.container_input.placeholder == expected
-    assert "builder." not in expected  # the text exists in both languages
-
-
-async def test_an_embed_template_brings_its_own_text_not_the_one_of_the_input() -> None:
-    # the input starts with the example text of a new message action: it must not win over the text of the template
-    after = AsyncMock()
-    example = MessagePayload("Hello, {user} - welcome to {server}!")
-    modal = MessageContentModal(LANGUAGE, example, _templates(), after)
-
-    await _submit_modal(modal, example.text, embed="Welcome")
-
-    payload = after.await_args_list[-1].args[1]
-    assert payload.kind is PayloadKind.EMBED and payload.text == "text" and payload.data == [{"title": "x"}]
-
-
-async def test_a_template_without_a_text_sends_none_even_if_the_input_has_one() -> None:
-    after = AsyncMock()
-    templates = TemplateChoices(embed=[TemplateChoice("Plain", "👋", "", [{"title": "x"}])])
-    modal = MessageContentModal(LANGUAGE, MessagePayload("Example"), templates, after)
-
-    await _submit_modal(modal, "Example", embed="Plain")
-
-    assert after.await_args_list[-1].args[1].text == ""
 
 
 @pytest.mark.parametrize(
@@ -295,23 +246,48 @@ async def test_a_template_without_a_text_sends_none_even_if_the_input_has_one() 
     [
         (None, None),
         (MessagePayload("Hello"), "Hello"),
-        (MessagePayload("text", PayloadKind.EMBED, "Welcome", [{"title": "x"}]), None),  # that of the template, not to edit
-        (MessagePayload("", PayloadKind.CONTAINER, "Rules", [{"kind": "text_display"}]), None),
+        (
+            MessagePayload("text", PayloadKind.EMBED, "Welcome", dicts({"title": "x"})),
+            None,
+        ),  # that of the template, not to edit
+        (MessagePayload("", PayloadKind.CONTAINER, "Rules", dicts({"kind": "text_display"})), None),
     ],
 )
 def test_the_input_of_the_message_modal_starts_with_the_text_only_if_it_is_a_text(
     payload: MessagePayload | None, expected: str | None
 ) -> None:
-    modal = MessageContentModal(LANGUAGE, payload, _templates(), AsyncMock())
+    modal = MessageContentModal(LANGUAGE, payload, AsyncMock())
 
     assert modal.text_input.default == expected
 
 
-async def test_the_message_modal_refuses_nothing_and_two_templates() -> None:
-    empty = AsyncMock()
-    await _submit_modal(MessageContentModal(LANGUAGE, None, _templates(), empty), "   ")
-    assert empty.await_args_list[-1].args[1] is None and "Message Missing" in empty.await_args_list[-1].args[2]
+def test_the_message_modal_warns_that_it_replaces_a_template_and_only_then() -> None:
+    template = MessagePayload("", PayloadKind.CONTAINER, "Rules", dicts({"kind": "text_display"}))
 
-    both = AsyncMock()
-    await _submit_modal(MessageContentModal(LANGUAGE, None, _templates(), both), "", embed="Welcome", container="Rules")
-    assert both.await_args_list[-1].args[1] is None and "One Template" in both.await_args_list[-1].args[2]
+    def warnings(payload: MessagePayload | None) -> list[str]:
+        modal = MessageContentModal(LANGUAGE, payload, AsyncMock())
+        return [child.content for child in modal.children if isinstance(child, TextDisplay)]
+
+    (warning,) = warnings(template)
+    assert t(LANGUAGE, "modals.message_action.replaces_template", name="Rules") == warning
+    assert warnings(None) == [] and warnings(MessagePayload("Hello")) == []  # a text of one's own replaces nothing
+    assert (
+        warnings(MessagePayload("", PayloadKind.EMBED, None, dicts({"t": 1})))[0].count("`?`") == 1
+    )  # a template with no name
+
+
+async def test_what_the_message_modal_hands_over_is_the_text_alone_and_nothing_of_the_template() -> None:
+    template = MessagePayload("text of it", PayloadKind.EMBED, "Welcome", dicts({"title": "x"}), 7)
+    after = AsyncMock()
+    modal = MessageContentModal(LANGUAGE, template, after)
+
+    await _submit_modal(modal, "Hello")
+
+    assert after.await_args_list[-1].args[1:] == (MessagePayload("Hello"), None)  # no data, no template, no id
+
+
+async def test_the_message_modal_refuses_nothing() -> None:
+    empty = AsyncMock()
+    await _submit_modal(MessageContentModal(LANGUAGE, None, empty), "   ")
+    assert empty.await_args_list[-1].args[1] is None
+    assert "Message Missing" in empty.await_args_list[-1].args[2]

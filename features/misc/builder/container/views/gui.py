@@ -14,10 +14,10 @@ from features.misc.builder.container.models import (
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import kind_label, t, ts
 from features.misc.builder.container.util.render import preview_items
-from features.misc.builder.container.util.templates import load_user_templates
 from features.misc.builder.container.util.tree import content_nodes, count_by_kind, non_empty_nodes
 from features.misc.builder.container.views.base import BuilderLayoutView, add_button, add_select, info_container, show
 from features.misc.builder.interactive.models import INTERACTIVE_EMOJI
+from features.misc.builder.library.ui.template_screens import reload_catalog
 
 
 class MainView(BuilderLayoutView):
@@ -57,8 +57,8 @@ class MainView(BuilderLayoutView):
             await interaction.response.send_modal(ChannelModal(session))
 
         async def on_templates(interaction: Interaction) -> None:
-            """Reload the user's templates and open the template screen."""
-            session.templates = await load_user_templates(session.slashcmd_author_id)
+            """Reload the templates the user can use and open the template screen."""
+            await reload_catalog(session)
             await show(interaction, TemplatesView(session))
 
         async def on_save(interaction: Interaction) -> None:

@@ -90,7 +90,7 @@ def test_the_button_is_there_for_a_template_of_the_builder(screens: SimpleNamesp
     view = _action_screen(screens, _template(screens))
 
     assert "Preview" in _buttons(view)
-    assert _buttons(view).index("Preview") == _buttons(view).index("Edit message") + 1  # next to editing the message
+    assert _buttons(view).index("Preview") == _buttons(view).index("Template") + 1  # next to taking a template
     assert _buttons(view)[-1] == "Save"
 
 
@@ -132,8 +132,10 @@ async def test_the_container_preview_is_the_components_of_the_template_with_the_
     preview = await _open_preview(container_screens, _container_payload("First {user.name}", "Second"))
 
     first, last = preview.children[0], preview.children[-1]
-    assert isinstance(first, Container) and [c.content for c in first.children] == ["First Yannic", "Second"]  # type: ignore[attr-defined]
-    assert isinstance(last, ActionRow) and [b.label for b in last.children] == ["Back"]  # type: ignore[attr-defined]
+    assert isinstance(first, Container)
+    assert [c.content for c in first.children] == ["First Yannic", "Second"]  # type: ignore[attr-defined]
+    assert isinstance(last, ActionRow)
+    assert [b.label for b in last.children] == ["Back"]  # type: ignore[attr-defined]
     assert len(preview.children) == 2  # the template, and the row with the button - nothing else
 
 

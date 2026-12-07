@@ -1,13 +1,13 @@
 from discord import ButtonStyle, Interaction, SelectOption
 from discord.ui import ActionRow
 
-from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS
+from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS, MAX_V2_TOTAL_MEDIA_ITEMS
 from features.misc.builder.container.modals.media import MediaGalleryItemModal
 from features.misc.builder.container.models import ComponentKind
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import kind_empty_text, kind_label, t, ts
 from features.misc.builder.container.util.render import preview_item
-from features.misc.builder.container.util.tree import find_node, find_parent
+from features.misc.builder.container.util.tree import find_node, find_parent, media_count
 from features.misc.builder.container.views.base import BuilderLayoutView, add_button, add_select, empty_node_container, show
 
 
@@ -67,6 +67,15 @@ class MediaGalleryItemsView(BuilderLayoutView):
                     MediaGalleryItemsView(session, node_id=node_id, active_index=active_index, error=limit_error),
                 )
                 return
+
+            if media_count(session.components) >= MAX_V2_TOTAL_MEDIA_ITEMS:
+                media_error = t(session.language, "errors.media_total", max=MAX_V2_TOTAL_MEDIA_ITEMS)
+                await show(
+                    interaction,
+                    MediaGalleryItemsView(session, node_id=node_id, active_index=active_index, error=media_error),
+                )
+                return
+
             await interaction.response.send_modal(MediaGalleryItemModal(session, node_id=node_id, item_index=None))
 
         add_button(
