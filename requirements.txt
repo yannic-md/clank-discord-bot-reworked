@@ -8,6 +8,6 @@ pytest-asyncio==1.5.0
 pytest-cov==7.1.0
 mypy==2.4.1
 types-dateparser==1.4.3.20261122
-sqlalchemy[asyncio]==2.1.9
+sqlalchemy[asyncio]==2.1.10
 asyncmy==0.2.18
 alembic==1.20.1
