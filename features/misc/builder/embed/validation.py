@@ -11,6 +11,7 @@ from core.discord_api.limits import MAX_EMBED_COUNT, MAX_EMBED_GLOBAL_TEXT
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.misc.builder.formatting import format_number
+from features.misc.builder.responses import edit_screen, tell_privately
 from features.misc.builder.validation import (
     EVERYONE_PATTERN,
     ROLE_MENTION_PATTERN,
@@ -194,8 +195,8 @@ async def append_error(interaction: Interaction, base_embeds: list[Embed], view:
     as a separate ephemeral reply instead, since appending one more embed would itself be rejected.
     """
     if not has_room_for_error(base_embeds, message):
-        await interaction.response.send_message(message, ephemeral=True)
+        await tell_privately(interaction, message)
         return
 
     error_embed = Embed(description=message, colour=Colour.red())
-    await interaction.response.edit_message(embeds=[*base_embeds, error_embed], view=view)
+    await edit_screen(interaction, embeds=[*base_embeds, error_embed], view=view)

@@ -53,7 +53,6 @@
     "webhook_forbidden": "› `❌` - **Missing Bot Permissions:** I lack the permission `MANAGE WEBHOOKS` in {channel} to create a webhook. <:loveangry:784930958084276224>",
     "webhook_limit": "› `❌` - **Webhook Limit Reached:** The maximum number of webhooks (`{limit}`) has already been reached in {channel}. <:loveangry:784930958084276224>",
     "webhook_invalid": "› `❌` - **Invalid Webhook:** The stored webhook could not be found (it was likely deleted) - Set the webhook again. <:loveangry:784930958084276224>",
-    "invalid_image": "› `❌` - **Invalid Image:** No valid image was recognized. The formats `PNG`, `JPG`, `GIF`, `WEBP`, or `BMP` are currently supported. <:loveangry:784930958084276224>",
     "user_permission_missing": "› `❌` - **Missing Permissions:** You are missing the following permissions in {channel}: `{permissions}` <:loveangry:784930958084276224>",
     "bot_permission_missing": "› `❌` - **Missing Bot Permissions:** I need the following permissions in {channel}: `{permissions}` <:loveangry:784930958084276224>",
     "message_deleted": "› `❌` - **Message No Longer Exists:** The message you wanted to edit no longer exists. The builder was switched back to send mode - you can now send it as a new message. <:loveangry:784930958084276224>",
@@ -111,7 +110,35 @@
       "placeholder": "e.g. #5865F2 or rgb(88,101,242)"
     },
     "images": {
-      "thumbnail": "📷 ~ Which thumbnail should be used?"
+      "thumbnail": "📷 ~ Which thumbnail should be used?",
+      "thumbnail_link": "🔗 ~ Or: give a thumbnail URL?"
+    }
+  },
+  "media_check": {
+    "hint": "Either upload a file or give a link below - not both.",
+    "slots": {"thumbnail": "Thumbnail", "banner": "Banner"},
+    "link_placeholder": "e.g. https://i.imgur.com/yed5Zfk.png",
+    "links_placeholder": "One link per line, e.g. https://i.imgur.com/yed5Zfk.png",
+    "errors": {
+      "both": "› `❌` - **Upload and Link:** {where}Use either the upload or the link field - not both at once. <:loveangry:784930958084276224>",
+      "too_many": "› `❌` - **Too Many Items:** {where}At most `{max}` are possible here. <:loveangry:784930958084276224>",
+      "invalid_url": "› `❌` - **Invalid Link:** {where}Enter a complete link that starts with `http://` or `https://` (e.g. `https://i.imgur.com/yed5Zfk.png`). <:loveangry:784930958084276224>",
+      "url_not_allowed": "› `❌` - **Link Not Allowed:** {where}Only links with a domain name on the standard ports (80 and 443) are accepted - no IP addresses or internal addresses. <:loveangry:784930958084276224>",
+      "not_image": "› `❌` - **Invalid Image:** {where}No valid image was recognized. `PNG`, `JPG`, `GIF`, `WEBP`, `AVIF` and `BMP` are allowed - the content of the file is checked, not its name. <:loveangry:784930958084276224>",
+      "not_media": "› `❌` - **Invalid File:** {where}No valid image or video was recognized. `PNG`, `JPG`, `GIF`, `WEBP`, `AVIF`, `BMP`, `MP4`, `MOV` and `WEBM` are allowed - the content of the file is checked, not its name. <:loveangry:784930958084276224>",
+      "video_not_allowed": "› `❌` - **No Video Possible:** {where}An image is expected here - videos are only allowed in a media gallery. <:loveangry:784930958084276224>",
+      "too_large": "› `❌` - **File Too Large:** {where}The file may be at most `{limit} MB` in size. <:loveangry:784930958084276224>",
+      "empty": "› `❌` - **Empty File:** {where}The file is empty or damaged. <:loveangry:784930958084276224>",
+      "not_found": "› `❌` - **Not Found:** {where}There is no file at this link (error `{status}`). Check the link. <:loveangry:784930958084276224>",
+      "forbidden": "› `❌` - **Access Denied:** {where}The server does not allow access to the file (error `{status}`) - it is probably not public. Use another link. <:loveangry:784930958084276224>",
+      "http_error": "› `❌` - **Server Error:** {where}The server answered with the error `{status}`. Try again later or use another link. <:loveangry:784930958084276224>",
+      "timeout": "› `❌` - **Timeout:** {where}The server took too long to answer. Try again later or use another link. <:loveangry:784930958084276224>",
+      "unreachable": "› `❌` - **Unreachable:** {where}The server at this link could not be reached. Check that the link is correct and publicly reachable. <:loveangry:784930958084276224>",
+      "ssl_error": "› `❌` - **Insecure Certificate:** {where}The secure connection (HTTPS) to this server failed, for example because of an invalid certificate. Use another link. <:loveangry:784930958084276224>",
+      "redirects": "› `❌` - **Too Many Redirects:** {where}The link redirects too often. Use the direct address of the file. <:loveangry:784930958084276224>",
+      "broken": "› `❌` - **Damaged File:** {where}The file was only transferred incompletely. Try again or use another link. <:loveangry:784930958084276224>",
+      "failed": "› `❌` - **Check Failed:** {where}The file could not be checked. Try again later or use another file. <:loveangry:784930958084276224>",
+      "rejected": "› `❌` - **Rejected by Discord:** {where}Discord does not accept this file or link - nothing was applied:\n{problems} <:loveangry:784930958084276224>"
     }
   },
   "select": {

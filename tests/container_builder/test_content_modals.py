@@ -1,8 +1,8 @@
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from discord import Attachment, Colour, SeparatorSpacing
+from discord import Colour, HTTPException, SeparatorSpacing, TextStyle
 
 from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS, MAX_V2_TOTAL_MEDIA_ITEMS, MAX_V2_TOTAL_TEXT_LENGTH
 from features.misc.builder.container.modals.content import ContainerModal, SeparatorModal, TextDisplayModal
@@ -13,7 +13,9 @@ from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import t, ts
 from features.misc.builder.container.views.component_list import ComponentKindListView
 from features.misc.builder.container.views.gallery import MediaGalleryItemsView
+from features.misc.builder.media_check import MediaCheckError, MediaHead
 from tests.interactive.screen_support import LANGUAGE, container_session, make_interaction, shown_view, view_text
+from tests.media_support import DOCUMENT, PNG, an_upload, discord_refusal
 
 
 def _session() -> ContainerBuilderSession:
@@ -42,9 +44,12 @@ def _answer(value: str) -> SimpleNamespace:
 def _upload(
     *, filename: str = "image.png", content_type: str | None = "image/png", url: str = "https://x/a.png"
 ) -> MagicMock:
-    attachment = MagicMock(spec=Attachment)
-    attachment.filename, attachment.content_type, attachment.url = filename, content_type, url
-    return attachment
+    return an_upload(filename=filename, content_type=content_type, url=url)
+
+
+def _problem(key: str, where: str = "", **variables: object) -> str:
+    """The text of the problem `key` of the picture check, in the language of the tests."""
+    return MediaCheckError(key, **variables).located(where).text(LANGUAGE)
 
 
 # ------------------------------------------------------------------ the question about a spoiler
@@ -230,10 +235,16 @@ async def test_a_separator_is_refused_when_the_message_is_full() -> None:
 
 
 def _thumbnail_modal(
-    session: ContainerBuilderSession, node: ComponentNode, *uploads: MagicMock, description: str = "", spoiler: str = "no"
+    session: ContainerBuilderSession,
+    node: ComponentNode,
+    *uploads: MagicMock,
+    link: str = "",
+    description: str = "",
+    spoiler: str = "no",
 ) -> ThumbnailModal:
     modal = ThumbnailModal(session, node_id=node.id)
     modal.media_input = SimpleNamespace(values=list(uploads))  # type: ignore[assignment]
+    modal.link_input = _answer(link)  # type: ignore[assignment]
     modal.description_input, modal.spoiler_input = _answer(description), _answer(spoiler)  # type: ignore[assignment]
     return modal
 
@@ -241,7 +252,8 @@ def _thumbnail_modal(
 async def test_an_image_becomes_the_thumbnail_of_the_text() -> None:
     session, interaction = _session(), make_interaction()
     node = _add(session, ComponentKind.TEXT_DISPLAY, content="Text")
-    assert ThumbnailModal(session, node_id=node.id).media_input.min_values == 1  # a new thumbnail needs an image
+    modal = ThumbnailModal(session, node_id=node.id)
+    assert (modal.media_input.min_values, modal.media_input.required) == (0, False)  # (an upload or a link is enough)
     modal = _thumbnail_modal(session, node, _upload(), description="  A cat  ", spoiler="yes")
 
     await modal.on_submit(interaction)
@@ -301,7 +313,6 @@ async def test_saving_without_an_image_removes_the_thumbnail_that_exists() -> No
         thumbnail_description="d",
         thumbnail_spoiler=True,
     )
-    assert ThumbnailModal(session, node_id=node.id).media_input.min_values == 0  # optional while there is one to remove
 
     await _thumbnail_modal(session, node).on_submit(interaction)
 
@@ -315,7 +326,7 @@ async def test_a_file_that_is_no_image_is_refused() -> None:
     await _thumbnail_modal(session, node, _upload(filename="notes.txt", content_type="text/plain")).on_submit(interaction)
 
     assert node.thumbnail_url is None
-    assert ts(LANGUAGE, "errors.invalid_image") in view_text(shown_view(interaction))
+    assert _problem("not_image") in view_text(shown_view(interaction))
 
 
 async def test_a_thumbnail_needs_two_free_components_unless_the_text_has_one_already() -> None:
@@ -350,12 +361,14 @@ def _gallery_modal(
     session: ContainerBuilderSession,
     node: ComponentNode,
     *uploads: MagicMock,
+    links: str = "",
     index: int | None = None,
     description: str = "",
     spoiler: str = "no",
 ) -> MediaGalleryItemModal:
     modal = MediaGalleryItemModal(session, node_id=node.id, item_index=index)
     modal.media_input = SimpleNamespace(values=list(uploads))  # type: ignore[assignment]
+    modal.link_input = _answer(links)  # type: ignore[assignment]
     modal.description_input, modal.spoiler_input = _answer(description), _answer(spoiler)  # type: ignore[assignment]
     return modal
 
@@ -367,8 +380,10 @@ def test_a_gallery_takes_as_many_files_at_once_as_it_has_free_slots() -> None:
     adding = MediaGalleryItemModal(session, node_id=node.id, item_index=None)
     editing = MediaGalleryItemModal(session, node_id=node.id, item_index=1)
 
-    assert adding.media_input.max_values == MAX_V2_MEDIA_GALLERY_ITEMS - 2 and adding.media_input.min_values == 1
+    assert adding.media_input.max_values == MAX_V2_MEDIA_GALLERY_ITEMS - 2 and adding.media_input.min_values == 0
+    assert adding.link_input.style == TextStyle.paragraph
     assert editing.media_input.max_values == 1 and editing.media_input.min_values == 0
+    assert editing.link_input.style == TextStyle.short
     assert editing.description_input.default is None
 
 
@@ -419,7 +434,7 @@ async def test_a_file_that_is_neither_image_nor_video_spoils_the_whole_upload() 
     await modal.on_submit(interaction)
 
     assert node.gallery_items == []  # nothing half-filled
-    assert t(LANGUAGE, "errors.gallery_invalid_media") in view_text(shown_view(interaction))
+    assert _problem("not_media", "#2") in view_text(shown_view(interaction))
 
 
 async def test_adding_needs_at_least_one_file() -> None:
@@ -462,7 +477,7 @@ async def test_an_item_that_is_edited_cannot_get_a_file_that_is_no_media() -> No
     await _gallery_modal(session, node, _upload(filename="a.txt", content_type=None), index=0).on_submit(interaction)
 
     assert node.gallery_items[0].media_url == "https://x/0.png"
-    assert t(LANGUAGE, "errors.gallery_invalid_media") in view_text(shown_view(interaction))
+    assert _problem("not_media") in view_text(shown_view(interaction))
 
 
 # ------------------------------------------------------------------ the media of the whole message
@@ -538,3 +553,231 @@ async def test_a_thumbnail_can_be_replaced_when_the_message_holds_the_most_media
     await _thumbnail_modal(session, node, _upload(url="https://x/new.png")).on_submit(interaction)
 
     assert node.thumbnail_url == "https://x/new.png"
+
+
+# ------------------------------------------------------------------ pictures by link, and the check of every picture
+
+LINK = "https://i.imgur.com/yed5Zfk.png"
+
+
+async def test_a_link_becomes_the_thumbnail_of_the_text(media_network: AsyncMock) -> None:
+    session, interaction = _session(), make_interaction()
+    node = _add(session, ComponentKind.TEXT_DISPLAY, content="Text")
+
+    await _thumbnail_modal(session, node, link=f"  {LINK} ", description="A cat").on_submit(interaction)
+
+    assert (node.thumbnail_url, node.thumbnail_description) == (LINK, "A cat")
+    media_network.assert_awaited_once_with(LINK)
+    interaction.response.defer.assert_awaited_once_with()  # (the file is looked at first: the answer may take a moment)
+    assert isinstance(shown_view(interaction), ComponentKindListView)
+
+
+async def test_nothing_is_looked_at_when_the_thumbnail_is_removed(media_network: AsyncMock) -> None:
+    session, interaction = _session(), make_interaction()
+    node = _add(session, ComponentKind.TEXT_DISPLAY, content="Text", thumbnail_url="https://x/old.png")
+
+    await _thumbnail_modal(session, node).on_submit(interaction)
+
+    media_network.assert_not_awaited()
+    interaction.response.defer.assert_not_awaited()
+    assert node.thumbnail_url is None
+
+
+async def test_a_thumbnail_is_an_upload_or_a_link_not_both(media_network: AsyncMock) -> None:
+    session, interaction = _session(), make_interaction()
+    node = _add(session, ComponentKind.TEXT_DISPLAY, content="Text")
+
+    await _thumbnail_modal(session, node, _upload(), link=LINK).on_submit(interaction)
+
+    assert node.thumbnail_url is None
+    assert _problem("both") in view_text(shown_view(interaction))
+    media_network.assert_not_awaited()
+
+
+@pytest.mark.parametrize(("link", "key"), [("not a link", "invalid_url"), ("https://10.0.0.1/a.png", "url_not_allowed")])
+async def test_a_link_that_may_not_be_requested_is_no_thumbnail(media_network: AsyncMock, link: str, key: str) -> None:
+    session, interaction = _session(), make_interaction()
+    node = _add(session, ComponentKind.TEXT_DISPLAY, content="Text")
+
+    await _thumbnail_modal(session, node, link=link).on_submit(interaction)
+
+    assert node.thumbnail_url is None and _problem(key) in view_text(shown_view(interaction))
+    media_network.assert_not_awaited()
+
+
+async def test_a_video_is_no_thumbnail() -> None:
+    session, interaction = _session(), make_interaction()
+    node = _add(session, ComponentKind.TEXT_DISPLAY, content="Text")
+
+    await _thumbnail_modal(session, node, link="https://example.com/clip.mp4").on_submit(interaction)
+
+    assert node.thumbnail_url is None and _problem("video_not_allowed") in view_text(shown_view(interaction))
+
+
+@pytest.mark.parametrize("key", ["timeout", "not_found", "forbidden", "unreachable", "ssl_error", "broken"])
+async def test_what_goes_wrong_while_the_link_of_a_thumbnail_is_requested_is_told(
+    media_network: AsyncMock, key: str
+) -> None:
+    media_network.side_effect = MediaCheckError(key, status=403)
+    session, interaction = _session(), make_interaction()
+    node = _add(session, ComponentKind.TEXT_DISPLAY, content="Text")
+
+    await _thumbnail_modal(session, node, link=LINK).on_submit(interaction)
+
+    assert node.thumbnail_url is None
+    assert _problem(key, status=403) in view_text(shown_view(interaction))
+
+
+async def test_the_limits_of_the_message_are_checked_before_the_link_is_requested(media_network: AsyncMock) -> None:
+    session, interaction = _session(), make_interaction()
+    node = _add(session, ComponentKind.TEXT_DISPLAY, content="Text")
+    _fill(session, MAX_USER_COMPONENTS - 2)
+
+    await _thumbnail_modal(session, node, link=LINK).on_submit(interaction)
+
+    assert t(LANGUAGE, "errors.component_limit", limit=MAX_USER_COMPONENTS) in view_text(shown_view(interaction))
+    media_network.assert_not_awaited()
+
+
+async def test_a_thumbnail_that_discord_refuses_is_taken_back() -> None:
+    session, interaction = _session(), make_interaction()
+    node = _add(
+        session,
+        ComponentKind.TEXT_DISPLAY,
+        content="Text",
+        thumbnail_url="https://x/old.png",
+        thumbnail_description="old",
+        thumbnail_spoiler=True,
+    )
+    interaction.response.edit_message.side_effect = [discord_refusal(), None]
+
+    await _thumbnail_modal(session, node, link=LINK, description="new").on_submit(interaction)
+
+    assert (node.thumbnail_url, node.thumbnail_description, node.thumbnail_spoiler) == ("https://x/old.png", "old", True)
+    assert _problem("rejected", problems="> Link: Not a well formed URL.") in view_text(shown_view(interaction))
+
+
+async def test_an_error_of_discord_that_is_no_refusal_is_left_to_the_error_handler_for_a_thumbnail() -> None:
+    session, interaction = _session(), make_interaction()
+    node = _add(session, ComponentKind.TEXT_DISPLAY, content="Text")
+    interaction.response.edit_message.side_effect = discord_refusal(status=500, code=0, text="Internal Server Error")
+
+    with pytest.raises(HTTPException):
+        await _thumbnail_modal(session, node, link=LINK).on_submit(interaction)
+
+
+async def test_links_become_new_items_images_and_videos_alike(media_network: AsyncMock) -> None:
+    session, interaction = _session(), make_interaction()
+    node = _gallery(session, GalleryItem("https://x/old.png"))
+    links = f"{LINK}\n\n  https://example.com/clip.mp4  \nhttps://example.com/b.webm\n"
+
+    await _gallery_modal(session, node, links=links, description="Three").on_submit(interaction)
+
+    assert [i.media_url for i in node.gallery_items] == [
+        "https://x/old.png",
+        LINK,
+        "https://example.com/clip.mp4",
+        "https://example.com/b.webm",
+    ]
+    assert media_network.await_count == 3
+    interaction.response.defer.assert_awaited_once_with()
+    assert isinstance(shown_view(interaction), MediaGalleryItemsView)
+
+
+async def test_a_gallery_takes_files_or_links_not_both(media_network: AsyncMock) -> None:
+    session, interaction = _session(), make_interaction()
+    node = _gallery(session)
+
+    await _gallery_modal(session, node, _upload(), links=LINK).on_submit(interaction)
+
+    assert node.gallery_items == [] and _problem("both") in view_text(shown_view(interaction))
+    media_network.assert_not_awaited()
+
+
+async def test_not_more_links_than_a_gallery_can_ever_hold_are_looked_at(media_network: AsyncMock) -> None:
+    session, interaction = _session(), make_interaction()
+    node = _gallery(session)
+    links = "\n".join(f"https://example.com/{n}.png" for n in range(MAX_V2_MEDIA_GALLERY_ITEMS + 1))
+
+    await _gallery_modal(session, node, links=links).on_submit(interaction)
+
+    assert node.gallery_items == []
+    assert _problem("too_many", max=MAX_V2_MEDIA_GALLERY_ITEMS) in view_text(shown_view(interaction))
+    media_network.assert_not_awaited()
+
+
+async def test_more_links_than_the_gallery_has_room_for_are_refused_before_any_is_requested(
+    media_network: AsyncMock,
+) -> None:
+    session, interaction = _session(), make_interaction()
+    node = _gallery(session, *[GalleryItem(f"https://x/{n}.png") for n in range(MAX_V2_MEDIA_GALLERY_ITEMS - 1)])
+
+    await _gallery_modal(session, node, links=f"{LINK}\nhttps://example.com/b.png").on_submit(interaction)
+
+    assert len(node.gallery_items) == MAX_V2_MEDIA_GALLERY_ITEMS - 1
+    assert t(LANGUAGE, "errors.gallery_max_items", max=MAX_V2_MEDIA_GALLERY_ITEMS) in view_text(shown_view(interaction))
+    media_network.assert_not_awaited()
+
+
+async def test_a_link_that_is_no_picture_spoils_the_whole_gallery_upload_and_is_numbered(
+    media_network: AsyncMock,
+) -> None:
+    media_network.side_effect = lambda url: MediaHead(DOCUMENT if "page" in url else PNG, 20)
+    session, interaction = _session(), make_interaction()
+    node = _gallery(session)
+
+    await _gallery_modal(session, node, links=f"{LINK}\nhttps://example.com/page").on_submit(interaction)
+
+    assert node.gallery_items == []
+    assert _problem("not_media", "#2") in view_text(shown_view(interaction))
+
+
+async def test_the_link_of_an_item_that_is_edited_replaces_its_media() -> None:
+    session, interaction = _session(), make_interaction()
+    node = _gallery(session, GalleryItem("https://x/0.png"), GalleryItem("https://x/1.png"))
+
+    await _gallery_modal(session, node, links=LINK, index=1).on_submit(interaction)
+
+    assert [i.media_url for i in node.gallery_items] == ["https://x/0.png", LINK]
+
+
+async def test_an_item_that_is_edited_takes_one_link_only(media_network: AsyncMock) -> None:
+    session, interaction = _session(), make_interaction()
+    node = _gallery(session, GalleryItem("https://x/0.png"))
+
+    await _gallery_modal(session, node, links=f"{LINK}\n{LINK}", index=0).on_submit(interaction)
+
+    assert node.gallery_items[0].media_url == "https://x/0.png"
+    assert _problem("too_many", max=1) in view_text(shown_view(interaction))
+    media_network.assert_not_awaited()
+
+
+async def test_a_link_that_does_not_work_leaves_the_item_as_it_is(media_network: AsyncMock) -> None:
+    media_network.side_effect = MediaCheckError("not_found", status=404)
+    session, interaction = _session(), make_interaction()
+    node = _gallery(session, GalleryItem("https://x/0.png"))
+
+    await _gallery_modal(session, node, links=LINK, index=0).on_submit(interaction)
+
+    assert node.gallery_items[0].media_url == "https://x/0.png"
+    assert _problem("not_found", status=404) in view_text(shown_view(interaction))
+
+
+async def test_gallery_items_that_discord_refuses_are_taken_back() -> None:
+    session, interaction = _session(), make_interaction()
+    node = _gallery(session, GalleryItem("https://x/old.png"))
+    interaction.response.edit_message.side_effect = [discord_refusal(), None]
+
+    await _gallery_modal(session, node, links=LINK).on_submit(interaction)
+
+    assert [i.media_url for i in node.gallery_items] == ["https://x/old.png"]
+    assert _problem("rejected", problems="> Link: Not a well formed URL.") in view_text(shown_view(interaction))
+
+
+async def test_an_error_of_discord_that_is_no_refusal_is_left_to_the_error_handler_for_a_gallery() -> None:
+    session, interaction = _session(), make_interaction()
+    node = _gallery(session)
+    interaction.response.edit_message.side_effect = discord_refusal(status=500, code=0, text="Internal Server Error")
+
+    with pytest.raises(HTTPException):
+        await _gallery_modal(session, node, links=LINK).on_submit(interaction)

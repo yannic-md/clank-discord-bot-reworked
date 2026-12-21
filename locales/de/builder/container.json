@@ -135,10 +135,9 @@
     "media_total": "› `❌` - **Zu viele Medien:** Eine Nachricht kann insgesamt höchstens `{max}` Bilder und Videos enthalten - die Elemente aller Galerien und die Thumbnails zusammen. <:loveangry:784930958084276224>",
     "load_nothing_usable": "› `❌` - **Nichts zu übernehmen:** Diese Nachricht enthält keinen Text oder keine Komponenten, die übernommen werden könnten. <:loveangry:784930958084276224>",
     "load_no_supported": "› `❌` - **Nicht unterstützt:** Diese Nachricht enthält keine Komponenten, die der Container-Builder unterstützt. <:loveangry:784930958084276224>",
-    "thumbnail_no_image": "› `❌` - **Kein Bild:** Es wurde kein Bild hochgeladen. <:loveangry:784930958084276224>",
-    "thumbnail_needs_image": "› `❌` - **Bild fehlt:** Beschreibung und Spoiler gelten nur zusammen mit einem Bild. Lade ein Bild hoch - oder lass beides leer, um das Thumbnail zu entfernen. <:loveangry:784930958084276224>",
-    "gallery_invalid_media": "› `❌` - **Ungültige Datei:** Bitte lade nur gültige Bilder oder Videos hoch. <:loveangry:784930958084276224>",
-    "gallery_no_file": "› `❌` - **Keine Datei:** Es wurde keine Datei hochgeladen. <:loveangry:784930958084276224>",
+    "thumbnail_no_image": "› `❌` - **Kein Bild:** Es wurde weder ein Bild hochgeladen noch eine Bild-URL angegeben. <:loveangry:784930958084276224>",
+    "thumbnail_needs_image": "› `❌` - **Bild fehlt:** Beschreibung und Spoiler gelten nur zusammen mit einem Bild. Lade ein Bild hoch oder gib eine Bild-URL an - oder lass alles leer, um das Thumbnail zu entfernen. <:loveangry:784930958084276224>",
+    "gallery_no_file": "› `❌` - **Keine Datei:** Es wurde weder eine Datei hochgeladen noch eine URL angegeben. <:loveangry:784930958084276224>",
     "placement_full": "› `❌` - **Kein Platz:** In der Nachricht ist dafür kein Platz mehr. <:loveangry:784930958084276224>",
     "placement_row_full": "› `❌` - **Reihe voll:** Eine Reihe kann höchstens `5` Buttons enthalten. <:loveangry:784930958084276224>",
     "placement_target_gone": "› `❌` - **Nicht gefunden:** Dieser Ort existiert nicht mehr. <:loveangry:784930958084276224>",
@@ -179,6 +178,8 @@
       "title": "Galerie-Element bearbeiten",
       "media_edit": "🖼️ ~ Welches Bild/Video soll genutzt werden?",
       "media_add": "🎞️ ~ Welche Bilder/Videos (bis zu {max})?",
+      "link_edit": "🔗 ~ Oder: Bild-/Video-URL angeben?",
+      "links_add": "🔗 ~ Oder: URLs (eine pro Zeile, bis {max})?",
       "description_all": "📝 ~ Beschreibung für alle?"
     }
   },

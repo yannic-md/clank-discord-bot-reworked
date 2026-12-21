@@ -124,15 +124,6 @@ def is_valid_url(text: str) -> bool:
     return _is_well_formed_host(host)
 
 
-def is_valid_image_url(text: str) -> bool:
-    """Check whether `text` is a URL that plausibly points at an image (by extension)."""
-    if not is_valid_url(text):
-        return False
-
-    path = urlparse(text.strip()).path.lower()
-    return path.endswith(IMAGE_EXTENSIONS)
-
-
 def is_valid_image_attachment(attachment: Attachment) -> bool:
     """Check whether an uploaded `Attachment` is an image."""
     content_type: str = (attachment.content_type or "").lower()

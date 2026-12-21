@@ -13,6 +13,7 @@ from features.misc.builder.container.models import ComponentKind, ComponentNode
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.util.tree import find_parent
 from features.misc.builder.interactive.editor.describe import Section, section_blocks, sections_text
+from features.misc.builder.responses import edit_screen
 from features.misc.builder.session import BUILDER_VIEW_TIMEOUT, AnyView
 
 ItemCallback = Callable[[Interaction], Coroutine[Any, Any, Any]]
@@ -148,7 +149,7 @@ class BuilderLayoutView(LayoutView):
 async def show(interaction: Interaction, view: BuilderLayoutView) -> None:
     """Re-render the builder onto `view`, replacing whatever screen is currently shown."""
     track_active_view(view)
-    await interaction.response.edit_message(view=view)
+    await edit_screen(interaction, view=view)
     view.message = await interaction.original_response()
     await send_overflow_notes(interaction, view)
 

@@ -8,7 +8,7 @@ from core.i18n.translator import translate
 from features.misc.builder.channels import TARGET_CHANNEL_TYPES, resolve_selected_channel
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.validation import append_error
-from features.misc.builder.validation import is_valid_image_url
+from features.misc.builder.media_check import MediaCheckError, screen_media, verify_media
 from features.misc.builder.webhook import resolve_new_sender
 
 
@@ -55,9 +55,13 @@ class WebhookModal(Modal):
         session = self.session
 
         avatar_url: str = self.avatar_input.value.strip()
-        if avatar_url and not is_valid_image_url(avatar_url):
-            await self._reject(interaction, translate(session.language, "builder.errors.invalid_image"))
-            return
+        if avatar_url and avatar_url != (session.webhook.avatar_url or ""):
+            # (the field starts with the current avatar: only a new one is looked at - a picture, not just a link)
+            try:
+                await verify_media(interaction, screen_media([], avatar_url))
+            except MediaCheckError as failure:
+                await self._reject(interaction, failure.text(session.language))
+                return
 
         sender, error = await resolve_new_sender(
             interaction.client,

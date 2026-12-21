@@ -107,7 +107,8 @@
     },
     "images": {
       "title": "Embed-Bilder bearbeiten",
-      "image": "🌄 ~ Welcher Banner soll verwendet werden?"
+      "image": "🌄 ~ Welcher Banner soll verwendet werden?",
+      "image_link": "🔗 ~ Oder: Banner-URL angeben?"
     },
     "author": {
       "title": "Embed-Autor bearbeiten",
@@ -119,7 +120,8 @@
         "question": "🔗 ~ Welche URL soll verlinkt werden?",
         "placeholder": "z.B. https://bl4cklist.de"
       },
-      "icon": "📷 ~ Welches Profilbild soll genutzt werden?"
+      "icon": "📷 ~ Welches Profilbild soll genutzt werden?",
+      "icon_link": "🔗 ~ Oder: Profilbild-URL angeben?"
     },
     "footer": {
       "title": "Embed-Footer bearbeiten",
@@ -127,7 +129,8 @@
         "question": "🦶 ~ Was soll in der Fußzeile stehen?",
         "placeholder": "z.B. Erstellt von Clank. Lade mich unbedingt ein! 🤖"
       },
-      "icon": "🖼️ ~ Welches Icon soll angezeigt werden?"
+      "icon": "🖼️ ~ Welches Icon soll angezeigt werden?",
+      "icon_link": "🔗 ~ Oder: Icon-URL angeben?"
     },
     "timestamp": {
       "title": "Embed-Zeitstempel bearbeiten",

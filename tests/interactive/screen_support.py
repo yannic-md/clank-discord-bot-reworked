@@ -42,12 +42,24 @@ def container_session(language: SupportedLanguage = LANGUAGE) -> ContainerBuilde
 
 
 def make_interaction() -> MagicMock:
-    """An interaction by a member that records what the bot answers with."""
+    """An interaction by a member that records what the bot answers with.
+
+    A modal that has to look at a file defers the interaction (`response.defer`); from then on the screen is changed with
+    `edit_original_response`. Both ways are recorded as `response.edit_message` - what was shown is read from there,
+    whichever way it got there.
+    """
     interaction = MagicMock()
     interaction.guild = MagicMock()
     interaction.user = MagicMock(spec=Member)
+
+    async def defer(**_: Any) -> None:
+        interaction.response.type = discord.InteractionResponseType.deferred_message_update
+
+    interaction.response.defer = AsyncMock(side_effect=defer)
     interaction.response.edit_message = AsyncMock()
     interaction.response.send_modal = AsyncMock()
+    interaction.response.send_message = AsyncMock()
+    interaction.edit_original_response = interaction.response.edit_message
     interaction.original_response = AsyncMock()
     interaction.followup.send = AsyncMock()
     return interaction

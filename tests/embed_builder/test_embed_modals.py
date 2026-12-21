@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from discord import Attachment, Colour, Embed
+from discord import Colour, Embed, HTTPException
 
 from core.i18n.translator import translate
 from features.misc.builder.embed.modals import (
@@ -18,7 +18,9 @@ from features.misc.builder.embed.modals import (
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.validation import text_limit_problem
 from features.misc.builder.embed.views.gui import EmbedBuilderGUI
+from features.misc.builder.media_check import MediaCheckError, MediaHead
 from tests.interactive.screen_support import LANGUAGE, make_interaction, shown_view
+from tests.media_support import DOCUMENT, an_upload, discord_refusal
 from tests.shared_support import reread
 
 
@@ -35,15 +37,16 @@ def _uploads(*files: MagicMock) -> SimpleNamespace:
 
 
 def _image(url: str = "https://cdn.example/a.png") -> MagicMock:
-    attachment = MagicMock(spec=Attachment)
-    attachment.filename, attachment.content_type, attachment.url = "image.png", "image/png", url
-    return attachment
+    return an_upload(url=url)
 
 
 def _document() -> MagicMock:
-    attachment = MagicMock(spec=Attachment)
-    attachment.filename, attachment.content_type, attachment.url = "notes.txt", "text/plain", "https://cdn.example/notes.txt"
-    return attachment
+    return an_upload(filename="notes.txt", content_type="text/plain", url="https://cdn.example/notes.txt")
+
+
+def _problem(key: str, where: str = "", **variables: object) -> str:
+    """The text of the problem `key` of the picture check, in the language of the tests."""
+    return MediaCheckError(key, **variables).located(where).text(LANGUAGE)
 
 
 def _error(interaction: MagicMock) -> str | None:
@@ -248,10 +251,16 @@ async def test_a_colour_for_an_embed_with_a_text_needs_no_room_for_a_title(sessi
 
 
 def _images_modal(
-    session: BuilderSession, *, thumbnail: tuple[MagicMock, ...] = (), image: tuple[MagicMock, ...] = ()
+    session: BuilderSession,
+    *,
+    thumbnail: tuple[MagicMock, ...] = (),
+    image: tuple[MagicMock, ...] = (),
+    thumbnail_link: str = "",
+    image_link: str = "",
 ) -> EmbedImagesModal:
     modal = EmbedImagesModal(session)
     modal.thumbnail_input, modal.image_input = _uploads(*thumbnail), _uploads(*image)  # type: ignore[assignment]
+    modal.thumbnail_link_input, modal.image_link_input = _answer(thumbnail_link), _answer(image_link)  # type: ignore[assignment]
     return modal
 
 
@@ -279,9 +288,12 @@ async def test_an_empty_slot_clears_its_image(session: BuilderSession) -> None:
 async def test_an_upload_that_is_no_image_is_refused(session: BuilderSession, slot: str) -> None:
     interaction = make_interaction()
 
-    await _images_modal(session, **{slot: (_document(),)}).on_submit(interaction)
+    uploads = (_document(),)
+    modal = _images_modal(session, thumbnail=uploads) if slot == "thumbnail" else _images_modal(session, image=uploads)
+    await modal.on_submit(interaction)
 
-    assert _error(interaction) == _tr("builder.errors.invalid_image")
+    where = _tr(f"builder.media_check.slots.{'banner' if slot == 'image' else slot}")
+    assert _error(interaction) == _problem("not_image", where)
     assert session.active_embed.thumbnail.url is None and session.active_embed.image.url is None
 
 
@@ -289,10 +301,11 @@ async def test_an_upload_that_is_no_image_is_refused(session: BuilderSession, sl
 
 
 def _author_modal(
-    session: BuilderSession, *, name: str = "", url: str = "", icon: tuple[MagicMock, ...] = ()
+    session: BuilderSession, *, name: str = "", url: str = "", icon: tuple[MagicMock, ...] = (), icon_link: str = ""
 ) -> EmbedAuthorModal:
     modal = EmbedAuthorModal(session)
     modal.name_input, modal.url_input, modal.icon_input = _answer(name), _answer(url), _uploads(*icon)  # type: ignore[assignment]
+    modal.icon_link_input = _answer(icon_link)  # type: ignore[assignment]
     return modal
 
 
@@ -353,7 +366,7 @@ async def test_an_author_icon_that_is_no_image_is_refused(session: BuilderSessio
 
     await _author_modal(session, name="Name", icon=(_document(),)).on_submit(interaction)
 
-    assert _error(interaction) == _tr("builder.errors.invalid_image") and session.active_embed.author.name is None
+    assert _error(interaction) == _problem("not_image") and session.active_embed.author.name is None
 
 
 async def test_an_author_name_that_exceeds_what_a_message_holds_is_refused(session: BuilderSession) -> None:
@@ -368,9 +381,12 @@ async def test_an_author_name_that_exceeds_what_a_message_holds_is_refused(sessi
 # ------------------------------------------------------------------ footer
 
 
-def _footer_modal(session: BuilderSession, *, text: str = "", icon: tuple[MagicMock, ...] = ()) -> EmbedFooterModal:
+def _footer_modal(
+    session: BuilderSession, *, text: str = "", icon: tuple[MagicMock, ...] = (), icon_link: str = ""
+) -> EmbedFooterModal:
     modal = EmbedFooterModal(session)
     modal.text_input, modal.icon_input = _answer(text), _uploads(*icon)  # type: ignore[assignment]
+    modal.icon_link_input = _answer(icon_link)  # type: ignore[assignment]
     return modal
 
 
@@ -417,7 +433,7 @@ async def test_a_footer_icon_that_is_no_image_is_refused(session: BuilderSession
 
     await _footer_modal(session, text="Footer", icon=(_document(),)).on_submit(interaction)
 
-    assert _error(interaction) == _tr("builder.errors.invalid_image") and session.active_embed.footer.text is None
+    assert _error(interaction) == _problem("not_image") and session.active_embed.footer.text is None
 
 
 async def test_a_footer_that_exceeds_what_a_message_holds_is_refused(session: BuilderSession) -> None:
@@ -468,3 +484,224 @@ async def test_a_timestamp_nobody_can_read_is_refused(session: BuilderSession) -
     await _timestamp_modal(session, "no date at all, really").on_submit(interaction)
 
     assert _error(interaction) == _tr("builder.embed.errors.invalid_timestamp") and session.active_embed.timestamp is None
+
+
+# ------------------------------------------------------------------ pictures by link, and the check of every picture
+
+LINK = "https://i.imgur.com/yed5Zfk.png"
+
+
+async def test_the_links_become_the_thumbnail_and_the_image(session: BuilderSession, media_network: AsyncMock) -> None:
+    interaction = make_interaction()
+
+    await _images_modal(session, thumbnail_link=f" {LINK} ", image_link="https://example.com/banner.jpg").on_submit(
+        interaction
+    )
+
+    assert session.active_embed.thumbnail.url == LINK
+    assert session.active_embed.image.url == "https://example.com/banner.jpg"
+    assert [call.args for call in media_network.await_args_list] == [(LINK,), ("https://example.com/banner.jpg",)]
+    assert isinstance(shown_view(interaction), EmbedBuilderGUI)
+
+
+async def test_a_picture_is_looked_at_after_the_interaction_was_deferred(session: BuilderSession) -> None:
+    interaction = make_interaction()
+
+    await _images_modal(session, thumbnail=(_image(),)).on_submit(interaction)
+
+    interaction.response.defer.assert_awaited_once_with()
+    interaction.response.edit_message.assert_awaited_once()  # (the screen is changed through the deferred response)
+
+
+async def test_nothing_is_looked_at_and_nothing_deferred_when_no_picture_is_given(
+    session: BuilderSession, media_network: AsyncMock
+) -> None:
+    interaction = make_interaction()
+
+    await _images_modal(session).on_submit(interaction)
+
+    media_network.assert_not_awaited()
+    interaction.response.defer.assert_not_awaited()
+
+
+@pytest.mark.parametrize("slot", ["thumbnail", "image"])
+async def test_a_slot_takes_an_upload_or_a_link_not_both(
+    session: BuilderSession, media_network: AsyncMock, slot: str
+) -> None:
+    interaction = make_interaction()
+
+    await _images_modal(session, **{slot: (_image(),), f"{slot}_link": LINK}).on_submit(interaction)  # type: ignore[arg-type]
+
+    where = _tr(f"builder.media_check.slots.{'banner' if slot == 'image' else slot}")
+    assert _error(interaction) == _problem("both", where)
+    media_network.assert_not_awaited()
+    interaction.response.defer.assert_not_awaited()
+    assert session.active_embed.thumbnail.url is None and session.active_embed.image.url is None
+
+
+@pytest.mark.parametrize(
+    ("link", "key"),
+    [
+        ("not a link", "invalid_url"),
+        ("ftp://example.com/a.png", "invalid_url"),
+        ("http://localhost/a.png", "invalid_url"),  # (no dot: not a link Discord takes either)
+        ("https://192.168.0.1/a.png", "url_not_allowed"),
+        ("https://example.com:8443/a.png", "url_not_allowed"),
+    ],
+)
+async def test_a_link_that_may_not_be_requested_is_refused_without_a_request(
+    session: BuilderSession, media_network: AsyncMock, link: str, key: str
+) -> None:
+    interaction = make_interaction()
+
+    await _images_modal(session, image_link=link).on_submit(interaction)
+
+    assert _error(interaction) == _problem(key, _tr("builder.media_check.slots.banner"))
+    media_network.assert_not_awaited()
+
+
+async def test_a_link_to_something_that_is_no_picture_is_refused(session: BuilderSession, media_network: AsyncMock) -> None:
+    media_network.side_effect = None
+    media_network.return_value = MediaHead(DOCUMENT, 64, "text/html")
+    interaction = make_interaction()
+
+    await _images_modal(session, thumbnail_link="https://example.com/page").on_submit(interaction)
+
+    assert _error(interaction) == _problem("not_image", _tr("builder.media_check.slots.thumbnail"))
+    assert session.active_embed.thumbnail.url is None
+
+
+async def test_an_upload_that_is_not_what_its_name_says_is_refused(
+    session: BuilderSession, media_network: AsyncMock
+) -> None:
+    media_network.side_effect = None
+    media_network.return_value = MediaHead(DOCUMENT, 64, "image/png")  # (a text file named .png)
+    interaction = make_interaction()
+
+    await _images_modal(session, image=(_image(),)).on_submit(interaction)
+
+    assert _error(interaction) == _problem("not_image", _tr("builder.media_check.slots.banner"))
+    assert session.active_embed.image.url is None
+
+
+@pytest.mark.parametrize("key", ["timeout", "not_found", "unreachable", "too_large"])
+async def test_what_goes_wrong_while_a_link_is_requested_is_told(
+    session: BuilderSession, media_network: AsyncMock, key: str
+) -> None:
+    media_network.side_effect = MediaCheckError(key, status=404, limit=10)
+    interaction = make_interaction()
+
+    await _images_modal(session, thumbnail_link=LINK).on_submit(interaction)
+
+    assert _error(interaction) == _problem(key, _tr("builder.media_check.slots.thumbnail"), status=404, limit=10)
+    assert session.active_embed.thumbnail.url is None
+
+
+async def test_the_picture_the_author_gets_can_be_a_link(session: BuilderSession) -> None:
+    interaction = make_interaction()
+
+    await _author_modal(session, name="Name", icon_link=LINK).on_submit(interaction)
+
+    assert session.active_embed.author.icon_url == LINK
+    assert isinstance(shown_view(interaction), EmbedBuilderGUI)
+
+
+async def test_an_icon_link_without_a_name_is_refused_for_the_author_too(session: BuilderSession) -> None:
+    interaction = make_interaction()
+
+    await _author_modal(session, icon_link=LINK).on_submit(interaction)
+
+    assert _error(interaction) == _tr("builder.embed.errors.author_fields_without_name")
+
+
+async def test_an_author_icon_is_an_upload_or_a_link_not_both(session: BuilderSession) -> None:
+    interaction = make_interaction()
+
+    await _author_modal(session, name="Name", icon=(_image(),), icon_link=LINK).on_submit(interaction)
+
+    assert _error(interaction) == _problem("both") and session.active_embed.author.name is None
+
+
+async def test_an_author_icon_link_that_does_not_work_is_refused(session: BuilderSession, media_network: AsyncMock) -> None:
+    media_network.side_effect = MediaCheckError("not_found", status=404)
+    interaction = make_interaction()
+
+    await _author_modal(session, name="Name", icon_link=LINK).on_submit(interaction)
+
+    assert _error(interaction) == _problem("not_found", status=404) and session.active_embed.author.name is None
+
+
+async def test_the_picture_the_footer_gets_can_be_a_link(session: BuilderSession) -> None:
+    interaction = make_interaction()
+
+    await _footer_modal(session, text="Footer", icon_link=LINK).on_submit(interaction)
+
+    assert session.active_embed.footer.icon_url == LINK
+    assert isinstance(shown_view(interaction), EmbedBuilderGUI)
+
+
+async def test_an_icon_link_without_a_text_is_refused_for_the_footer_too(session: BuilderSession) -> None:
+    interaction = make_interaction()
+
+    await _footer_modal(session, icon_link=LINK).on_submit(interaction)
+
+    assert _error(interaction) == _tr("builder.embed.errors.footer_icon_without_text")
+
+
+async def test_a_footer_icon_is_an_upload_or_a_link_not_both(session: BuilderSession) -> None:
+    interaction = make_interaction()
+
+    await _footer_modal(session, text="Footer", icon=(_image(),), icon_link=LINK).on_submit(interaction)
+
+    assert _error(interaction) == _problem("both") and session.active_embed.footer.text is None
+
+
+async def test_a_footer_icon_link_that_does_not_work_is_refused(session: BuilderSession, media_network: AsyncMock) -> None:
+    media_network.side_effect = MediaCheckError("timeout")
+    interaction = make_interaction()
+
+    await _footer_modal(session, text="Footer", icon_link=LINK).on_submit(interaction)
+
+    assert _error(interaction) == _problem("timeout") and session.active_embed.footer.text is None
+
+
+# ------------------------------------------------------------------ Discord has the last word on a link
+
+
+async def _refused_once(interaction: MagicMock, error: HTTPException) -> None:
+    """Discord turns down the first change of the screen (the one with the new picture) - the second one works."""
+    interaction.response.edit_message.side_effect = [error, None]
+
+
+async def test_a_picture_that_discord_refuses_is_taken_back_and_the_reason_is_shown(session: BuilderSession) -> None:
+    session.active_embed.set_image(url="https://example.com/old.png").set_thumbnail(url="https://example.com/t.png")
+    interaction = make_interaction()
+    await _refused_once(interaction, discord_refusal())
+
+    await _images_modal(session, image_link=LINK, thumbnail_link="https://example.com/t.png").on_submit(interaction)
+
+    assert session.active_embed.image.url == "https://example.com/old.png"  # nothing of the change stays
+    assert _error(interaction) == _problem("rejected", problems="> Link: Not a well formed URL.")
+
+
+@pytest.mark.parametrize("modal", ["author", "footer"])
+async def test_an_icon_that_discord_refuses_is_taken_back_too(session: BuilderSession, modal: str) -> None:
+    interaction = make_interaction()
+    await _refused_once(interaction, discord_refusal())
+
+    if modal == "author":
+        await _author_modal(session, name="Name", icon_link=LINK).on_submit(interaction)
+        assert session.active_embed.author.name is None
+    else:
+        await _footer_modal(session, text="Footer", icon_link=LINK).on_submit(interaction)
+        assert session.active_embed.footer.text is None
+
+    assert "Not a well formed URL." in (_error(interaction) or "")
+
+
+async def test_an_error_of_discord_that_is_no_refusal_is_left_to_the_error_handler(session: BuilderSession) -> None:
+    interaction = make_interaction()
+    await _refused_once(interaction, discord_refusal(status=500, code=0, text="Internal Server Error"))
+
+    with pytest.raises(HTTPException):
+        await _images_modal(session, image_link=LINK).on_submit(interaction)

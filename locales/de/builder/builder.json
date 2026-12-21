@@ -53,7 +53,6 @@
     "webhook_forbidden": "› `❌` - **Bot-Rechte fehlen:** Mir fehlt die Berechtigung `WEBHOOKS VERWALTEN` in {channel}, um einen Webhook zu erstellen. <:loveangry:784930958084276224>",
     "webhook_limit": "› `❌` - **Webhook-Limit erreicht:** In {channel} wurde bereits die maximale Anzahl an Webhooks (`{limit}`) erreicht. <:loveangry:784930958084276224>",
     "webhook_invalid": "› `❌` - **Ungültiger Webhook:** Der hintergelegte Webhook konnte nicht gefunden werden (vermutlich wurde er gelöscht) - Lege den Webhook erneut fest. <:loveangry:784930958084276224>",
-    "invalid_image": "› `❌` - **Ungültiges Bild:** Es wurde kein gültiges Bild erkannt. Die Formate `PNG`, `JPG`, `GIF`, `WEBP` oder `BMP` werden aktuell unterstützt. <:loveangry:784930958084276224>",
     "user_permission_missing": "› `❌` - **Rechte fehlen:** Dir fehlen folgende Berechtigungen in {channel}: `{permissions}` <:loveangry:784930958084276224>",
     "bot_permission_missing": "› `❌` - **Bot-Rechte fehlen:** Ich benötige folgende Berechtigungen in {channel}: `{permissions}` <:loveangry:784930958084276224>",
     "message_deleted": "› `❌` - **Nachricht nicht mehr vorhanden:** Die Nachricht, die du bearbeiten wolltest, existiert nicht mehr. Der Builder wurde in den Sendemodus zurückgesetzt - du kannst sie jetzt als neue Nachricht senden. <:loveangry:784930958084276224>",
@@ -111,7 +110,35 @@
       "placeholder": "z.B. #5865F2 oder rgb(88,101,242)"
     },
     "images": {
-      "thumbnail": "📷 ~ Welches Thumbnail soll verwendet werden?"
+      "thumbnail": "📷 ~ Welches Thumbnail soll verwendet werden?",
+      "thumbnail_link": "🔗 ~ Oder: Thumbnail-URL angeben?"
+    }
+  },
+  "media_check": {
+    "hint": "Entweder eine Datei hochladen oder darunter einen Link angeben - nicht beides.",
+    "slots": {"thumbnail": "Thumbnail", "banner": "Banner"},
+    "link_placeholder": "z.B. https://i.imgur.com/yed5Zfk.png",
+    "links_placeholder": "Ein Link pro Zeile, z.B. https://i.imgur.com/yed5Zfk.png",
+    "errors": {
+      "both": "› `❌` - **Upload und Link:** {where}Nutze entweder den Upload oder das Link-Feld - nicht beides gleichzeitig. <:loveangry:784930958084276224>",
+      "too_many": "› `❌` - **Zu viele Einträge:** {where}Hier sind höchstens `{max}` möglich. <:loveangry:784930958084276224>",
+      "invalid_url": "› `❌` - **Ungültiger Link:** {where}Gib einen vollständigen Link an, der mit `http://` oder `https://` beginnt (z.B. `https://i.imgur.com/yed5Zfk.png`). <:loveangry:784930958084276224>",
+      "url_not_allowed": "› `❌` - **Link nicht erlaubt:** {where}Es werden nur Links mit einem Domainnamen auf den Standard-Ports (80 und 443) akzeptiert - keine IP-Adressen oder interne Adressen. <:loveangry:784930958084276224>",
+      "not_image": "› `❌` - **Ungültiges Bild:** {where}Es wurde kein gültiges Bild erkannt. Erlaubt sind `PNG`, `JPG`, `GIF`, `WEBP`, `AVIF` und `BMP` - geprüft wird der Inhalt der Datei, nicht ihr Name. <:loveangry:784930958084276224>",
+      "not_media": "› `❌` - **Ungültige Datei:** {where}Es wurde kein gültiges Bild oder Video erkannt. Erlaubt sind `PNG`, `JPG`, `GIF`, `WEBP`, `AVIF`, `BMP`, `MP4`, `MOV` und `WEBM` - geprüft wird der Inhalt der Datei, nicht ihr Name. <:loveangry:784930958084276224>",
+      "video_not_allowed": "› `❌` - **Kein Video möglich:** {where}Hier wird ein Bild erwartet - Videos sind nur in einer Medien-Galerie erlaubt. <:loveangry:784930958084276224>",
+      "too_large": "› `❌` - **Datei zu groß:** {where}Die Datei darf höchstens `{limit} MB` groß sein. <:loveangry:784930958084276224>",
+      "empty": "› `❌` - **Leere Datei:** {where}Die Datei ist leer oder beschädigt. <:loveangry:784930958084276224>",
+      "not_found": "› `❌` - **Nicht gefunden:** {where}Unter diesem Link gibt es keine Datei (Fehler `{status}`). Prüfe den Link. <:loveangry:784930958084276224>",
+      "forbidden": "› `❌` - **Zugriff verweigert:** {where}Der Server erlaubt den Zugriff auf die Datei nicht (Fehler `{status}`) - sie ist vermutlich nicht öffentlich. Nutze einen anderen Link. <:loveangry:784930958084276224>",
+      "http_error": "› `❌` - **Server-Fehler:** {where}Der Server antwortete mit dem Fehler `{status}`. Versuche es später erneut oder nutze einen anderen Link. <:loveangry:784930958084276224>",
+      "timeout": "› `❌` - **Zeitüberschreitung:** {where}Der Server hat zu lange nicht geantwortet. Versuche es später erneut oder nutze einen anderen Link. <:loveangry:784930958084276224>",
+      "unreachable": "› `❌` - **Nicht erreichbar:** {where}Der Server unter diesem Link konnte nicht erreicht werden. Prüfe, ob der Link stimmt und öffentlich erreichbar ist. <:loveangry:784930958084276224>",
+      "ssl_error": "› `❌` - **Unsicheres Zertifikat:** {where}Die sichere Verbindung (HTTPS) zu diesem Server ist fehlgeschlagen, etwa wegen eines ungültigen Zertifikats. Nutze einen anderen Link. <:loveangry:784930958084276224>",
+      "redirects": "› `❌` - **Zu viele Weiterleitungen:** {where}Der Link leitet zu oft weiter. Nutze die direkte Adresse der Datei. <:loveangry:784930958084276224>",
+      "broken": "› `❌` - **Beschädigte Datei:** {where}Die Datei wurde nur unvollständig übertragen. Versuche es erneut oder nutze einen anderen Link. <:loveangry:784930958084276224>",
+      "failed": "› `❌` - **Prüfung fehlgeschlagen:** {where}Die Datei konnte nicht geprüft werden. Versuche es später erneut oder nutze eine andere Datei. <:loveangry:784930958084276224>",
+      "rejected": "› `❌` - **Von Discord abgelehnt:** {where}Discord akzeptiert diese Datei oder diesen Link nicht - es wurde nichts übernommen:\n{problems} <:loveangry:784930958084276224>"
     }
   },
   "select": {

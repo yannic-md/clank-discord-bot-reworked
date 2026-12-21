@@ -107,7 +107,8 @@
     },
     "images": {
       "title": "Edit Embed Images",
-      "image": "🌄 ~ Which banner should be used?"
+      "image": "🌄 ~ Which banner should be used?",
+      "image_link": "🔗 ~ Or: give a banner URL?"
     },
     "author": {
       "title": "Edit Embed Author",
@@ -119,7 +120,8 @@
         "question": "🔗 ~ Which URL should be linked?",
         "placeholder": "e.g. https://bl4cklist.de"
       },
-      "icon": "📷 ~ Which profile picture should be used?"
+      "icon": "📷 ~ Which profile picture should be used?",
+      "icon_link": "🔗 ~ Or: give a profile picture URL?"
     },
     "footer": {
       "title": "Edit Embed Footer",
@@ -127,7 +129,8 @@
         "question": "🦶 ~ What should be in the footer?",
         "placeholder": "e.g. Created by Clank. Be sure to invite me! 🤖"
       },
-      "icon": "🖼️ ~ Which icon should be displayed?"
+      "icon": "🖼️ ~ Which icon should be displayed?",
+      "icon_link": "🔗 ~ Or: give an icon URL?"
     },
     "timestamp": {
       "title": "Edit Embed Timestamp",

@@ -11,9 +11,11 @@ from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.views.gui import EmbedBuilderGUI
 from features.misc.builder.embed.views.webhook import WebhookConfirmView, WebhookView, apply_sender
 from features.misc.builder.interactive.draft import DraftKind
+from features.misc.builder.media_check import MediaCheckError, MediaHead
 from features.misc.builder.session import WebhookSender
 from tests.embed_builder.conftest import session_with_channel
 from tests.interactive.screen_support import LANGUAGE, click_button, make_interaction, shown_view
+from tests.media_support import DOCUMENT
 from tests.shared_support import reread
 
 
@@ -72,7 +74,44 @@ async def test_an_avatar_that_is_no_image_link_is_refused(session: BuilderSessio
     await _webhook_modal(session, avatar="not a link").on_submit(interaction)
 
     assert session.webhook == WebhookSender()
-    assert _description(interaction) == _tr("builder.errors.invalid_image")
+    assert _description(interaction) == MediaCheckError("invalid_url").text(LANGUAGE)
+
+
+async def test_an_avatar_that_is_a_link_to_no_picture_is_refused(session: BuilderSession, media_network: AsyncMock) -> None:
+    media_network.side_effect = None
+    media_network.return_value = MediaHead(DOCUMENT, 64, "text/html")
+    interaction = make_interaction()
+
+    await _webhook_modal(session, avatar="https://example.com/page").on_submit(interaction)
+
+    assert session.webhook == WebhookSender()
+    assert _description(interaction) == MediaCheckError("not_image").text(LANGUAGE)
+    interaction.response.defer.assert_awaited_once_with()  # (the file is looked at first: the answer may take a moment)
+
+
+async def test_an_avatar_that_cannot_be_fetched_is_refused_with_the_reason(
+    session: BuilderSession, media_network: AsyncMock
+) -> None:
+    media_network.side_effect = MediaCheckError("not_found", status=404)
+    interaction = make_interaction()
+
+    await _webhook_modal(session, avatar="https://example.com/a.png").on_submit(interaction)
+
+    assert _description(interaction) == MediaCheckError("not_found", status=404).text(LANGUAGE)
+
+
+async def test_an_avatar_that_was_set_already_is_not_looked_at_again(
+    session: BuilderSession, media_network: AsyncMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session.webhook = WebhookSender(username="Name", avatar_url="https://example.com/a.png")
+    # noinspection PyUnresolvedReferences
+    monkeypatch.setattr(webhook_modals, "resolve_new_sender", AsyncMock(return_value=(_sender(), None)))
+    interaction = make_interaction()
+
+    await _webhook_modal(session, name="Other", avatar="https://example.com/a.png").on_submit(interaction)
+
+    media_network.assert_not_awaited()
+    interaction.response.defer.assert_not_awaited()
 
 
 async def test_a_sender_that_cannot_be_made_is_explained(session: BuilderSession, monkeypatch: pytest.MonkeyPatch) -> None:

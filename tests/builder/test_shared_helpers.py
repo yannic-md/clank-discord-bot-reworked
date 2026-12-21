@@ -22,7 +22,6 @@ from features.misc.builder.validation import (
     format_missing_permissions,
     get_channel_placeholder,
     is_valid_image_attachment,
-    is_valid_image_url,
     mentions_everyone_or_role,
 )
 from features.misc.builder.webhook import find_webhook, identity_kwargs, resolve_send_webhook
@@ -130,22 +129,6 @@ def test_an_emoji_that_cannot_be_read_is_none(monkeypatch: pytest.MonkeyPatch) -
 
 
 # ------------------------------------------------------------------ images
-
-
-@pytest.mark.parametrize(
-    ("url", "expected"),
-    [
-        ("https://example.com/a.png", True),
-        ("https://example.com/a.JPEG?size=2", True),
-        ("https://example.com/a.txt", False),
-        ("https://example.com/a", False),
-        ("not a url", False),
-        ("https://bl4cklist/a.png", False),  # no dot in the host
-        ("", False),
-    ],
-)
-def test_an_image_url_is_a_well_formed_url_that_ends_like_an_image(url: str, expected: bool) -> None:
-    assert is_valid_image_url(url) is expected
 
 
 @pytest.mark.parametrize(

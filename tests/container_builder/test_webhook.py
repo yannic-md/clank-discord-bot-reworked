@@ -14,6 +14,7 @@ from features.misc.builder.container.util.webhook import send_via_webhook
 from features.misc.builder.container.views.gui import MainView
 from features.misc.builder.container.views.webhook import WebhookConfirmView, WebhookView, apply_sender
 from features.misc.builder.interactive.draft import DraftKind
+from features.misc.builder.media_check import MediaCheckError, MediaHead
 from features.misc.builder.session import WebhookSender
 from features.misc.builder.webhook import webhook_forbidden_text, webhook_invalid_text, webhook_limit_text
 from tests.interactive.screen_support import (
@@ -25,6 +26,7 @@ from tests.interactive.screen_support import (
     shown_view,
     view_text,
 )
+from tests.media_support import DOCUMENT
 from tests.shared_support import reread
 
 
@@ -88,7 +90,42 @@ async def test_an_avatar_that_is_no_image_link_is_refused() -> None:
     await _webhook_modal(session, avatar="not a link").on_submit(interaction)
 
     assert session.webhook == WebhookSender()
-    assert ts(LANGUAGE, "errors.invalid_image") in view_text(shown_view(interaction))
+    assert MediaCheckError("invalid_url").text(LANGUAGE) in view_text(shown_view(interaction))
+
+
+async def test_an_avatar_that_is_a_link_to_no_picture_is_refused(media_network: AsyncMock) -> None:
+    media_network.side_effect = None
+    media_network.return_value = MediaHead(DOCUMENT, 64, "text/html")
+    session, interaction = _session(), make_interaction()
+
+    await _webhook_modal(session, avatar="https://example.com/page").on_submit(interaction)
+
+    assert session.webhook == WebhookSender()
+    assert MediaCheckError("not_image").text(LANGUAGE) in view_text(shown_view(interaction))
+    interaction.response.defer.assert_awaited_once_with()  # (the file is looked at first: the answer may take a moment)
+
+
+async def test_an_avatar_that_cannot_be_fetched_is_refused_with_the_reason(media_network: AsyncMock) -> None:
+    media_network.side_effect = MediaCheckError("timeout")
+    session, interaction = _session(), make_interaction()
+
+    await _webhook_modal(session, avatar="https://example.com/a.png").on_submit(interaction)
+
+    assert MediaCheckError("timeout").text(LANGUAGE) in view_text(shown_view(interaction))
+
+
+async def test_an_avatar_that_was_set_already_is_not_looked_at_again(
+    media_network: AsyncMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session, interaction = _session(), make_interaction()
+    session.webhook = WebhookSender(username="Name", avatar_url="https://example.com/a.png")
+    # noinspection PyUnresolvedReferences
+    monkeypatch.setattr(webhook_modals, "resolve_new_sender", AsyncMock(return_value=(_sender(), None)))
+
+    await _webhook_modal(session, name="Other", avatar="https://example.com/a.png").on_submit(interaction)
+
+    media_network.assert_not_awaited()
+    interaction.response.defer.assert_not_awaited()
 
 
 async def test_a_sender_that_cannot_be_made_is_explained(monkeypatch: pytest.MonkeyPatch) -> None:

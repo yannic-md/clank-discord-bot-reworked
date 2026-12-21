@@ -5,7 +5,7 @@ from core.discord_api.limits import MAX_EMBED_URL, MAX_WEBHOOK_AVATARURL, MAX_WE
 from features.misc.builder.channels import TARGET_CHANNEL_TYPES, resolve_selected_channel
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import ts
-from features.misc.builder.validation import is_valid_image_url
+from features.misc.builder.media_check import MediaCheckError, screen_media, verify_media
 from features.misc.builder.webhook import resolve_new_sender
 
 
@@ -50,9 +50,13 @@ class WebhookModal(Modal):
         session = self.session
 
         avatar_url = self.avatar_input.value.strip()
-        if avatar_url and not is_valid_image_url(avatar_url):
-            await show(interaction, WebhookView(session, error=ts(session.language, "errors.invalid_image")))
-            return
+        if avatar_url and avatar_url != (session.webhook.avatar_url or ""):
+            # (the field starts with the current avatar: only a new one is looked at - a picture, not just a link)
+            try:
+                await verify_media(interaction, screen_media([], avatar_url))
+            except MediaCheckError as failure:
+                await show(interaction, WebhookView(session, error=failure.text(session.language)))
+                return
 
         sender, error = await resolve_new_sender(
             interaction.client,

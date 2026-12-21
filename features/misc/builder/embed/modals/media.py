@@ -1,54 +1,85 @@
 from datetime import datetime
 
-from discord import Attachment, Embed, Interaction, TextStyle
+from discord import Embed, Interaction, TextStyle
 from discord.ui import FileUpload, Label, Modal, TextInput
 
 from core.discord_api.limits import MAX_EMBED_AUTHOR_NAME, MAX_EMBED_FOOTER_TEXT, MAX_EMBED_URL
 from core.i18n.translator import translate
-from features.misc.builder.embed.modals.errors import reject, reject_text_limit
+from features.misc.builder.embed.modals.errors import apply_with_icon, reject, show_applied
 from features.misc.builder.embed.session import BuilderSession
-from features.misc.builder.embed.validation import (
-    convert_to_datetime,
-    format_timestamp_for_input,
-    text_over_limit,
+from features.misc.builder.embed.validation import convert_to_datetime, format_timestamp_for_input
+from features.misc.builder.media_check import (
+    MediaCheckError,
+    MediaPick,
+    link_field,
+    screen_media,
+    upload_hint,
+    verify_media,
 )
-from features.misc.builder.validation import is_valid_image_attachment, is_valid_url
+from features.misc.builder.validation import is_valid_url
 
 
 class EmbedImagesModal(Modal):
-    """Modal to set or clear the thumbnail and main image of the active embed."""
+    """Modal to set or clear the thumbnail and main image of the active embed - each by upload or by link."""
 
     def __init__(self, session: BuilderSession) -> None:
-        """Offer one upload slot each for the thumbnail and the image."""
+        """Offer an upload slot and a link field each for the thumbnail and the image."""
         super().__init__(title=translate(session.language, "builder.embed.modals.images.title"))
         self.session: BuilderSession = session
+        language = session.language
 
         self.thumbnail_input: FileUpload = FileUpload(required=False, max_values=1)
+        self.thumbnail_link_input: TextInput = link_field(
+            language, translate(language, "builder.modals.images.thumbnail_link")
+        )
         self.image_input: FileUpload = FileUpload(required=False, max_values=1)
+        self.image_link_input: TextInput = link_field(
+            language, translate(language, "builder.embed.modals.images.image_link")
+        )
 
         self.add_item(
             Label(
-                text=translate(session.language, "builder.modals.images.thumbnail"),
+                text=translate(language, "builder.modals.images.thumbnail"),
+                description=upload_hint(language),
                 component=self.thumbnail_input,
             )
         )
+        self.add_item(self.thumbnail_link_input)
         self.add_item(
-            Label(text=translate(session.language, "builder.embed.modals.images.image"), component=self.image_input)
+            Label(
+                text=translate(language, "builder.embed.modals.images.image"),
+                description=upload_hint(language),
+                component=self.image_input,
+            )
         )
+        self.add_item(self.image_link_input)
 
     async def on_submit(self, interaction: Interaction) -> None:
-        """Validate the uploads, set them as thumbnail and image (an empty slot clears it) and return to the main screen."""
-        from features.misc.builder.embed.views import EmbedBuilderGUI, show
-
-        for attachment_list in (self.thumbnail_input.values, self.image_input.values):
-            if attachment_list and not is_valid_image_attachment(attachment_list[0]):
-                await reject(interaction, self.session, translate(self.session.language, "builder.errors.invalid_image"))
-                return
+        """Check the uploads and links, set them as thumbnail and image (an empty slot clears it) and return to the main
+        screen."""
+        language = self.session.language
+        try:
+            thumbnail: MediaPick = screen_media(
+                self.thumbnail_input.values,
+                self.thumbnail_link_input.value,
+                slot=translate(language, "builder.media_check.slots.thumbnail"),
+            )
+            image: MediaPick = screen_media(
+                self.image_input.values,
+                self.image_link_input.value,
+                slot=translate(language, "builder.media_check.slots.banner"),
+            )
+            thumbnail_urls: list[str] = await verify_media(interaction, thumbnail)
+            image_urls: list[str] = await verify_media(interaction, image)
+        except MediaCheckError as error:
+            await reject(interaction, self.session, error.text(language))
+            return
 
         embed: Embed = self.session.active_embed
-        embed.set_thumbnail(url=self.thumbnail_input.values[0].url if self.thumbnail_input.values else None)
-        embed.set_image(url=self.image_input.values[0].url if self.image_input.values else None)
-        await show(interaction, EmbedBuilderGUI(self.session))
+        backup: Embed = embed.copy()
+        embed.set_thumbnail(url=thumbnail_urls[0] if thumbnail_urls else None)
+        embed.set_image(url=image_urls[0] if image_urls else None)
+        await show_applied(interaction, self.session, backup)
 
 
 class EmbedAuthorModal(Modal):
@@ -76,26 +107,36 @@ class EmbedAuthorModal(Modal):
             default=embed.author.url,
         )
         self.icon_input: FileUpload = FileUpload(required=False, max_values=1)
+        self.icon_link_input: TextInput = link_field(
+            session.language, translate(session.language, "builder.embed.modals.author.icon_link")
+        )
 
         self.add_item(self.name_input)
         self.add_item(self.url_input)
-        self.add_item(Label(text=translate(session.language, "builder.embed.modals.author.icon"), component=self.icon_input))
+        self.add_item(
+            Label(
+                text=translate(session.language, "builder.embed.modals.author.icon"),
+                description=upload_hint(session.language),
+                component=self.icon_input,
+            )
+        )
+        self.add_item(self.icon_link_input)
 
     async def on_submit(self, interaction: Interaction) -> None:
         """Validate the input, apply the author to the active embed and return to the main screen."""
         from features.misc.builder.embed.views import EmbedBuilderGUI, show
 
+        language = self.session.language
         embed: Embed = self.session.active_embed
         name: str = self.name_input.value.strip()
         url: str = self.url_input.value.strip()
-        icon: Attachment | None = self.icon_input.values[0] if self.icon_input.values else None
+        icon_link: str = self.icon_link_input.value
+        icon_given: bool = bool(self.icon_input.values or icon_link.strip())
 
         if not name:
-            if url or icon:
+            if url or icon_given:
                 await reject(
-                    interaction,
-                    self.session,
-                    translate(self.session.language, "builder.embed.errors.author_fields_without_name"),
+                    interaction, self.session, translate(language, "builder.embed.errors.author_fields_without_name")
                 )
                 return
 
@@ -104,20 +145,18 @@ class EmbedAuthorModal(Modal):
             return
 
         if url and not is_valid_url(url):
-            await reject(interaction, self.session, translate(self.session.language, "builder.embed.errors.invalid_url"))
+            await reject(interaction, self.session, translate(language, "builder.embed.errors.invalid_url"))
             return
 
-        if icon and not is_valid_image_attachment(icon):
-            await reject(interaction, self.session, translate(self.session.language, "builder.errors.invalid_image"))
-            return
-
-        over: int = text_over_limit(self.session.embeds, removed=len(embed.author.name or ""), added=len(name))
-        if over:
-            await reject_text_limit(interaction, self.session, over)
-            return
-
-        embed.set_author(name=name, url=url or None, icon_url=icon.url if icon else None)
-        await show(interaction, EmbedBuilderGUI(self.session))
+        await apply_with_icon(
+            interaction,
+            self.session,
+            removed=len(embed.author.name or ""),
+            added=len(name),
+            uploads=self.icon_input.values,
+            link=icon_link,
+            apply=lambda target, icon_url: target.set_author(name=name, url=url or None, icon_url=icon_url),
+        )
 
 
 class EmbedFooterModal(Modal):
@@ -138,42 +177,48 @@ class EmbedFooterModal(Modal):
             default=embed.footer.text,
         )
         self.icon_input: FileUpload = FileUpload(required=False, max_values=1)
+        self.icon_link_input: TextInput = link_field(
+            session.language, translate(session.language, "builder.embed.modals.footer.icon_link")
+        )
 
         self.add_item(self.text_input)
-        self.add_item(Label(text=translate(session.language, "builder.embed.modals.footer.icon"), component=self.icon_input))
+        self.add_item(
+            Label(
+                text=translate(session.language, "builder.embed.modals.footer.icon"),
+                description=upload_hint(session.language),
+                component=self.icon_input,
+            )
+        )
+        self.add_item(self.icon_link_input)
 
     async def on_submit(self, interaction: Interaction) -> None:
         """Validate the input, apply the footer to the active embed and return to the main screen."""
         from features.misc.builder.embed.views import EmbedBuilderGUI, show
 
+        language = self.session.language
         embed: Embed = self.session.active_embed
         text: str = self.text_input.value.strip()
-        icon: Attachment | None = self.icon_input.values[0] if self.icon_input.values else None
+        icon_link: str = self.icon_link_input.value
+        icon_given: bool = bool(self.icon_input.values or icon_link.strip())
 
         if not text:
-            if icon:
-                await reject(
-                    interaction,
-                    self.session,
-                    translate(self.session.language, "builder.embed.errors.footer_icon_without_text"),
-                )
+            if icon_given:
+                await reject(interaction, self.session, translate(language, "builder.embed.errors.footer_icon_without_text"))
                 return
 
             embed.remove_footer()
             await show(interaction, EmbedBuilderGUI(self.session))
             return
 
-        if icon and not is_valid_image_attachment(icon):
-            await reject(interaction, self.session, translate(self.session.language, "builder.errors.invalid_image"))
-            return
-
-        over: int = text_over_limit(self.session.embeds, removed=len(embed.footer.text or ""), added=len(text))
-        if over:
-            await reject_text_limit(interaction, self.session, over)
-            return
-
-        embed.set_footer(text=text, icon_url=icon.url if icon else None)
-        await show(interaction, EmbedBuilderGUI(self.session))
+        await apply_with_icon(
+            interaction,
+            self.session,
+            removed=len(embed.footer.text or ""),
+            added=len(text),
+            uploads=self.icon_input.values,
+            link=icon_link,
+            apply=lambda target, icon_url: target.set_footer(text=text, icon_url=icon_url),
+        )
 
 
 class EmbedTimestampModal(Modal):
