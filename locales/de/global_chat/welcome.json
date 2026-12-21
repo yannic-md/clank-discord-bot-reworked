@@ -1,0 +1,13 @@
+{
+  "title": "## `💚`-lich Willkommen!",
+  "text": "_Ein neuer Discord-Server hat diesen Global-Chat betreten!_\n_Willkommen im **aktivsten Global-Chat Deutschlands**!_",
+  "name": "{branch}`📚` › **Server-Name:** `{server}`",
+  "members": "┗`👥` › **Mitglieder:** `{members}👤`",
+  "description": "> {text}",
+  "invite_bot": "Bot einladen",
+  "support": "Support-Server",
+  "intro": {
+    "title": "## <a:love:855117868256198767>-lich Willkommen in Clank's Global-Chat!",
+    "text": "<:arrow2:893217987396513853> Der Global-Chat wurde erfolgreich **aktiviert** und alle Nachrichten die in diesem Kanal versendet werden, werden mit allen aktivierten Global-Chats auf **anderen Discord-Servern geteilt**. \n\n### `🚔` ~ WIE WIRD DER CHAT MODERIERT?\n<:arrow1:893218080090640455>Ein externes, **unabhängiges Global-Chat Team** sorgt dafür, dass alle problematischen Inhalte schnell und unkompliziert aus allen Global-Chats automatisch entfernt werden. Solltest du eine anstößige Nachricht finden, **melde sie an das Team** über das \"Apps\" Menü, wenn du die Nachricht rechtsklickst."
+  }
+}

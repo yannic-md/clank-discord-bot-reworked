@@ -1,0 +1,17 @@
+{
+  "cooldown": "› `⏱️` - **Slow Down:** {mention}, please wait **{seconds}s** before writing in the Global-Chat again.",
+  "poll": "› `📊` - **Polls Not Supported:** {mention}, polls cannot be sent to the Global-Chat.",
+  "empty": "› `❔` - **Nothing To Send:** {mention}, there was nothing to send in your message.",
+  "sticker": "› `🏷️` - **Sticker Not Supported:** {mention}, this kind of sticker cannot be sent to the Global-Chat.",
+  "busy": "› `🐌` - **Very Busy:** {mention}, the Global-Chat is very busy right now. Please try again in a moment.",
+  "error": "› `⚠️` - **Sending Failed:** {mention}, your message could not be sent. Please try again.",
+  "verification_pending": "› `⏳` - **Rules Not Accepted:** {mention}, please accept the rules in the message above before you write more.",
+  "media_type": "› `🖼️` - **File Type Not Allowed:** {mention}, only images and videos can be sent to the Global-Chat.",
+  "media_size": "› `📦` - **Files Too Big:** {mention}, at most **{limit} MB** are allowed per file (and in total per message).",
+  "media_count": "› `📎` - **Too Many Files:** {mention}, you can send at most **{limit}** files in one message.",
+  "media_failed": "› `⚠️` - **Files Not Loaded:** {mention}, your files could not be loaded. Please try again.",
+  "link_blocked": "› `⛔` - **Link Not Allowed:** {mention}, your message was not sent: it contains a link that is not allowed ({reason}).",
+  "duplicate": "› `🔁` - **Duplicate Message:** {mention}, you just sent this message. Please write something else.",
+  "duplicate_other": "› `🔁` - **Message Already Sent:** {mention}, somebody else just sent this message in the Global-Chat. Please write something else.",
+  "too_long": "› `📏` - **Message Too Long:** {mention}, your message has **{length}** characters, the limit is **{limit}**. It was not sent - shorten it and send it again. It stays here so you can copy it."
+}

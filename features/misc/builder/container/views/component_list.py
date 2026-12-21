@@ -1,5 +1,5 @@
 from discord import ButtonStyle, Interaction, SelectOption
-from discord.ui import ActionRow, Item, Modal
+from discord.ui import ActionRow, Modal
 
 from features.misc.builder.container.modals.content import ContainerModal, SeparatorModal, TextDisplayModal
 from features.misc.builder.container.modals.media import ThumbnailModal
@@ -7,14 +7,18 @@ from features.misc.builder.container.models import KIND_EMOJIS, MAX_USER_COMPONE
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import kind_empty_text, kind_info_text, kind_label, t, ts
 from features.misc.builder.container.util.options import label_for, move_targets, sub_options_for
-from features.misc.builder.container.util.render import preview_item
+from features.misc.builder.container.util.render import preview_item, preview_items
 from features.misc.builder.container.util.tree import (
     describe_location,
     find_node,
     get_list,
     is_empty_node,
     node_cost,
+    non_empty_nodes,
+    place_nodes,
     remaining_budget,
+    shown_nodes,
+    total_cost,
 )
 from features.misc.builder.container.views.base import (
     BuilderLayoutView,
@@ -60,8 +64,7 @@ class ComponentKindListView(BuilderLayoutView):
 
         active_node = find_node(session, active_id) if active_id is not None else None
 
-        # Replaces the info container outright once a component is selected, per the spec.
-        preview: Item | None = None
+        # A selected component replaces the info container outright, per the spec - the preview stands in its place.
         if active_node is None:
             location = describe_location(session, parent_id)
             header = f"### {KIND_EMOJIS[kind]} ~ {kind_label(session.language, kind)} - {location}"
@@ -70,8 +73,6 @@ class ComponentKindListView(BuilderLayoutView):
             empty_text = kind_empty_text(session.language, kind)
             header = f"### {KIND_EMOJIS[kind]} ~ {kind_label(session.language, kind)}"
             self.add_item(empty_node_container(session, active_node, f"{header}\n{empty_text}"))
-        else:
-            preview = preview_item(session, active_node)
 
         nav_row: ActionRow = ActionRow()
 
@@ -206,13 +207,12 @@ class ComponentKindListView(BuilderLayoutView):
                 )
                 self.add_item(sub_row)
 
-        # Moves the active component relative to the other components of the same kind - the ones this
-        # screen lists in its dropdown - so "up"/"down" are disabled exactly when it is the first/last one
-        # shown there. Components of other kinds in between keep their place (the "Reihenfolge" screens
-        # edit the full, mixed order). Placed below both dropdowns above, so it's always the last row on
-        # this screen. It also hosts the kind-specific extras (move for everything but containers, child
-        # order for containers).
-        position = nodes.index(active_node) if active_node is not None else None
+        # Moves the active component one place within what the preview shows next to each other - everything its
+        # container holds, or the content of the message - whatever the kind of the neighbour is, so it moves in the
+        # preview exactly as the buttons say; "up"/"down" are disabled when it is the first/last there. The containers
+        # of the message are moved among themselves (the preview shows the selected one).
+        siblings = nodes if kind == ComponentKind.CONTAINER else shown_nodes(session, parent_id)
+        position = siblings.index(active_node) if active_node is not None else None
         reorder_row: ActionRow = ActionRow()
 
         def swap_with(neighbour: ComponentNode) -> None:
@@ -224,17 +224,17 @@ class ComponentKindListView(BuilderLayoutView):
         async def on_up(interaction: Interaction) -> None:
             """Move the selected component one position up."""
             assert position is not None and position > 0
-            swap_with(nodes[position - 1])
+            swap_with(siblings[position - 1])
             await show(interaction, ComponentKindListView(session, kind=kind, parent_id=parent_id))
 
         async def on_down(interaction: Interaction) -> None:
             """Move the selected component one position down."""
-            assert position is not None and position < len(nodes) - 1
-            swap_with(nodes[position + 1])
+            assert position is not None and position < len(siblings) - 1
+            swap_with(siblings[position + 1])
             await show(interaction, ComponentKindListView(session, kind=kind, parent_id=parent_id))
 
         up_disabled = position is None or position <= 0
-        down_disabled = position is None or position >= len(nodes) - 1
+        down_disabled = position is None or position >= len(siblings) - 1
         add_button(
             reorder_row,
             on_up,
@@ -289,11 +289,22 @@ class ComponentKindListView(BuilderLayoutView):
             # Moving and reordering only make sense once there is something to move.
             self.add_item(reorder_row)
 
-        if preview is not None and active_node is not None:
-            # The preview goes first - but a huge container next to the controls would exceed Discord's limit.
+        # The preview shows the whole place the component is in (the container it sits in, or the message), so what the
+        # others are and how they follow each other stays in view. It goes first - but a huge container next to the controls
+        # would exceed Discord's limit: then the component is shown on its own, and if that is too much, not at all.
+        scope: list[ComponentNode]
+        if kind == ComponentKind.CONTAINER:
+            scope = [active_node] if active_node is not None else []
+        else:
+            scope = place_nodes(session, parent_id)
+        whole = preview_items(session, non_empty_nodes(scope))
+        alone = [preview_item(session, active_node)] if active_node is not None and not is_empty_node(active_node) else []
+        if whole or alone:
             header = f"### {KIND_EMOJIS[kind]} ~ {kind_label(session.language, kind)}"
-            too_large = t(session.language, "info.preview_too_large", amount=node_cost(active_node))
-            self.add_item_top(preview, fallback=lambda: info_container(f"{header}\n{too_large}"))
+            amount = node_cost(active_node) if active_node is not None and alone else total_cost(non_empty_nodes(scope))
+            too_large = t(session.language, "info.preview_too_large", amount=amount)
+            candidates = [items for items in (whole, alone) if items]
+            self.add_items_top(*candidates, fallback=lambda: info_container(f"{header}\n{too_large}"))
 
         if error:
             self.add_error(error)

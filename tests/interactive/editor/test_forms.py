@@ -270,7 +270,7 @@ async def test_forms_are_stored_before_the_buttons_that_open_them(rows: SimpleNa
 
     await store.rollback(library, persisted)
 
-    assert reread(form.db_id) is None and reread(button.db_id) is None and rows.deleted == [set(persisted.new_ids)]
+    assert reread(form).db_id is None and reread(button).db_id is None and rows.deleted == [set(persisted.new_ids)]
 
 
 async def test_a_stored_form_is_updated_not_created_again(rows: SimpleNamespace) -> None:
@@ -378,7 +378,7 @@ def database(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         state.sorted_out.append((guild, item_id, message))
         return True
 
-    async def get_language(_interaction: object) -> SupportedLanguage:
+    async def get_language(_target: object) -> SupportedLanguage:
         return LANGUAGE
 
     monkeypatch.setattr(runtime, "drop_impossible_actions", drop_impossible_actions)

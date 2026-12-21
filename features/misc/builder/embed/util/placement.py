@@ -227,6 +227,7 @@ def restore_rows(session: BuilderSession, rows: list[list[dict[str, object]]]) -
                 and len(session.button_rows) < MAX_ROWS
                 and not session.library.is_full
                 and not (session.webhook.enabled and not draft.is_link)
+                and session.hand_over is None  # what is handed over is only read: nothing in it can be clicked
             )
             if not usable or draft is None:
                 dropped += 1

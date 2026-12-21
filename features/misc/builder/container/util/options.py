@@ -17,7 +17,7 @@ from features.misc.builder.container.util.tree import find_parent
 
 _LINE_MARKER: re.Pattern[str] = re.compile(r"^\s*(?:#{1,3} |-# |>>> |> |[-*] |\d+\. )")
 _CODE_FENCE: re.Pattern[str] = re.compile(r"```(?:[\w+-]*\n)?(.*?)```", re.DOTALL)
-_MARKDOWN_LINK: re.Pattern[str] = re.compile(r"\[([^\]]+)\]\([^)]+\)")
+_MARKDOWN_LINK: re.Pattern[str] = re.compile(r"\[([^]]+)]\([^)]+\)")
 _CUSTOM_EMOJI: re.Pattern[str] = re.compile(r"<a?(:\w+:)\d+>")
 _INLINE_MARKERS: re.Pattern[str] = re.compile(r"\*\*\*|\*\*|\*|__|~~|\|\||`")  # bold/italic/underline/strike/spoiler/code
 _UNDERSCORE_ITALIC: re.Pattern[str] = re.compile(r"(?<!\w)_(.+?)_(?!\w)")  # _italic_, but not snake_case

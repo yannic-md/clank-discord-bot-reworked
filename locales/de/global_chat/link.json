@@ -1,0 +1,18 @@
+{
+  "reason": {
+    "blocklist": "die Seite ist für Betrug, Tracking oder Schadsoftware bekannt",
+    "ip_address": "Links auf IP-Adressen sind nicht erlaubt",
+    "shortener": "gekürzte Links verschleiern das Ziel - poste stattdessen den vollständigen Link",
+    "punycode": "die Adresse verwendet ähnlich aussehende Zeichen",
+    "lookalike": "die Adresse ahmt Discord oder Steam nach",
+    "doxxing": "die Seite dient dem Veröffentlichen privater Daten",
+    "location": "Links auf Karten und Standorte können private Orte verraten",
+    "social": "Links auf dieses soziale Netzwerk sind im Global-Chat nicht erlaubt",
+    "messenger": "Links zu anderen Messengern sind im Global-Chat nicht erlaubt",
+    "payment": "Zahlungslinks sind im Global-Chat nicht erlaubt",
+    "filehost": "Dateihoster, auf die jeder anonym hochladen kann, sind im Global-Chat nicht erlaubt",
+    "adult": "Inhalte für Erwachsene sind im Global-Chat nicht erlaubt",
+    "paste": "Paste-Seiten werden oft für Leaks und private Daten genutzt",
+    "gambling": "Glücksspiel-Seiten sind im Global-Chat nicht erlaubt"
+  }
+}

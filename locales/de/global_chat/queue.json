@@ -1,0 +1,38 @@
+{
+  "title": "## <a:News:812748670235443250>  - Global Chat's Warteschlange",
+  "intro": "<:arrow2:893217987396513853> Unten siehst du einige nützliche Informationen darüber, wie **ausgelastet der Global-Chat** aktuell ist und wann **deine Nachricht** alle aktivierten Global-Chats auf anderen Discord-Servern erreicht.",
+  "load": {
+    "heading": "### AUSLASTUNG & GESCHWINDIGKEIT",
+    "empty": "<:arrow2:893217987396513853> Die Warteschlange ist leer - Nachrichten werden sofort zugestellt.",
+    "waiting": {
+      "one": "<:arrow2:893217987396513853> Es wartet `{count}` Nachricht darauf, auf `{servers}` {server_word} zugestellt zu werden.",
+      "other": "<:arrow2:893217987396513853> Es warten `{count}` Nachrichten darauf, auf `{servers}` {server_word} zugestellt zu werden."
+    },
+    "server_word": {
+      "one": "Server",
+      "other": "Servern"
+    },
+    "eta": {
+      "seconds": {
+        "one": "<:arrow1:893218080090640455>Noch etwa `{count}` Sekunde, bis alle Nachrichten zugestellt sind.",
+        "other": "<:arrow1:893218080090640455>Noch etwa `{count}` Sekunden, bis alle Nachrichten zugestellt sind."
+      },
+      "minutes": {
+        "one": "<:arrow1:893218080090640455>Noch etwa `{count}` Minute, bis alle Nachrichten zugestellt sind.",
+        "other": "<:arrow1:893218080090640455>Noch etwa `{count}` Minuten, bis alle Nachrichten zugestellt sind."
+      }
+    },
+    "eta_unknown": "<:arrow1:893218080090640455>Für eine Schätzung gibt es noch nicht genug Daten.",
+    "speed": "<:arrow1:893218080090640455>Die aktuelle Geschwindigkeit liegt bei `{rate}` Zustellungen pro Sekunde.",
+    "alt": "Auslastung & Geschwindigkeit"
+  },
+  "own": {
+    "heading": {
+      "one": "### DEINE NACHRICHT",
+      "other": "### DEINE NACHRICHTEN"
+    },
+    "none": "<:arrow2:893217987396513853> Du hast aktuell keine Nachricht in der Warteschlange.",
+    "line": "<:arrow2:893217987396513853> Deine Nachricht `{text}` befindet sich an der `{position}.` Position in der Warteschlange und wurde bisher an `{done}` von `{total}` {server_word} zugestellt.",
+    "alt": "Email"
+  }
+}

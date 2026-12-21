@@ -6,9 +6,24 @@ from features.misc.builder.container.modals.media import MediaGalleryItemModal
 from features.misc.builder.container.models import ComponentKind
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import kind_empty_text, kind_label, t, ts
-from features.misc.builder.container.util.render import preview_item
-from features.misc.builder.container.util.tree import find_node, find_parent, media_count
-from features.misc.builder.container.views.base import BuilderLayoutView, add_button, add_select, empty_node_container, show
+from features.misc.builder.container.util.render import preview_item, preview_items
+from features.misc.builder.container.util.tree import (
+    find_node,
+    find_parent,
+    media_count,
+    node_cost,
+    non_empty_nodes,
+    place_nodes,
+    total_cost,
+)
+from features.misc.builder.container.views.base import (
+    BuilderLayoutView,
+    add_button,
+    add_select,
+    empty_node_container,
+    info_container,
+    show,
+)
 
 
 class MediaGalleryItemsView(BuilderLayoutView):
@@ -40,19 +55,17 @@ class MediaGalleryItemsView(BuilderLayoutView):
         if active_index is None and items:
             active_index = 0
 
-        if items:
-            self.add_item(preview_item(session, node))
-        else:
+        gallery_name = kind_label(session.language, ComponentKind.MEDIA_GALLERY)
+        if not items:
             empty_text = kind_empty_text(session.language, ComponentKind.MEDIA_GALLERY)
-            gallery_name = kind_label(session.language, ComponentKind.MEDIA_GALLERY)
             self.add_item(empty_node_container(session, node, f"### 🖼️ ~ {gallery_name}\n{empty_text}"))
 
         nav_row: ActionRow = ActionRow()
 
         async def on_back(interaction: Interaction) -> None:
             """Go back to the media gallery list."""
-            parent = find_parent(session, node_id)
-            back_parent_id = parent.id if parent else None
+            container = find_parent(session, node_id)
+            back_parent_id = container.id if container else None
             back_view = ComponentKindListView(session, kind=ComponentKind.MEDIA_GALLERY, parent_id=back_parent_id)
             await show(interaction, back_view)
 
@@ -185,6 +198,18 @@ class MediaGalleryItemsView(BuilderLayoutView):
         )
         if items:
             self.add_item(order_row)
+
+        # The preview shows the whole place the gallery is in (the container, or the message), so the other components
+        # stay in view. A place that does not fit next to the controls is replaced by the gallery on its own - and if that
+        # is too much, nothing is shown.
+        parent = find_parent(session, node_id)
+        place = non_empty_nodes(place_nodes(session, parent.id if parent is not None else None))
+        whole = preview_items(session, place)
+        alone = [preview_item(session, node)] if items else []
+        if whole or alone:
+            amount = node_cost(node) if alone else total_cost(place)
+            too_large = t(session.language, "info.preview_too_large", amount=amount)
+            self.add_items_top(*(shown for shown in (whole, alone) if shown), fallback=lambda: info_container(too_large))
 
         if error:
             self.add_error(error)

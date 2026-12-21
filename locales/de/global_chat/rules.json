@@ -1,0 +1,45 @@
+{
+  "title": "## <:AmongUs:774306215848181760> 🗴 Global-Chat Regeln",
+  "intro": "<:arrow2:893217987396513853> Ein Team mit **unabhängigen Chat-Moderatoren** passt auf, dass sich jeder im Global-Chat an die Regeln hält.",
+  "items": {
+    "respect": "Behandle **alle Chatter** stets respektvoll. Wir tolerieren **keine** Streitigkeiten oder andere anstößige Inhalte!",
+    "spam": "**Spam jeglicher Art** (Doppelte Nachrichten, Zeichenspam) ist nicht erwünscht, da es Unterhaltungen stört.",
+    "promo": "Du darfst dein **eigenes Projekt** bewerben, allerdings sollte dies nicht täglich im Chat stattfinden.",
+    "nsfw": "**NSFW-Inhalte** (*Nacktheit, Gewalt, ..*) können verstörend wirken und sind daher **untersagt**.",
+    "sensitive": "**Sensible Themen** (*Drogen, Politik, ..*) sind verboten, da diese oft **Ursachen** für Streits sind."
+  },
+  "edit": {
+    "button": "Regeln bearbeiten",
+    "no_permission": "› `❌` - **Rechte fehlen:** Nur Administratoren des Haupt-Servers dürfen die Regeln bearbeiten. <:loveangry:784930958084276224>",
+    "set": "Festlegen",
+    "back": "Zurück",
+    "modal": {
+      "title": "Regeln bearbeiten",
+      "language": {
+        "label": "🗣️ ~ Welche Sprache möchtest du bearbeiten?"
+      },
+      "how": {
+        "label": "📚 ~ Welchen Nachrichtentyp bevorzugst du?",
+        "container": "Container",
+        "container_description": "Texte, Bilder & Linien in Discord's neuen Komponenten.",
+        "embed": "Embed",
+        "embed_description": "Klassisches Embed-Design für Nachrichten.",
+        "built_in": "Zurücksetzen",
+        "built_in_description": "Setzt die Regeln der Sprache zurück."
+      },
+      "reaccept": {
+        "label": "🤔 ~ Erneut den Regeln zustimmen?",
+        "description": "Entscheidet, ob alle verifizierten User den Regeln noch einmal zustimmen müssen.",
+        "no": "Nein",
+        "yes": "Ja"
+      }
+    },
+    "problem": {
+      "empty": "› `❌` - **Leere Regeln:** Füge zuerst einen Text hinzu - leer können die Regeln nicht sein. <:loveangry:784930958084276224>",
+      "interactive": "› `❌` - **Keine Buttons & Dropdowns:** Die Regeln dürfen keine Buttons oder Dropdowns haben. Sie werden nur gelesen. <:loveangry:784930958084276224>",
+      "too_long": "› `❌` - **Zu viel Text:** Die Regeln dürfen höchstens `{limit}` Zeichen lang sein. <:loveangry:784930958084276224>",
+      "too_many": "› `❌` - **Zu viele Komponenten:** Die Regeln dürfen höchstens `{limit}` Komponenten enthalten. <:loveangry:784930958084276224>",
+      "too_many_embeds": "› `❌` - **Zu viele Embeds:** Die Regeln dürfen höchstens `{limit}` Embeds enthalten. <:loveangry:784930958084276224>"
+    }
+  }
+}

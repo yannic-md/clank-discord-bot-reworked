@@ -35,7 +35,8 @@ def check_domain(domain_file_name: str) -> list[str]:
     """Compare one domain file's key set for every non-default language against the default language.
 
     Args:
-        domain_file_name (str): The JSON file name to compare, e.g. "commands.json".
+        domain_file_name (str): The JSON file to compare, relative to a language folder, e.g. "commands.json"
+            or "global_chat/setup.json".
 
     Returns:
         list[str]: Human-readable descriptions of missing/extra keys, missing files, or
@@ -74,7 +75,7 @@ def main() -> int:
         int: 0 if every language has every key the default language has, 1 otherwise.
     """
     default_dir: Path = LOCALES_DIR / DEFAULT_LANGUAGE.value
-    domain_files: list[str] = sorted(f.name for f in default_dir.glob("*.json"))
+    domain_files: list[str] = sorted(f.relative_to(default_dir).as_posix() for f in default_dir.rglob("*.json"))
     problems: list[str] = [problem for domain in domain_files for problem in check_domain(domain)]
 
     if not problems:

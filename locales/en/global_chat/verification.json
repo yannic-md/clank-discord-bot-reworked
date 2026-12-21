@@ -1,0 +1,9 @@
+{
+  "title": "## <a:Info:810178313733013504> - Just a moment, {mention}..",
+  "consent": "<:arrow2:893217987396513853> By chatting within this Global-Chat you **agree** to our **Global-Chat rules** (available via `/global-chat rules`).",
+  "how": "### `💡` - HOW THE CHAT WORKS..\n<:arrow1:893218080090640455>All messages you send here are shared with other Discord servers that have the Global-Chat enabled, too. Other servers can see your profile picture, your account and your message.\n\nWith the slash command `/global-chat message` you can edit or delete your own messages in this chat.",
+  "accept": "I understand and accept the rules",
+  "accepted": "› `✅` - Thank you! Your message is on its way.",
+  "not_for_you": "› `❌` - **Not Your Message:** You can only confirm your own message. <:loveangry:784930958084276224>",
+  "failed": "› `⚠️` - **Saving Failed:** I could not save your confirmation. Please try again."
+}

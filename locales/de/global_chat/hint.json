@@ -1,0 +1,17 @@
+{
+  "cooldown": "› `⏱️` - **Zu schnell:** {mention}, bitte warte **{seconds}s**, bevor du wieder im Global-Chat schreibst.",
+  "poll": "› `📊` - **Umfrage nicht möglich:** {mention}, Umfragen können nicht an den Global-Chat gesendet werden.",
+  "empty": "› `❔` - **Nichts zu senden:** {mention}, deine Nachricht enthielt nichts, was gesendet werden könnte.",
+  "sticker": "› `🏷️` - **Sticker nicht unterstützt:** {mention}, diese Art von Sticker kann nicht an den Global-Chat gesendet werden.",
+  "busy": "› `🐌` - **Ich bin überfordert:** {mention}, der Global-Chat ist gerade etwas gestresst - versuche es in ein paar Sekunden erneut.",
+  "error": "› `⚠️` - **Senden fehlgeschlagen:** {mention}, deine Nachricht konnte nicht gesendet werden. Bitte versuche es erneut.",
+  "verification_pending": "› `⏳` - **Regeln nicht akzeptiert:** {mention}, bitte akzeptiere zuerst die Regeln in der Nachricht darüber, bevor du weiterschreibst.",
+  "media_type": "› `🖼️` - **Dateityp nicht erlaubt:** {mention}, nur Bilder und Videos können an den Global-Chat gesendet werden.",
+  "media_size": "› `📦` - **Dateien zu groß:** {mention}, erlaubt sind höchstens **{limit} MB** pro Datei (und insgesamt pro Nachricht).",
+  "media_count": "› `📎` - **Zu viele Dateien:** {mention}, du kannst höchstens **{limit}** Dateien in einer Nachricht senden.",
+  "media_failed": "› `⚠️` - **Dateien nicht geladen:** {mention}, deine Dateien konnten nicht geladen werden. Bitte versuche es erneut.",
+  "link_blocked": "› `⛔` - **Link nicht erlaubt:** {mention}, deine Nachricht wurde nicht gesendet: sie enthält einen nicht erlaubten Link ({reason}).",
+  "duplicate": "› `🔁` - **Doppelte Nachricht:** {mention}, du hast diese Nachricht gerade schon gesendet. Bitte schreibe etwas anderes.",
+  "duplicate_other": "› `🔁` - **Nachricht bereits gesendet:** {mention}, diese Nachricht wurde gerade schon von jemand anderem im Global-Chat gesendet. Bitte schreibe etwas anderes.",
+  "too_long": "› `📏` - **Nachricht zu lang:** {mention}, deine Nachricht hat **{length}** Zeichen, erlaubt sind höchstens **{limit}**. Sie wurde nicht gesendet - kürze sie und sende sie erneut. Sie bleibt hier stehen, damit du sie kopieren kannst."
+}

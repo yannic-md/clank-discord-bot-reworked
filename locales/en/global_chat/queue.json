@@ -1,0 +1,38 @@
+{
+  "title": "## <a:News:812748670235443250>  - Global Chat's Queue",
+  "intro": "<:arrow2:893217987396513853> Below you find some useful information about **how busy the Global-Chat** currently is and when **your message** reaches all enabled Global-Chats on other Discord servers.",
+  "load": {
+    "heading": "### LOAD & SPEED",
+    "empty": "<:arrow2:893217987396513853> The queue is empty - messages are delivered right away.",
+    "waiting": {
+      "one": "<:arrow2:893217987396513853> `{count}` message is waiting to be delivered to `{servers}` {server_word}.",
+      "other": "<:arrow2:893217987396513853> `{count}` messages are waiting to be delivered to `{servers}` {server_word}."
+    },
+    "server_word": {
+      "one": "server",
+      "other": "servers"
+    },
+    "eta": {
+      "seconds": {
+        "one": "<:arrow1:893218080090640455>About `{count}` second left until all messages are delivered.",
+        "other": "<:arrow1:893218080090640455>About `{count}` seconds left until all messages are delivered."
+      },
+      "minutes": {
+        "one": "<:arrow1:893218080090640455>About `{count}` minute left until all messages are delivered.",
+        "other": "<:arrow1:893218080090640455>About `{count}` minutes left until all messages are delivered."
+      }
+    },
+    "eta_unknown": "<:arrow1:893218080090640455>There is not enough data for an estimate yet.",
+    "speed": "<:arrow1:893218080090640455>The current speed is `{rate}` deliveries per second.",
+    "alt": "Load & speed"
+  },
+  "own": {
+    "heading": {
+      "one": "### YOUR MESSAGE",
+      "other": "### YOUR MESSAGES"
+    },
+    "none": "<:arrow2:893217987396513853> You have no message in the queue right now.",
+    "line": "<:arrow2:893217987396513853> Your message `{text}` is at position `{position}` in the queue and has been delivered to `{done}` of `{total}` {server_word} so far.",
+    "alt": "Email"
+  }
+}

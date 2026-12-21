@@ -1,0 +1,17 @@
+{
+  "locked": {
+    "title": "## <a:PointRed:877997715735314522> 🗴 Der Global-Chat wurde gesperrt!",
+    "text": "<:arrow2:893217987396513853> Der Global-Chat auf diesem Discord-Server wurde von {user} (`{id}`) gesperrt. Alle Nachrichten die in den Chat geschrieben werden, werden währenddessen **nicht** an alle anderen Global-Chats weitergeleitet.",
+    "reason": "┏`✏️` › **Begründung:** `{reason}`",
+    "opens": "┗`🔓` › Der Global-Chat wird **wieder geöffnet** {when}.",
+    "opens_permanent": "┗`🔓` › Der Global-Chat wird wieder geöffnet, sobald ein Teamler die Situation geklärt hat."
+  },
+  "unlocked": {
+    "title": "## <a:PointGreen:869023627201368156> 🗴 Der Global-Chat wurde entsperrt!",
+    "text": "<:arrow2:893217987396513853> Der Global-Chat auf diesem Discord-Server ist nun wieder für alle Mitglieder freigegeben und wird mit allen neuen Nachrichten aus anderen Discord-Servern versorgt.",
+    "reason": "┏`✏️` › **Begründung:** `{reason}`",
+    "automatic": "┗`🔓` › Der Global-Chat wurde **automatisch wieder geöffnet**.",
+    "by": "┗`🔓` › Der Global-Chat wurde von dem Teammitglied {user} (`{id}`) **wieder aufgehoben**."
+  },
+  "no_reason": "Kein Grund angegeben"
+}

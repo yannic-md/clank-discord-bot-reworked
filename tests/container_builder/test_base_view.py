@@ -225,6 +225,40 @@ def test_the_fallback_takes_the_place_of_an_item_that_would_exceed_the_limit(ses
     assert len(_texts(view)) == MAX_V2_TOTAL_COMPONENTS - 5 + 1
 
 
+def test_the_first_preview_that_fits_goes_above_what_is_on_the_screen(session: ContainerBuilderSession) -> None:
+    view = _Screen(session)
+    for index in range(MAX_V2_TOTAL_COMPONENTS - 5):
+        view.add_item(TextDisplay(str(index)))
+    whole: list[Container[Any]] = [Container(*(TextDisplay("w") for _ in range(8)))]
+    smaller: list[Container[Any]] = [Container(TextDisplay("s1")), Container(TextDisplay("s2"))]
+
+    view.add_items_top(whole, smaller, fallback=lambda: Container(TextDisplay("Too large")))
+
+    assert view.children[:2] == smaller and view.children[2] is not whole[0]
+    assert [text.content for text in view.preview_texts] == ["s1", "s2"]
+
+
+def test_the_best_preview_is_taken_when_it_fits(session: ContainerBuilderSession) -> None:
+    view = _Screen(session)
+    first: list[Container[Any]] = [Container(TextDisplay("a"))]
+    second: list[Container[Any]] = [Container(TextDisplay("b"))]
+
+    view.add_items_top(first, second, fallback=lambda: Container(TextDisplay("Too large")))
+
+    assert view.children == first and view.preview_texts == [first[0].children[0]]
+
+
+def test_the_fallback_is_used_when_no_preview_fits(session: ContainerBuilderSession) -> None:
+    view = _Screen(session)
+    for index in range(MAX_V2_TOTAL_COMPONENTS - 2):
+        view.add_item(TextDisplay(str(index)))
+    too_big: list[Container[Any]] = [Container(*(TextDisplay("x") for _ in range(4)))]
+
+    view.add_items_top(too_big, too_big, fallback=lambda: Container(TextDisplay("Too large")))
+
+    assert _texts(view)[0] == "Too large" and view.preview_texts == []
+
+
 # ------------------------------------------------------------------ showing a screen
 
 

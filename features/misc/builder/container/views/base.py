@@ -116,18 +116,27 @@ class BuilderLayoutView(LayoutView):
     def add_item_top(self, item: Item, *, fallback: Callable[[], Item]) -> None:
         """Put `item` above everything already on the screen - or `fallback()` if `item` would push the
         screen over Discord's 40-component limit (e.g. the preview of a huge container next to the controls)."""
+        self.add_items_top([item], fallback=fallback)
+
+    def add_items_top(self, *candidates: Sequence[Item], fallback: Callable[[], Item]) -> None:
+        """Put the first of the `candidates` (each a preview made of one or more items, the best one first) that fits above
+        everything already on the screen - or `fallback()` if none does, as each would push the screen over Discord's
+        40-component limit (e.g. the preview of a whole container next to the controls)."""
         others = self.children
         for child in others:
             self.remove_item(child)
 
-        if component_count(self) + component_count(item) + sum(component_count(child) for child in others) > (
-            MAX_V2_TOTAL_COMPONENTS
-        ):
-            item = fallback()
-        else:
-            self.preview_texts.extend(_text_displays(item))
+        taken = component_count(self) + sum(component_count(child) for child in others)
 
-        self.add_item(item)
+        def fits(candidate: Sequence[Item]) -> bool:
+            return taken + sum(component_count(part) for part in candidate) <= MAX_V2_TOTAL_COMPONENTS
+
+        chosen: Sequence[Item] | None = next((items for items in candidates if fits(items)), None)
+        items: Sequence[Item] = [fallback()] if chosen is None else chosen
+        for item in items:
+            if chosen is not None:
+                self.preview_texts.extend(_text_displays(item))
+            self.add_item(item)
         for child in others:
             self.add_item(child)
 

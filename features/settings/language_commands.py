@@ -80,6 +80,7 @@ class LanguageSettings(Cog):
         assert interaction.guild_id is not None
 
         await set_guild_language(interaction.guild_id, language)
+        interaction.client.dispatch("guild_language_changed", interaction.guild_id, language)
         language_name: str = translate(language, f"common.language.{language.value}")
         await interaction.response.send_message(
             translate(language, "settings.guild_language.set.success", language=language_name.upper()), ephemeral=True

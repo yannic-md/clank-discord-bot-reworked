@@ -1,6 +1,7 @@
 import logging
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from logging import Logger
 from re import Match
 from typing import Any, Self
@@ -369,9 +370,7 @@ async def handle_select(interaction: Interaction, item_id: int, values: Sequence
                     item_id,
                     key,
                     conditions,
-                    lambda option=option, restricted=restricted: execute_actions(  # type: ignore[misc]
-                        click, option.config.actions, reason=reason, restricted=restricted
-                    ),
+                    partial(execute_actions, click, option.config.actions, reason=reason, restricted=restricted),
                 )
             )
 

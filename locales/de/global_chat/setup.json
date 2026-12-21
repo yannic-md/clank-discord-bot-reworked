@@ -1,0 +1,64 @@
+{
+  "unsupported_channel": "› `❌` - **Kanal nicht unterstützt:** Der Global-Chat kann in diesem Kanal nicht aktiviert werden. Wähle einen Text-, Ankündigungs-, Sprach- oder Stage-Kanal - oder einen Thread aus. <:loveangry:784930958084276224>",
+  "missing_permissions": "› `❌` - **Bot-Rechte fehlen:** Mir fehlen Rechte in dem Kanal {channel} - Ich benötige folgende Rechte dort:\n{checklist} <:loveangry:784930958084276224>",
+  "checklist": {
+    "ok": "- `✅` ~ {permission}",
+    "missing": "- `❌` ~ {permission}"
+  },
+  "blocked": "› `⛔` - **Beitritt nicht möglich:** Dieser Server kann dem Global-Chat nicht beitreten: {reason}",
+  "webhook_forbidden": "› `❌` - **Bot-Rechte fehlen:** Ich darf in {channel} keine Webhooks verwalten. Erteile mir das Recht `WEBHOOKS VERWALTEN` und versuche es erneut. <:loveangry:784930958084276224>",
+  "webhook_limit": "› `❌` - **Webhook-Limit erreicht:** {channel} hat bereits die maximale Anzahl von `{limit}` Webhooks. Schaffe etwas Platz und versuche es erneut. <:loveangry:784930958084276224>",
+  "success": {
+    "new": "› `✅` - **Global-Chat aktiviert:** Der Global-Chat ist nun in {channel} aktiviert. Jede Nachricht die dort gesendet wird, landet auch in Global-Chats auf anderen Discord-Servern.",
+    "moved": "› `✅` - **Global-Chat verschoben:** Der Global-Chat wurde in {channel} verschoben - Der alte (nun ungenutzte) Webhook wurde entfernt.",
+    "repaired": "› `✅` - **Global-Chat repariert:** Der Global-Chat in {channel} wurde erfolgreich überprüft und neu eingerichtet."
+  },
+  "remove": {
+    "success": "› `✅` - **Global-Chat entfernt:** Dieser Server ist nicht mehr mit dem Global-Chat verbunden - Nachrichten werden nicht mehr mit anderen Servern geteilt.",
+    "not_connected": "› `ℹ️` - **Global-Chat nicht aktiv:** Dieser Server ist nicht mit dem Global-Chat verbunden."
+  },
+  "open": {
+    "success": "› `🔓` - Der Global-Chat dieses Servers ist wieder **geöffnet**{reason}.",
+    "unchanged": "› `ℹ️` - **Global-Chat bereits geöffnet:** Der Global-Chat teilt bereits alle Nachrichten mit anderen Discord-Servern.",
+    "scheduled": "› `🕒` - **Öffnung geplant:** Der Global-Chat dieses Servers bleibt **geschlossen**{reason} und öffnet {when} automatisch."
+  },
+  "close": {
+    "success": "› `🔒` - Der Global-Chat dieses Servers ist **geschlossen**{reason}. Öffne ihn wieder mit `/global-chat öffnen`.",
+    "unchanged": "› `ℹ️` - **Global-Chat bereits geschlossen:** Der Global-Chat dieses Servers ist bereits geschlossen aus dem selben Grund mit der selben Dauer geschlossen.",
+    "success_until": "› `🔒` - Der Global-Chat dieses Servers ist **geschlossen**{reason} und öffnet {when} automatisch wieder. Du kannst ihn auch früher mit `/global-chat öffnen` öffnen."
+  },
+  "not_connected": "› `ℹ️` - **Global-Chat nicht verbunden:** Dieser Server ist noch nicht mit dem Global-Chat verbunden. Führe zuerst `/global-chat einrichten` aus, um den Global-Chat zu aktivieren.",
+  "broken": "› `⚠️` - **Global-Chat defekt:** Dieser Server sendet und empfängt nichts mehr. Nutze den Befehl `/global-chat einrichten`, um ihn zu reparieren.",
+  "health": {
+    "broken": "› `⚠️` - **Global-Chat defekt:** Der Global-Chat dieses Servers funktioniert nicht mehr - {reason}\nNutze den Befehl`/global-chat einrichten` in dem Kanal, um ihn zu reparieren.",
+    "reason": {
+      "channel_deleted": "der Global-Chat-Kanal wurde gelöscht.",
+      "webhook_deleted": "der Webhook des Global-Chats wurde gelöscht.",
+      "not_found_10015": "der Webhook des Global-Chats existiert nicht mehr.",
+      "not_found_10003": "der Global-Chat-Kanal existiert nicht mehr.",
+      "invalid_token": "der Webhook des Global-Chats ist nicht mehr gültig.",
+      "forbidden": "ich darf keine Nachrichten mehr über den Webhook senden (prüfe meine Rechte).",
+      "bot_removed": "ich wurde vom Server entfernt.",
+      "not_connected": "der Server ist nicht verbunden.",
+      "other": "unbekannter Grund ({reason}).",
+      "thread_deleted": "der Thread des Global-Chats wurde gelöscht."
+    }
+  },
+  "thread_locked_note": "› `🔒` - **Thread wurde gesperrt:** Es wird nichts in diesem Thread zugestellt, bis er wieder entsperrt wird.",
+  "closure": {
+    "invalid_duration": "› `❌` - **Ungültige Dauer:** Nutze z.B. `30m`, `2h`, `1d` oder `1d 12h`. <:loveangry:784930958084276224>",
+    "invalid_time": "› `❌` - **Ungültiger Zeitpunkt:** Nutze z.B. `2h`, `18:00`, `morgen 18:00` oder `20.12.2026 18:00` (deutsche Zeit). <:loveangry:784930958084276224>",
+    "too_soon": "› `❌` - **Zu früh:** Das muss mindestens eine Minute in der Zukunft liegen. <:loveangry:784930958084276224>",
+    "too_far": "› `❌` - **Zu weit weg:** Das darf höchstens `{limit}` Tage in der Zukunft liegen. <:loveangry:784930958084276224>",
+    "confirm": {
+      "text": "› `⚠️` - **Sperre überschreiben?** Der Global-Chat ist bereits gesperrt. Soll die bestehende Sperre wirklich mit {what} überschrieben werden?",
+      "overwrite": "Überschreiben",
+      "cancel": "Abbrechen",
+      "cancelled": "› `ℹ️` - **Abgebrochen:** Die bestehende Sperre bleibt unverändert.",
+      "reason": "der neuen Begründung `{reason}`",
+      "time": "der neuen Dauer bis {when}",
+      "both": "{reason} und {time}"
+    },
+    "with_reason": " mit der Begründung `{reason}`"
+  }
+}

@@ -75,5 +75,93 @@
       "send": "📬 ~ Send template to a channel",
       "delete": "❌ ~ Delete template"
     }
+  },
+  "global_chat": {
+    "group": {
+      "name": "global-chat",
+      "description": "› Chat with the users of many other servers in one channel. 🌍"
+    },
+    "setup": {
+      "name": "setup",
+      "description": "› Enables the Global-Chat in a specific channel. 🌍",
+      "parameters": {
+        "channel": {
+          "name": "channel",
+          "description": "In which channel should the Global-Chat be enabled?"
+        },
+        "announce": {
+          "name": "announce",
+          "description": "Announce your server as a new server in the Global-Chat?"
+        }
+      }
+    },
+    "remove": {
+      "name": "remove",
+      "description": "› Disconnects this server from the Global-Chat. 👋"
+    },
+    "open": {
+      "name": "open",
+      "description": "› Opens the Global-Chat of this server again. 🔓",
+      "parameters": {
+        "time": {
+          "name": "time",
+          "description": "When should it open? e.g. 2h, 18:00 or 2026-12-20 18:00"
+        },
+        "reason": {
+          "name": "reason",
+          "description": "Why is it opened?"
+        }
+      }
+    },
+    "close": {
+      "name": "close",
+      "description": "› Closes the Global-Chat for this server without removing it. 🔒",
+      "parameters": {
+        "duration": {
+          "name": "duration",
+          "description": "How long? e.g. 30m, 2h or 1d (at most 30 days)"
+        },
+        "reason": {
+          "name": "reason",
+          "description": "Why is it closed?"
+        }
+      }
+    },
+    "rules": {
+      "name": "rules",
+      "description": "› Shows you the rulebook of the Global-Chat. 📛"
+    },
+    "queue": {
+      "name": "queue",
+      "description": "› Shows how busy the Global-Chat is and how long messages take. 📬"
+    },
+    "message": {
+      "name": "message",
+      "description": "› Manage your own Global-Chat messages on all servers. 📝",
+      "parameters": {
+        "action": {
+          "name": "action",
+          "description": "What do you want to do with your message?"
+        },
+        "message": {
+          "name": "message",
+          "description": "Select a message.."
+        }
+      },
+      "choices": {
+        "edit": "📝 - Edit Message",
+        "delete": "❌ - Delete Message"
+      }
+    },
+    "context_menu": {
+      "message": {
+        "edit": {
+          "name": "Global-Chat: Edit"
+        },
+        "delete": {
+          "name": "Global-Chat: Delete"
+        }
+      }
+    }
   }
 }

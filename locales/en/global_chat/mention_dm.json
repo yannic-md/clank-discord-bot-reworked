@@ -1,0 +1,5 @@
+{
+  "message": "› `🔔` - **{author}** mentioned you in the Global-Chat (on **{server}**).",
+  "jump": "[Jump to the message]({url})",
+  "unknown_server": "another server"
+}

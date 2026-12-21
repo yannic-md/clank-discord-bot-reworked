@@ -1,0 +1,37 @@
+{
+  "choice": "{text} ({when} - {detail})",
+  "detail": {
+    "id": "ID: {id}",
+    "sending": "Sending.."
+  },
+  "age": {
+    "now": "Just now",
+    "minutes": {
+      "one": "{count} minute ago",
+      "other": "{count} minutes ago"
+    },
+    "hours": {
+      "one": "{count} hour ago",
+      "other": "{count} hours ago"
+    }
+  },
+  "no_text": "[no text]",
+  "not_found": "› `❌` - **Message Not Found:** It may be too old (messages are kept for `{days}` days) or already deleted. <:loveangry:784930958084276224>",
+  "not_yours": "› `❌` - **Not Your Message:** You can only change your own messages. <:loveangry:784930958084276224>",
+  "pending": "› `⏳` - **Still On Its Way:** That message is still on its way to the other servers. Try again in a moment.",
+  "too_old": "› `⏱️` - **Too Late To Edit:** You can only edit a message within **{minutes} minutes**. You can still delete it.",
+  "edit": {
+    "title": "Edit message",
+    "label": "📝 - What is the new content?",
+    "success": "› `✅` - **Message Edited Successfully:** Your message is being edited on all Discord servers - please wait a few seconds.",
+    "rejected": "› `⛔` - **Edit Rejected:** Your edited message was not accepted: {reason}"
+  },
+  "delete": {
+    "success": "› `✅` - **Message Deleted Successfully:** Your message is being deleted on all servers - please wait a few seconds."
+  },
+  "reason": {
+    "empty": "it is empty.",
+    "default": "it did not pass the checks of the Global-Chat.",
+    "too_long": "it is too long (at most {limit} characters are allowed)."
+  }
+}

@@ -5,7 +5,15 @@ from features.misc.builder.container.models import ComponentKind, ComponentNode
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import t, ts
 from features.misc.builder.container.util.options import label_for
-from features.misc.builder.container.util.tree import content_nodes, describe_location, get_list
+from features.misc.builder.container.util.render import preview_items
+from features.misc.builder.container.util.tree import (
+    content_nodes,
+    describe_location,
+    get_list,
+    non_empty_nodes,
+    place_nodes,
+    total_cost,
+)
 from features.misc.builder.container.views.base import BuilderLayoutView, add_button, add_select, info_container, show
 
 
@@ -121,6 +129,14 @@ class ComponentOrderView(BuilderLayoutView):
             select_row, on_switch, options=select_options, placeholder=select_placeholder, disabled=select_disabled
         )
         self.add_item(select_row)
+
+        # What is ordered stays in view - the container, the content of the message or the whole message - so every move
+        # shows in it. A preview that would not fit next to the controls is left out.
+        scope = session.components if parent_id is None and not content_only else place_nodes(session, parent_id)
+        shown = preview_items(session, non_empty_nodes(scope))
+        if shown:
+            too_large = t(session.language, "info.preview_too_large", amount=total_cost(non_empty_nodes(scope)))
+            self.add_items_top(shown, fallback=lambda: info_container(too_large))
 
         if error:
             self.add_error(error)

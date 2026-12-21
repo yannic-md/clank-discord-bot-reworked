@@ -18,6 +18,7 @@ from features.misc.builder.embed.modals import (
 from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.util.embed_ops import move_active_embed, non_empty_embeds
 from features.misc.builder.embed.util.placement import placed_item_ids
+from features.misc.builder.embed.validation import append_error
 from features.misc.builder.embed.views.base import (
     BuilderScreenView,
     create_embed_label,
@@ -30,7 +31,7 @@ from features.misc.builder.embed.views.send import SendConfirmView, save_message
 from features.misc.builder.embed.views.templates import TemplatesView
 from features.misc.builder.embed.views.webhook import WebhookView
 from features.misc.builder.interactive.editor.overview import owned_counts, owned_text
-from features.misc.builder.interactive.models import INTERACTIVE_EMOJI
+from features.misc.builder.interactive.models import INTERACTIVE_EMOJI, MessagePayload, PayloadKind
 from features.misc.builder.library.ui.template_screens import reload_catalog
 
 _SELECT_OPTION_VALUES: list[tuple[str, str]] = [
@@ -80,7 +81,23 @@ class EmbedBuilderGUI(BuilderScreenView):
         # embed (including blank ones being edited) for the editing screens to index into.
         self.embeds: list[Embed] = non_empty_embeds(session.embeds)
 
-        if session.edit_mode:
+        if session.hand_over is not None:
+            # The message is handed over, not sent: no webhook and no channel to choose, nothing to save.
+            self.remove_item(self.save_button)
+            self.remove_item(self.webhook_button)
+            self.remove_item(self.channel_button)
+            self.send_button.label = session.hand_over.label
+            self.send_button.emoji = "✅"
+            # The way back is not one of the buttons of the class (the row has no room for it next to all the others) and
+            # it comes first: the buttons are put in their order anew.
+            back_button: Button = Button(label=session.hand_over.back_label, emoji="◀️", style=ButtonStyle.gray, row=0)
+            back_button.callback = self._on_back  # type: ignore[method-assign]
+            self.remove_item(self.send_button)
+            self.remove_item(self.manage_template)
+            self.add_item(back_button)
+            self.add_item(self.send_button)
+            self.add_item(self.manage_template)
+        elif session.edit_mode:
             self.remove_item(self.send_button)
             self.remove_item(self.webhook_button)
             self.remove_item(self.channel_button)
@@ -114,6 +131,7 @@ class EmbedBuilderGUI(BuilderScreenView):
                 value=value,
             )
             for value, emoji in _SELECT_OPTION_VALUES
+            if session.hand_over is None or value != "embed_buttons"  # what is handed over has no buttons and no dropdowns
         ]
 
         # Show which embed is currently active - and let it be reordered right here -
@@ -133,7 +151,7 @@ class EmbedBuilderGUI(BuilderScreenView):
 
         # What the message has in the way of buttons and dropdowns, below the dropdown. Only information: disabled.
         owned: str | None = owned_text(session.language, *owned_counts(session.library, placed_item_ids(session)))
-        if owned is not None:
+        if owned is not None and session.hand_over is None:
             self.add_item(Button(label=owned, style=ButtonStyle.gray, disabled=True, row=3, custom_id="embed:gui:owned"))
 
     @select(
@@ -171,8 +189,27 @@ class EmbedBuilderGUI(BuilderScreenView):
 
     @button(label="Senden", style=ButtonStyle.green, row=0, custom_id="embed:gui:send")
     async def send_button(self: EmbedBuilderGUI, interaction: Interaction, _button: Button) -> None:
-        """Ask for confirmation before sending."""
-        await show(interaction, SendConfirmView(self.session))
+        """Ask for confirmation before sending - or, if the builder hands its message over, hand it over."""
+        hand_over = self.session.hand_over
+        if hand_over is None:
+            await show(interaction, SendConfirmView(self.session))
+            return
+
+        embeds: list[dict[str, object]] = [dict(embed.to_dict()) for embed in non_empty_embeds(self.session.embeds)]
+        problem: str | None = await hand_over.on_set(
+            interaction,
+            MessagePayload(self.session.content, PayloadKind.EMBED, None, embeds),
+        )
+        if problem is not None:
+            await append_error(interaction, self.embeds, self, problem)
+            return
+        self.stop()
+
+    async def _on_back(self, interaction: Interaction) -> None:
+        """Leave the builder without handing anything over."""
+        assert self.session.hand_over is not None
+        await self.session.hand_over.on_back(interaction)
+        self.stop()
 
     @button(label="Änderung speichern", style=ButtonStyle.green, row=0, custom_id="embed:gui:save")
     async def save_button(self: EmbedBuilderGUI, interaction: Interaction, _button: Button) -> None:

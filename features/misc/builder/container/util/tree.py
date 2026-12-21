@@ -74,6 +74,22 @@ def content_nodes(nodes: list[ComponentNode]) -> list[ComponentNode]:
     return [node for node in nodes if node.kind != ComponentKind.CONTAINER]
 
 
+def shown_nodes(session: ContainerBuilderSession, parent_id: int | None) -> list[ComponentNode]:
+    """The components, in order, that the preview of a list shows next to each other: everything the container
+    `parent_id` holds - or, at the top level, the content of the message (everything outside of the containers)."""
+    return content_nodes(session.components) if parent_id is None else get_list(session, parent_id)
+
+
+def place_nodes(session: ContainerBuilderSession, parent_id: int | None) -> list[ComponentNode]:
+    """What makes up the place a list of components lives in, as a preview shows it: the whole container `parent_id` - or,
+    at the top level, the components of the message itself (everything outside of the containers)."""
+    if parent_id is None:
+        return content_nodes(session.components)
+
+    parent = find_node(session, parent_id)
+    return [parent] if parent is not None else []
+
+
 def count_by_kind(nodes: list[ComponentNode], kind: ComponentKind) -> int:
     """How many components of `kind` exist anywhere in `nodes`, including inside containers."""
     count = 0

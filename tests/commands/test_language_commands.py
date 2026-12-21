@@ -61,6 +61,7 @@ async def test_a_new_language_of_the_server_is_stored_and_confirmed_in_it(stored
     await LanguageSettings.set.callback(_cog(), interaction, ENGLISH)  # type: ignore[call-arg, arg-type]
 
     stored.set_guild_language.assert_awaited_once_with(5, ENGLISH)
+    interaction.client.dispatch.assert_called_once_with("guild_language_changed", 5, ENGLISH)  # other modules keep caches
     text, ephemeral = _said(interaction)
     assert ephemeral is True
     assert text == translate(ENGLISH, "settings.guild_language.set.success", language=_name(ENGLISH))

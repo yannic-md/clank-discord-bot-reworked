@@ -1,0 +1,37 @@
+{
+  "choice": "{text} ({when} - {detail})",
+  "detail": {
+    "id": "ID: {id}",
+    "sending": "Wird gesendet.."
+  },
+  "age": {
+    "now": "Gerade eben",
+    "minutes": {
+      "one": "Vor {count} Minute",
+      "other": "Vor {count} Minuten"
+    },
+    "hours": {
+      "one": "Vor {count} Stunde",
+      "other": "Vor {count} Stunden"
+    }
+  },
+  "no_text": "[kein Text]",
+  "not_found": "› `❌` - **Nachricht nicht gefunden:** Sie ist vielleicht zu alt (Nachrichten werden `{days}` Tage aufbewahrt) oder schon gelöscht. <:loveangry:784930958084276224>",
+  "not_yours": "› `❌` - **Nicht deine Nachricht:** Du kannst nur deine eigenen Nachrichten ändern. <:loveangry:784930958084276224>",
+  "pending": "› `⏳` - **Noch unterwegs:** Diese Nachricht ist noch auf dem Weg zu den anderen Servern. Versuche es gleich noch einmal.",
+  "too_old": "› `⏱️` - **Zu spät zum Bearbeiten:** Du kannst eine Nachricht nur **{minutes} Minuten** lang bearbeiten. Löschen kannst du sie weiterhin.",
+  "edit": {
+    "title": "Nachricht bearbeiten",
+    "label": "📝 - Wie lautet der neue Inhalt?",
+    "success": "› `✅` - **Nachricht erfolgreich bearbeitet:** Deine Nachricht wird auf allen Discord-Servern bearbeitet - warte ein paar Sekunden.",
+    "rejected": "› `⛔` - **Bearbeitung abgelehnt:** Deine bearbeitete Nachricht wurde nicht akzeptiert: {reason}"
+  },
+  "delete": {
+    "success": "› `✅` - **Nachricht erfolgreich gelöscht:** Deine Nachricht wird auf allen Servern gelöscht - warte ein paar Sekunden."
+  },
+  "reason": {
+    "empty": "sie ist leer.",
+    "default": "sie hat die Prüfungen des Global-Chats nicht bestanden.",
+    "too_long": "sie ist zu lang (höchstens {limit} Zeichen sind erlaubt)."
+  }
+}

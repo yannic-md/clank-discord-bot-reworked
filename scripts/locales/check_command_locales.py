@@ -7,6 +7,10 @@ counts as one parameter; a dict directly nested under a "parameters" key is
 treated as {parameter_id: {name, description}, ...} and counted by its length.
 Everything below either key is checked against the parameter-specific limits.
 
+Context menus (the "Apps" entries of a user or a message) follow other rules and are listed under a `context_menu` key,
+sorted by what they work on: `context_menu.message.<id>.name` / `context_menu.user.<id>.name`. Their name may have
+upper case letters and spaces and has no description; the entries of one type are counted against Discord's limit.
+
 Run as: python -m scripts.locales.check_command_locales
 """
 
@@ -16,6 +20,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.discord_api.limits import (
+    MAX_CONTEXT_MENU_MESSAGE_COMMANDS,
+    MAX_CONTEXT_MENU_NAME,
+    MAX_CONTEXT_MENU_USER_COMMANDS,
     MAX_SLASH_DESCRIPTION,
     MAX_SLASH_NAME,
     MAX_SLASH_PARAMETER_DESCRIPTION,
@@ -92,6 +99,61 @@ def _check_parameter_count(node: dict[str, object], *, file: Path, path: str) ->
     return []
 
 
+CONTEXT_MENU_LIMITS: dict[str, int] = {
+    "user": MAX_CONTEXT_MENU_USER_COMMANDS,
+    "message": MAX_CONTEXT_MENU_MESSAGE_COMMANDS,
+}
+
+
+def _context_menus(node: object, *, path: str) -> list[tuple[str, str, object]]:
+    """Every entry below a `context_menu` key of the tree: its type, its path and its value."""
+    found: list[tuple[str, str, object]] = []
+    if not isinstance(node, dict):
+        return found
+
+    for key, value in node.items():
+        if key != "context_menu":
+            found += _context_menus(value, path=f"{path}.{key}")
+        elif isinstance(value, dict):
+            for kind, entries in value.items():
+                if isinstance(entries, dict):
+                    found += [(kind, f"{path}.{key}.{kind}.{entry_id}", entry) for entry_id, entry in entries.items()]
+                else:
+                    found.append((kind, f"{path}.{key}.{kind}", entries))
+    return found
+
+
+def _check_context_menus(data: object, *, file: Path) -> list[Violation]:
+    """Validate the context menu entries: the name, no description, and how many there are of each type."""
+    violations: list[Violation] = []
+    counts: dict[str, int] = dict.fromkeys(CONTEXT_MENU_LIMITS, 0)
+
+    for kind, path, entry in _context_menus(data, path=file.parent.name):
+        if kind not in CONTEXT_MENU_LIMITS:
+            violations.append(
+                Violation(file, path, f"type {kind!r} is unknown, a context menu works on 'user' or 'message'")
+            )
+            continue
+
+        counts[kind] += 1
+        name: object = entry.get("name") if isinstance(entry, dict) else None
+        if not isinstance(name, str) or not 1 <= len(name) <= MAX_CONTEXT_MENU_NAME:
+            violations.append(Violation(file, path, f"name must be a text of 1-{MAX_CONTEXT_MENU_NAME} characters"))
+        if isinstance(entry, dict) and "description" in entry:
+            violations.append(Violation(file, path, "a context menu has no description"))
+
+    for kind, count in counts.items():
+        if count > CONTEXT_MENU_LIMITS[kind]:
+            violations.append(
+                Violation(
+                    file,
+                    f"{file.parent.name}.context_menu.{kind}",
+                    f"{count} {kind} context menus, Discord allows at most {CONTEXT_MENU_LIMITS[kind]}",
+                )
+            )
+    return violations
+
+
 def _walk(node: object, *, file: Path, path: str, is_parameter: bool) -> list[Violation]:
     """Recursively check every name/description/parameter-count in a locale JSON tree."""
     if not isinstance(node, dict):
@@ -110,6 +172,8 @@ def _walk(node: object, *, file: Path, path: str, is_parameter: bool) -> list[Vi
     violations += _check_parameter_count(node, file=file, path=path)
 
     for key, value in node.items():
+        if key == "context_menu":
+            continue  # (they have rules of their own, see `_check_context_menus`)
         nested_is_parameter = is_parameter or key in ("parameter", "parameters")
         violations += _walk(value, file=file, path=f"{path}.{key}", is_parameter=nested_is_parameter)
 
@@ -128,6 +192,7 @@ def check_file(file: Path) -> list[Violation]:
     data, duplicate_keys = load_locale_json(file)
     violations: list[Violation] = [Violation(file, "(duplicate key)", message) for message in duplicate_keys]
     violations += _walk(data, file=file, path=file.parent.name, is_parameter=False)
+    violations += _check_context_menus(data, file=file)
     return violations
 
 

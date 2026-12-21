@@ -1,0 +1,52 @@
+{
+  "title": "`👤` › {name}",
+  "rank": "{rank} 🗴 Level - {level}",
+  "footer": {
+    "with_bots": "{server} (👥{members} - 🤖{bots})",
+    "members_only": "{server} (👥{members})"
+  },
+  "links": {
+    "bot": "[`🔩` Bot-Invite]({url})",
+    "server": "[`📍` Server beitreten]({url})"
+  },
+  "sent_by": "-# › Nachricht gesendet von `{username}`",
+  "share": {
+    "link": "`🔗` **› Link geteilt!**",
+    "youtube": "`📺` **› YouTube-Video geteilt!**",
+    "twitch": "`🎥` **› Twitch-Link geteilt!**",
+    "x": "`🐦` **› X-Beitrag geteilt!**",
+    "reddit": "`💬` **› Reddit-Beitrag geteilt!**",
+    "github": "`💻` **› GitHub-Link geteilt!**",
+    "spotify": "`🎵` **› Spotify-Link geteilt!**",
+    "wikipedia": "`📖` **› Wikipedia-Artikel geteilt!**",
+    "steam": "`🎮` **› Steam-Link geteilt!**",
+    "tiktok": "`🎬` **› TikTok-Video geteilt!**",
+    "apple_music": "`🎵` **› Apple-Music-Link geteilt!**",
+    "invite": "`📨` **› Server-Einladung geteilt!**"
+  },
+  "attached": {
+    "image": {
+      "one": "_Bild angehangen.._",
+      "other": "_Bilder angehangen.._"
+    },
+    "video": {
+      "one": "_Video angehangen.._",
+      "other": "_Videos angehangen.._"
+    },
+    "file": {
+      "one": "_Datei angehangen.._",
+      "other": "_Dateien angehangen.._"
+    }
+  },
+  "join": "Server beitreten",
+  "reply": {
+    "title": "`↪️` › Antwort an {name}",
+    "title_gone": "`↪️` › Antwort",
+    "gone": "> Diese Nachricht ist nicht mehr verfügbar.",
+    "excerpt": "> {text}"
+  },
+  "placeholder": {
+    "image": "[Bild]",
+    "attachment": "[Anhang]"
+  }
+}

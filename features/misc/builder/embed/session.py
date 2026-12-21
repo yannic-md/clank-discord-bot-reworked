@@ -8,7 +8,7 @@ from core.enums.language import SupportedLanguage
 from features.misc.builder.interactive.draft import InteractiveLibrary
 from features.misc.builder.library.core.models import LibraryEntry, TemplateCatalog
 from features.misc.builder.library.ui.state import PickerState
-from features.misc.builder.session import WebhookSender
+from features.misc.builder.session import HandOver, WebhookSender
 
 
 @dataclass
@@ -38,6 +38,8 @@ class BuilderSession:
     """The message's button rows (at most five, of at most five buttons), as library ids."""
     active_item_id: int | None = None
     """The button last selected on the "Buttons & Dropdowns" screen."""
+    hand_over: HandOver | None = None
+    """Set when the builder hands its message over instead of sending it (see `HandOver`)."""
     edit_mode: bool = False
     target_message: Message | None = None
     active_field: int | None = None

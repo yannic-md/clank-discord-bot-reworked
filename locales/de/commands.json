@@ -75,5 +75,93 @@
       "send": "📬 ~ Vorlage in einen Kanal senden",
       "delete": "❌ ~ Vorlage löschen"
     }
+  },
+  "global_chat": {
+    "group": {
+      "name": "global-chat",
+      "description": "› Chatte mit den Nutzern vieler anderer Server in einem Kanal. 🌍"
+    },
+    "setup": {
+      "name": "einrichten",
+      "description": "› Aktiviert den Global-Chat in einem spezifischen Kanal. 🌍",
+      "parameters": {
+        "channel": {
+          "name": "kanal",
+          "description": "In welchem Kanal soll der Global-Chat aktiviert werden?"
+        },
+        "announce": {
+          "name": "ankündigen",
+          "description": "Soll dein Server als neuer Server im Global-Chat angekündigt werden?"
+        }
+      }
+    },
+    "remove": {
+      "name": "entfernen",
+      "description": "› Trennt diesen Server vom Global-Chat. 👋"
+    },
+    "open": {
+      "name": "öffnen",
+      "description": "› Öffnet den Global-Chat dieses Servers wieder für alle User. 🔓",
+      "parameters": {
+        "time": {
+          "name": "zeitpunkt",
+          "description": "Wann soll er sich öffnen? z.B. 2h, 18:00 oder 20.12.2026 18:00"
+        },
+        "reason": {
+          "name": "grund",
+          "description": "Warum wird der Global-Chat hier wieder geöffnet?"
+        }
+      }
+    },
+    "close": {
+      "name": "schließen",
+      "description": "› Entfernt die Schreibrechte für den Global-Chat auf diesem Server. 🔒",
+      "parameters": {
+        "duration": {
+          "name": "dauer",
+          "description": "Wie lange? z.B. 30m, 2h oder 1d (höchstens 30 Tage)"
+        },
+        "reason": {
+          "name": "grund",
+          "description": "Warum wird der Global-Chat hier geschlossen?"
+        }
+      }
+    },
+    "rules": {
+      "name": "regeln",
+      "description": "› Zeigt dir das Regelwerk des Global-Chats an. 📛"
+    },
+    "queue": {
+      "name": "warteschlange",
+      "description": "› Zeigt, wie viele Nachrichten gerade in der Warteschlange des Chats sind. 📬"
+    },
+    "message": {
+      "name": "nachricht",
+      "description": "› Verwalte deine eigenen Global-Chat Nachrichten auf allen Servern. 📝",
+      "parameters": {
+        "action": {
+          "name": "aktion",
+          "description": "Was möchtest du mit deiner Nachricht tun?"
+        },
+        "message": {
+          "name": "nachricht",
+          "description": "Wähle eine Nachricht aus.."
+        }
+      },
+      "choices": {
+        "edit": "📝 - Nachricht bearbeiten",
+        "delete": "❌ - Nachricht löschen"
+      }
+    },
+    "context_menu": {
+      "message": {
+        "edit": {
+          "name": "Global-Chat: Bearbeiten"
+        },
+        "delete": {
+          "name": "Global-Chat: Löschen"
+        }
+      }
+    }
   }
 }

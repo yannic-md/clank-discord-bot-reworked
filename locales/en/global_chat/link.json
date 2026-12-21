@@ -1,0 +1,18 @@
+{
+  "reason": {
+    "blocklist": "the site is known for scams, tracking or malware",
+    "ip_address": "links to IP addresses are not allowed",
+    "shortener": "shortened links hide where they lead - post the full link instead",
+    "punycode": "the address uses look-alike characters",
+    "lookalike": "the address imitates Discord or Steam",
+    "doxxing": "the site is used to publish private data",
+    "location": "links to maps and locations can give away private places",
+    "social": "links to this social network are not allowed in the Global-Chat",
+    "messenger": "links to other messengers are not allowed in the Global-Chat",
+    "payment": "payment links are not allowed in the Global-Chat",
+    "filehost": "file hosts that anybody can upload to anonymously are not allowed in the Global-Chat",
+    "adult": "adult content is not allowed in the Global-Chat",
+    "paste": "paste sites are often used for leaks and private data",
+    "gambling": "gambling sites are not allowed in the Global-Chat"
+  }
+}

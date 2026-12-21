@@ -1,0 +1,189 @@
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from datetime import timedelta
+from enum import StrEnum
+
+from core.db.repositories.global_chat.message_repository import (
+    MessageRecord,
+    messages_of_user,
+    record_deletion,
+    record_edit,
+)
+from core.enums.global_chat import DeliveryStatus, GuildStatus, MessageStatus, MessageType, QueuePriority
+from core.enums.language import SupportedLanguage
+from features.global_chat.common.ids import utc_now
+from features.global_chat.common.registry import GuildConfig, GuildRegistry
+from features.global_chat.common.sanitize import safe_text
+from features.global_chat.config import AUTOCOMPLETE_MESSAGES, EDIT_WINDOW_SECONDS, MESSAGE_MAX_LENGTH
+from features.global_chat.delivery.engine import DeliveryQueue
+from features.global_chat.delivery.jobs import Batch, DeliveryAction, DeliveryJob
+from features.global_chat.delivery.outgoing import OutgoingMessage
+from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard
+from features.global_chat.message_flow.rebuild import Rebuilder
+from features.global_chat.message_flow.render import render_user_message
+from features.global_chat.message_flow.store import MessageStore
+from features.global_chat.safety.guards import Verdict
+
+TextCheck = Callable[[str, int], Awaitable[Verdict | None]]
+"""A check a text has to pass before it is shown (the word filter, the link protection), told the text and its author."""
+
+
+CardBuilder = Callable[[str, int], Awaitable[tuple[tuple[str, ...], tuple[LinkCard | InviteCard, ...]]]]
+"""Makes the previews of the links and invites of a text: `(media, cards)`, told the text and its author."""
+
+
+class ActionStatus(StrEnum):
+    """How an edit or a delete of a message ended."""
+
+    DONE = "done"
+    NOT_FOUND = "not_found"
+    NOT_YOURS = "not_yours"
+    PENDING = "pending"
+    """The message is still on its way to the servers."""
+    TOO_OLD = "too_old"
+    """The time to edit it is over."""
+    REJECTED = "rejected"
+    """The new text did not pass the checks (see `ActionResult.verdict`)."""
+
+
+@dataclass(frozen=True, slots=True)
+class ActionResult:
+    """What came of an action: the status and, for a rejected text, why."""
+
+    status: ActionStatus
+    verdict: Verdict | None = None
+
+
+class MessageActions:
+    """Changes messages that are out on the servers: a user edits or deletes their own, and the team deletes any
+    (see `delete_everywhere`). Everything goes through the delivery queue, so the copies on all servers follow."""
+
+    def __init__(self, registry: GuildRegistry, store: MessageStore, queue: DeliveryQueue, rebuilder: Rebuilder) -> None:
+        """Create it with the parts it works with."""
+        self._registry: GuildRegistry = registry
+        self._store: MessageStore = store
+        self._queue: DeliveryQueue = queue
+        self._rebuilder: Rebuilder = rebuilder
+        self.text_checks: list[TextCheck] = []
+        self.card_builder: CardBuilder | None = None
+
+    #
+    #                                       WHAT THE USER CAN CHANGE
+    #
+
+    @staticmethod
+    async def choices(user_id: int, *, editable_only: bool) -> list[MessageRecord]:
+        """The recent messages of a user that an edit or a delete can be about (the ones that are on all servers already or
+        still on their way there, for an edit only those still within the time to edit)."""
+        oldest = utc_now() - timedelta(seconds=EDIT_WINDOW_SECONDS)
+        found: list[MessageRecord] = await messages_of_user(user_id, AUTOCOMPLETE_MESSAGES)
+        return [
+            record
+            for record in found
+            if record.type is MessageType.USER
+            and record.status in (MessageStatus.PENDING, MessageStatus.DISTRIBUTED)
+            and (not editable_only or record.created_at >= oldest)
+        ]
+
+    async def _own(self, user_id: int, message_id: int) -> tuple[MessageRecord | None, ActionStatus | None]:
+        """The message if it is one of the user's that can be changed, otherwise why not."""
+        record: MessageRecord | None = await self._store.message(message_id)
+        if record is None or record.status is MessageStatus.DELETED or record.type is not MessageType.USER:
+            return None, ActionStatus.NOT_FOUND
+        if record.author_id != user_id:
+            return None, ActionStatus.NOT_YOURS
+        return record, None
+
+    async def delete_own(self, user_id: int, message_id: int) -> ActionResult:
+        """Delete one of the user's own messages on all servers (any time while it is kept)."""
+        record, problem = await self._own(user_id, message_id)
+        if record is None:
+            assert problem is not None
+            return ActionResult(problem)
+
+        await self.delete_everywhere(record, deleted_by=user_id, reason="user", priority=QueuePriority.OWN_EDIT_DELETE)
+        return ActionResult(ActionStatus.DONE)
+
+    async def edit_own(self, user_id: int, message_id: int, text: str) -> ActionResult:
+        """Edit one of the user's own messages on all servers (within `EDIT_WINDOW_SECONDS`). The new text has to pass the
+        same checks as a new message."""
+        record, problem = await self._own(user_id, message_id)
+        if record is None:
+            assert problem is not None
+            return ActionResult(problem)
+        if record.status is MessageStatus.PENDING:
+            return ActionResult(ActionStatus.PENDING)
+        if utc_now() - record.created_at > timedelta(seconds=EDIT_WINDOW_SECONDS):
+            return ActionResult(ActionStatus.TOO_OLD)
+
+        content: str = safe_text(text)
+        if not content and not record.attachments:
+            return ActionResult(ActionStatus.REJECTED, Verdict("empty"))
+        if len(content) > MESSAGE_MAX_LENGTH:
+            return ActionResult(ActionStatus.REJECTED, Verdict("too_long", {"limit": MESSAGE_MAX_LENGTH}))
+        for check in self.text_checks:
+            verdict: Verdict | None = await check(content, user_id)
+            if verdict is not None:
+                return ActionResult(ActionStatus.REJECTED, verdict)
+
+        await self._store.flush()
+        await record_edit(record.id, content, utc_now())
+        card_builder = self.card_builder
+        media, cards = await card_builder(content, user_id) if card_builder is not None else ((), ())
+        chat: ChatMessage = await self._rebuilder.chat(
+            record, content=content, for_edit=True, with_reply=True, extra_media=media, cards=cards
+        )
+        await self._send_edit(record, chat)
+        return ActionResult(ActionStatus.DONE)
+
+    #
+    #                                       THE COPIES
+    #
+
+    async def _copies(self, message_id: int) -> dict[int, int | None]:
+        """The servers that have a copy of a message (the ID of it) or are about to get one (`None`) - the ones that can
+        still be reached."""
+        copies: dict[int, int | None] = {
+            delivery.guild_id: delivery.webhook_message_id
+            for delivery in await self._store.deliveries_of(message_id)
+            if delivery.status is DeliveryStatus.SENT and delivery.webhook_message_id is not None
+        }
+        for guild_id in self._queue.unfinished_send_guilds(message_id):
+            copies.setdefault(guild_id, None)
+
+        reachable: dict[int, int | None] = {}
+        for guild_id, copy_id in copies.items():
+            config: GuildConfig | None = self._registry.get(guild_id)
+            if config is not None and config.status is not GuildStatus.BROKEN:
+                reachable[guild_id] = copy_id
+        return reachable
+
+    async def _send_edit(self, record: MessageRecord, chat: ChatMessage) -> Batch:
+        """Edit the copies of a message on every server that has one, each in the language of the server."""
+        copies: dict[int, int | None] = await self._copies(record.id)
+        outgoing: dict[SupportedLanguage, OutgoingMessage] = {}
+        jobs: list[DeliveryJob] = []
+        for guild_id, copy_id in copies.items():
+            config = self._registry.get(guild_id)
+            assert config is not None  # `_copies` only gives servers that are connected
+            payload: OutgoingMessage = outgoing.setdefault(config.language, render_user_message(chat, config.language))
+            jobs.append(
+                DeliveryJob(guild_id, record.id, DeliveryAction.EDIT, QueuePriority.OWN_EDIT_DELETE, payload, copy_id)
+            )
+        return self._queue.enqueue_batch(record.id, jobs)
+
+    async def delete_everywhere(
+        self, record: MessageRecord, *, deleted_by: int | None, reason: str | None, priority: QueuePriority
+    ) -> Batch:
+        """Delete a message on all servers: it is marked as deleted (who, why), the copies that did not start are taken back
+        and the others are deleted - each server as soon as its copy exists. Returns the batch of the deletions."""
+        await self._store.flush()
+        await record_deletion(record.id, deleted_by, reason, utc_now())
+        self._queue.cancel_unsent(record.id)
+
+        copies: dict[int, int | None] = await self._copies(record.id)
+        jobs: list[DeliveryJob] = [
+            DeliveryJob(guild_id, record.id, DeliveryAction.DELETE, priority, copy_id=copy_id)
+            for guild_id, copy_id in copies.items()
+        ]
+        return self._queue.enqueue_batch(record.id, jobs)

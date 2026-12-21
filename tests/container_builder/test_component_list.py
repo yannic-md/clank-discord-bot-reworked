@@ -309,23 +309,73 @@ def test_the_first_of_its_kind_cannot_go_up_and_the_last_cannot_go_down(session:
     assert (find_button(last, up).disabled, find_button(last, down).disabled) == (False, True)
 
 
-async def test_a_component_goes_up_past_the_ones_of_another_kind(session: ContainerBuilderSession) -> None:
-    a, sep, b, _ = _three_texts(session)
+async def test_a_component_goes_up_one_place_whatever_the_kind_of_its_neighbour(session: ContainerBuilderSession) -> None:
+    a, sep, b, c = _three_texts(session)
     session.active_selection[(None, TEXT)] = b.id
 
     interaction = await click_button(_list(session, TEXT), ts(LANGUAGE, "buttons.up"))
 
-    assert session.components[:3] == [b, sep, a]  # swapped with the text before it, the separator stays
+    assert session.components == [a, b, sep, c]  # it traded places with the separator in front of it
     assert isinstance(shown_view(interaction), ComponentKindListView)
 
 
-async def test_a_component_goes_down_past_the_ones_of_another_kind(session: ContainerBuilderSession) -> None:
+async def test_a_component_goes_down_one_place_whatever_the_kind_of_its_neighbour(session: ContainerBuilderSession) -> None:
     a, sep, b, c = _three_texts(session)
     session.active_selection[(None, TEXT)] = a.id
 
     await click_button(_list(session, TEXT), ts(LANGUAGE, "buttons.down"))
 
-    assert session.components == [b, sep, a, c]
+    assert session.components == [sep, a, b, c]
+
+
+async def test_the_content_of_the_message_is_moved_among_itself_and_the_containers_keep_their_place(
+    session: ContainerBuilderSession,
+) -> None:
+    box = _node(session, BOX, children=[_text(session, "Inside")])
+    first, second = _text(session, "First"), _text(session, "Second")
+    session.components[:] = [first, box, second]
+    session.active_selection[(None, TEXT)] = second.id
+
+    view = _list(session, TEXT)
+    assert find_button(view, ts(LANGUAGE, "buttons.down")).disabled is True  # the last of the content
+    await click_button(view, ts(LANGUAGE, "buttons.up"))
+
+    assert session.components == [second, box, first]  # (the container is no content: it is passed over)
+
+
+async def test_a_component_of_a_container_moves_among_everything_the_container_holds(
+    session: ContainerBuilderSession,
+) -> None:
+    above, line, below = _text(session, "Above"), _node(session, SEPARATOR), _text(session, "Below")
+    box = _node(session, BOX, children=[above, line, below])
+    session.components[:] = [box]
+    session.active_selection[(box.id, SEPARATOR)] = line.id  # the only separator: it still has a place to go
+    up, down = ts(LANGUAGE, "buttons.up"), ts(LANGUAGE, "buttons.down")
+
+    view = _list(session, SEPARATOR, box.id)
+    assert (find_button(view, up).disabled, find_button(view, down).disabled) == (False, False)
+
+    moved = shown_view(await click_button(view, up))
+    assert box.children == [line, above, below]
+    assert (find_button(moved, up).disabled, find_button(moved, down).disabled) == (True, False)  # now it is the first
+
+    moved = shown_view(await click_button(moved, down))
+    moved = shown_view(await click_button(moved, down))
+    assert box.children == [above, below, line]
+    assert (find_button(moved, up).disabled, find_button(moved, down).disabled) == (False, True)  # and the last
+
+
+async def test_the_containers_are_moved_among_themselves(session: ContainerBuilderSession) -> None:
+    first, second = (
+        _node(session, BOX, children=[_text(session, "One")]),
+        _node(session, BOX, children=[_text(session, "Two")]),
+    )
+    session.components[:] = [first, second]
+    session.active_selection[(None, BOX)] = second.id
+
+    await click_button(_list(session, BOX), ts(LANGUAGE, "buttons.up"))
+
+    assert session.components == [second, first]
 
 
 # ------------------------------------------------------------------ moving and ordering what a container holds

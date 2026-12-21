@@ -1,0 +1,45 @@
+{
+  "title": "## <:AmongUs:774306215848181760> 🗴 Global-Chat Rules",
+  "intro": "<:arrow2:893217987396513853> A team of **independent chat moderators** ensures that everyone in the global chat follows the rules.",
+  "items": {
+    "respect": "Always treat **all other users** with respect. We do **not** tolerate arguments or any other offensive content!",
+    "spam": "**Spam of any kind** (duplicate messages, excessive use of characters, etc.) is not permitted, as it disrupts conversations.",
+    "promo": "You may promote your **own project**, but please do not do so in the chat on a daily basis.",
+    "nsfw": "**NSFW content** (nudity, violence, etc.) can be disturbing and is therefore **prohibited**.",
+    "sensitive": "**Sensitive topics** (drugs, politics, etc.) are forbidden, as they frequently **lead** to arguments."
+  },
+  "edit": {
+    "button": "Edit rules",
+    "no_permission": "› `❌` - **Missing Permissions:** Only administrators of the main server may edit the rules. <:loveangry:784930958084276224>",
+    "set": "Set",
+    "back": "Back",
+    "modal": {
+      "title": "Edit rules",
+      "language": {
+        "label": "🗣️ ~ Which language do you want to edit?"
+      },
+      "how": {
+        "label": "📚 ~ Which message type do you prefer?",
+        "container": "Container",
+        "container_description": "Text, images & separators in Discord's new components.",
+        "embed": "Embed",
+        "embed_description": "Classic embed design for messages.",
+        "built_in": "Reset",
+        "built_in_description": "Resets the rules of this language."
+      },
+      "reaccept": {
+        "label": "🤔 ~ Accept the rules again?",
+        "description": "Decides whether all verified users have to accept the rules once more.",
+        "no": "No",
+        "yes": "Yes"
+      }
+    },
+    "problem": {
+      "empty": "› `❌` - **Empty Rules:** Add some text first - the rules cannot be empty. <:loveangry:784930958084276224>",
+      "interactive": "› `❌` - **No Buttons & Dropdowns:** The rules may not have buttons or dropdowns. They are only read. <:loveangry:784930958084276224>",
+      "too_long": "› `❌` - **Too Much Text:** The rules may be at most `{limit}` characters long. <:loveangry:784930958084276224>",
+      "too_many": "› `❌` - **Too Many Components:** The rules may contain at most `{limit}` components. <:loveangry:784930958084276224>",
+      "too_many_embeds": "› `❌` - **Too Many Embeds:** The rules may contain at most `{limit}` embeds. <:loveangry:784930958084276224>"
+    }
+  }
+}

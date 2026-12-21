@@ -1,0 +1,64 @@
+{
+  "unsupported_channel": "› `❌` - **Channel Not Supported:** The Global-Chat cannot be enabled in this channel. Choose a text, announcement, voice or stage channel - or a thread. <:loveangry:784930958084276224>",
+  "missing_permissions": "› `❌` - **Missing Bot Permissions:** I am missing permissions in the channel {channel} - I need the following permissions there:\n{checklist} <:loveangry:784930958084276224>",
+  "checklist": {
+    "ok": "- `✅` ~ {permission}",
+    "missing": "- `❌` ~ {permission}"
+  },
+  "blocked": "› `⛔` - **Joining Not Possible:** This server cannot join the Global-Chat: {reason}",
+  "webhook_forbidden": "› `❌` - **Missing Bot Permissions:** I am not allowed to manage webhooks in {channel}. Grant me the permission `MANAGE WEBHOOKS` and try again. <:loveangry:784930958084276224>",
+  "webhook_limit": "› `❌` - **Webhook Limit Reached:** {channel} already has the maximum number of `{limit}` webhooks. Make some room and try again. <:loveangry:784930958084276224>",
+  "success": {
+    "new": "› `✅` - **Global-Chat Enabled:** The Global-Chat is now enabled in {channel}. Every message sent there also lands in Global-Chats on other Discord servers.",
+    "moved": "› `✅` - **Global-Chat Moved:** The Global-Chat was moved to {channel} - the old (now unused) webhook was removed.",
+    "repaired": "› `✅` - **Global-Chat Repaired:** The Global-Chat in {channel} was successfully checked and set up again."
+  },
+  "remove": {
+    "success": "› `✅` - **Global-Chat Removed:** This server is no longer connected to the Global-Chat - messages are no longer shared with other servers.",
+    "not_connected": "› `ℹ️` - **Global-Chat Not Active:** This server is not connected to the Global-Chat."
+  },
+  "open": {
+    "success": "› `🔓` - The Global-Chat of this server is **open** again{reason}.",
+    "unchanged": "› `ℹ️` - **Global-Chat Already Open:** The Global-Chat already shares all messages with other Discord servers.",
+    "scheduled": "› `🕒` - **Opening Scheduled:** The Global-Chat of this server stays **closed**{reason} and opens by itself {when}."
+  },
+  "close": {
+    "success": "› `🔒` - The Global-Chat of this server is **closed**{reason}. Open it again with `/global-chat open`.",
+    "unchanged": "› `ℹ️` - **Global-Chat Already Closed:** The Global-Chat of this server is already closed for the same reason and with the same duration.",
+    "success_until": "› `🔒` - The Global-Chat of this server is **closed**{reason} and opens again by itself {when}. You can also open it earlier with `/global-chat open`."
+  },
+  "not_connected": "› `ℹ️` - **Global-Chat Not Connected:** This server is not connected to the Global-Chat yet. Run `/global-chat setup` first to enable the Global-Chat.",
+  "broken": "› `⚠️` - **Global-Chat Broken:** This server no longer sends or receives anything. Use the command `/global-chat setup` to repair it.",
+  "health": {
+    "broken": "› `⚠️` - **Global-Chat Broken:** The Global-Chat of this server no longer works - {reason}\nUse the command `/global-chat setup` in the channel to repair it.",
+    "reason": {
+      "channel_deleted": "the Global-Chat channel was deleted.",
+      "webhook_deleted": "the webhook of the Global-Chat was deleted.",
+      "not_found_10015": "the webhook of the Global-Chat does not exist any more.",
+      "not_found_10003": "the Global-Chat channel does not exist any more.",
+      "invalid_token": "the webhook of the Global-Chat is not valid any more.",
+      "forbidden": "I am not allowed to send messages through the webhook any more (check my permissions).",
+      "bot_removed": "I was removed from the server.",
+      "not_connected": "the server is not connected.",
+      "other": "unknown reason ({reason}).",
+      "thread_deleted": "the thread of the Global-Chat was deleted."
+    }
+  },
+  "thread_locked_note": "› `🔒` - The thread is **locked**: nothing is delivered to it until it is unlocked.",
+  "closure": {
+    "invalid_duration": "› `❌` - **Invalid Duration:** Use e.g. `30m`, `2h`, `1d` or `1d 12h`. <:loveangry:784930958084276224>",
+    "invalid_time": "› `❌` - **Invalid Time:** Use e.g. `2h`, `18:00`, `tomorrow 18:00` or `20.12.2026 18:00` (German time). <:loveangry:784930958084276224>",
+    "too_soon": "› `❌` - **Too Soon:** That has to be at least one minute in the future. <:loveangry:784930958084276224>",
+    "too_far": "› `❌` - **Too Far Away:** That can be at most `{limit}` days in the future. <:loveangry:784930958084276224>",
+    "confirm": {
+      "text": "› `⚠️` - **Overwrite the lock?** The Global-Chat is locked already. Do you really want to overwrite the existing lock with {what}?",
+      "overwrite": "Overwrite",
+      "cancel": "Cancel",
+      "cancelled": "› `ℹ️` - **Cancelled:** The existing lock stays as it is.",
+      "reason": "the new reason `{reason}`",
+      "time": "the new duration until {when}",
+      "both": "{reason} and {time}"
+    },
+    "with_reason": " with the reason `{reason}`"
+  }
+}

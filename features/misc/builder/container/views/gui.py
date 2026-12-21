@@ -14,9 +14,10 @@ from features.misc.builder.container.models import (
 from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.translations import kind_label, t, ts
 from features.misc.builder.container.util.render import preview_items
+from features.misc.builder.container.util.templates import node_to_data
 from features.misc.builder.container.util.tree import content_nodes, count_by_kind, non_empty_nodes
 from features.misc.builder.container.views.base import BuilderLayoutView, add_button, add_select, info_container, show
-from features.misc.builder.interactive.models import INTERACTIVE_EMOJI
+from features.misc.builder.interactive.models import INTERACTIVE_EMOJI, MessagePayload, PayloadKind
 from features.misc.builder.library.ui.template_screens import reload_catalog
 
 
@@ -65,7 +66,28 @@ class MainView(BuilderLayoutView):
             """Save the changes to the message being edited."""
             await save_message_changes(interaction, session, self)
 
-        if session.edit_mode:
+        async def on_hand_over(interaction: Interaction) -> None:
+            """Hand the message over - or show what is wrong with it."""
+            assert session.hand_over is not None
+            data = [node_to_data(node, session.library) for node in non_empty_nodes(session.components)]
+            payload = MessagePayload("", PayloadKind.CONTAINER, None, data)
+            problem: str | None = await session.hand_over.on_set(interaction, payload)
+            if problem is not None:
+                await show(interaction, MainView(session, error=problem))
+                return
+            self.stop()
+
+        async def on_leave(interaction: Interaction) -> None:
+            """Leave the builder without handing anything over."""
+            assert session.hand_over is not None
+            await session.hand_over.on_back(interaction)
+            self.stop()
+
+        if session.hand_over is not None:
+            # The message is handed over, not sent: no webhook and no channel to choose.
+            add_button(nav_row, on_leave, label=session.hand_over.back_label, style=ButtonStyle.gray, emoji="◀️")
+            add_button(nav_row, on_hand_over, label=session.hand_over.label, style=ButtonStyle.green, emoji="✅")
+        elif session.edit_mode:
             # Editing one of the bot's own messages in place: nothing to send, so no webhook/channel either.
             add_button(
                 nav_row, on_save, label=ts(session.language, "buttons.edit_save"), style=ButtonStyle.green, emoji="💾"
@@ -123,6 +145,9 @@ class MainView(BuilderLayoutView):
                 emoji="🔀",
             ),
         ]
+
+        if session.hand_over is not None:  # what is handed over has no buttons and no dropdowns
+            options = [option for option in options if option.value != INTERACTIVE_VALUE]
 
         async def on_select(interaction: Interaction) -> None:
             """Open the screen for the chosen entry: containers, message content, buttons or order."""

@@ -94,6 +94,10 @@ def _draft_from_data(session: TemplateContext, data: object) -> ItemDraft | None
     if session.library.is_full:
         return None
 
+    # A message that is handed over (not sent) is only read: nothing in it can be clicked, so its buttons are left out.
+    if getattr(session, "hand_over", None) is not None:
+        return None
+
     draft: ItemDraft | None = ItemDraft.from_data(0, data)
     if draft is None:
         return None

@@ -1,0 +1,17 @@
+{
+  "locked": {
+    "title": "## <a:PointRed:877997715735314522> 🗴 The Global-Chat was locked!",
+    "text": "<:arrow2:893217987396513853> The Global-Chat on this Discord server was locked by {user} (`{id}`). All messages written in the chat are **not** forwarded to all other Global-Chats in the meantime.",
+    "reason": "┏`✏️` › **Reason:** `{reason}`",
+    "opens": "┗`🔓` › The Global-Chat will **open again** {when}.",
+    "opens_permanent": "┗`🔓` › The Global-Chat will open again as soon as a team member has sorted out the situation."
+  },
+  "unlocked": {
+    "title": "## <a:PointGreen:869023627201368156> 🗴 The Global-Chat was unlocked!",
+    "text": "<:arrow2:893217987396513853> The Global-Chat on this Discord server is now open to all members again and is supplied with all new messages from other Discord servers.",
+    "reason": "┏`✏️` › **Reason:** `{reason}`",
+    "automatic": "┗`🔓` › The Global-Chat was **opened again automatically**.",
+    "by": "┗`🔓` › The lock of the Global-Chat was **lifted** by the team member {user} (`{id}`)."
+  },
+  "no_reason": "No reason given"
+}

@@ -132,6 +132,12 @@ you want to develop this project with us.
    HOME_GUILD_ID=your-support-server-id
    ERROR_LOG_ID=your-optional-bot-error-channel-id
 
+   # Optional: invite link of your support server - the Global-Chat introduction shows it as a "Support server" button
+   SUPPORT_SERVER_URL=https://discord.gg/your-invite
+
+   # Optional: the Global-Chat shows the real title and thumbnail of YouTube videos with it (YouTube Data API v3)
+   YOUTUBE_API_KEY=your-optional-youtube-data-api-key
+
    # Database
    DB_NAME=db-name-here
    DB_USER=db-user-here
