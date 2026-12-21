@@ -70,6 +70,7 @@
       "search": "🔎 ~ Search templates",
       "new_folder": "➕ ~ Create folder",
       "import": "📥 ~ Import template",
+      "export": "📤 ~ Export template",
       "edit": "✏️ ~ Edit template",
       "duplicate": "📑 ~ Duplicate template",
       "send": "📬 ~ Send template to a channel",

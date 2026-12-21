@@ -66,3 +66,15 @@ def test_what_is_told_after_sending_links_to_the_message(language: SupportedLang
     text = _text(language, "send.done", name="Welcome", channel="<#7>", jump_url=url)
 
     assert f"]({url})" in text and "<#7>" in text  # a link - and the channel as a mention beside it, not inside it
+
+
+@pytest.mark.parametrize("language", list(SupportedLanguage))
+def test_what_is_told_about_a_template_of_the_other_kind_names_the_command_that_lists_everything(
+    language: SupportedLanguage,
+) -> None:
+    command = lookup(language, "commands.templates.name")
+    assert command is not None
+
+    text = _text(language, "import.other_kind", kind=_text(language, "kind.container"))
+
+    assert f"`/{command}`" in text and _text(language, "kind.container") in text

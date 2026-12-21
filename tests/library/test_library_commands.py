@@ -11,12 +11,14 @@ from core.i18n.translator import translate
 from features.misc.builder.library import commands as module
 from features.misc.builder.library.commands import TemplateCommands, find_entry, template_suggestions
 from features.misc.builder.library.core.models import LibraryError, TemplateKey
+from features.misc.builder.library.ui.actions import open_action
 from features.misc.builder.library.ui.dialogs import modals
 from features.misc.builder.library.ui.screen import LibraryView
 from features.misc.builder.library.ui.session import COMMAND_ACTIONS, LibrarySession, TemplateAction
 from features.misc.builder.library.ui.template_screens import load_catalog
 from tests.interactive.screen_support import LANGUAGE, view_text
 from tests.library_support import GUILD, OTHER_USER, USER, FakeLibraryDb, catalog_of, fake_interaction
+from tests.shared_support import stub
 
 HEAD = "builder.library"
 
@@ -68,6 +70,15 @@ def test_there_is_one_command_and_nothing_else(cog: TemplateCommands) -> None:
     assert all(not parameter.required for parameter in command.parameters)
     assert [choice.value for choice in command.parameters[0].choices] == [action.value for action in COMMAND_ACTIONS]
     assert command.parameters[1].autocomplete is True
+
+
+def test_export_is_offered_right_after_import(cog: TemplateCommands) -> None:
+    (command,) = cog.get_app_commands()
+    assert isinstance(command, app_commands.Command)
+
+    choices = [choice.value for choice in command.parameters[0].choices]
+
+    assert choices.index(TemplateAction.EXPORT.value) == choices.index(TemplateAction.IMPORT.value) + 1
 
 
 def test_the_command_is_for_servers_and_for_whoever_may_use_the_builders(cog: TemplateCommands) -> None:
@@ -291,3 +302,47 @@ async def test_a_modal_of_the_screen_changes_the_screen_in_place(library_db: Fak
 
     assert "Renamed" in view_text(submitted.response.edit_message.await_args.kwargs["view"])
     submitted.response.send_message.assert_not_awaited()
+
+
+# ------------------------------------------------------------------ the export
+
+
+async def test_the_export_action_sends_the_file_of_the_template_that_was_named(
+    cog: TemplateCommands, library_db: FakeLibraryDb
+) -> None:
+    library_db.add_embed("Other")
+    template = library_db.add_embed("Welcome")
+    interaction = fake_interaction()
+
+    await _callback(cog)(cog, interaction, TemplateAction.EXPORT.value, f"e:{template}")
+
+    sent = interaction.response.send_message.await_args
+    assert sent.args[0] == _text("export.done", name="Welcome")
+    assert sent.kwargs["file"].filename == "Welcome.json" and sent.kwargs["ephemeral"] is True
+    assert "view" not in sent.kwargs  # the file is the answer - no screen is opened
+    interaction.response.send_modal.assert_not_awaited()
+
+
+@pytest.mark.usefixtures("library_db")
+async def test_the_export_action_without_a_template_opens_the_screen_and_asks_for_one(cog: TemplateCommands) -> None:
+    interaction = fake_interaction()
+
+    await _callback(cog)(cog, interaction, TemplateAction.EXPORT.value)
+
+    assert _text("picker.nothing_chosen") in view_text(_screen(interaction))
+    assert "file" not in interaction.response.send_message.await_args.kwargs
+
+
+async def test_an_export_of_a_template_that_is_gone_shows_the_screen_with_the_reason(library_db: FakeLibraryDb) -> None:
+    library_db.add_embed("Welcome")
+    session = _session()
+    await load_catalog(session)
+    entry = catalog_of(session).entries[0]
+    library_db.rows.clear()  # deleted since the screen listed it
+    interaction, after = fake_interaction(), stub()
+
+    await open_action(session, interaction, TemplateAction.EXPORT, entry, after)
+
+    interaction.response.send_message.assert_not_awaited()
+    after.assert_awaited_once()
+    assert after.await_args.args[1] is None and "Template Not Found" in after.await_args.args[2]

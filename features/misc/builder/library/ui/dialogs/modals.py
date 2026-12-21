@@ -7,13 +7,14 @@ from discord.ui import ChannelSelect, FileUpload, Label, Modal, Select, TextDisp
 
 from core.discord_api.limits import MAX_FOLDER_NAME_LENGTH, MAX_IMPORT_BYTES
 from features.misc.builder.channels import TARGET_CHANNEL_TYPES, resolve_selected_channel
+from features.misc.builder.interactive.models import PayloadKind
 from features.misc.builder.library.core import filters, service
 from features.misc.builder.library.core.messages import error_text, lt
 from features.misc.builder.library.core.models import Folder, LibraryEntry, LibraryError, TemplateScope
 from features.misc.builder.library.core.permissions import Requester
 from features.misc.builder.library.operations import sending, transfer
 from features.misc.builder.library.ui.session import LibrarySession
-from features.misc.builder.library.ui.template_screens import requester_of
+from features.misc.builder.library.ui.template_screens import CatalogSession, requester_of
 from features.misc.builder.templates import DEFAULT_FOLDER_EMOJI, MAX_TEMPLATE_NAME_LENGTH
 from features.misc.builder.validation import convert_to_emoji
 
@@ -35,7 +36,7 @@ UNSORTED_VALUE: str = "none"
 """The value of the option of the folder dropdown that stands for no folder."""
 
 
-def _scope_select(session: LibrarySession, current: TemplateScope) -> Select:
+def _scope_select(session: CatalogSession, current: TemplateScope) -> Select:
     """The dropdown that asks whose template (or folder) it is - made for those who may change the server's."""
     language = session.language
     return Select(
@@ -57,10 +58,11 @@ def _chosen_scope(select: Select | None) -> TemplateScope:
     return TemplateScope(select.values[0]) if select is not None and select.values else TemplateScope.PERSONAL
 
 
-class _LibraryModal(Modal):
-    """What the modals of the template screen have in common: who asks, and what happens when they are done."""
+class _CatalogModal(Modal):
+    """What the modals that work in a builder as well as on the template screen have in common: who asks (and which
+    templates they can use), and what happens when they are done."""
 
-    def __init__(self, session: LibrarySession, after: After, *, title_key: str) -> None:
+    def __init__(self, session: CatalogSession, after: After, *, title_key: str) -> None:
         """`title_key` names the title of the modal in the locale of the library."""
         super().__init__(title=lt(session.language, title_key))
         self.session = session
@@ -74,6 +76,16 @@ class _LibraryModal(Modal):
             await self.after(interaction, None, error_text(self.language, problem))
             return
         await self.after(interaction, done, None)
+
+
+class _LibraryModal(_CatalogModal):
+    """What the modals that belong to the template screen of the library alone have in common: they know that screen."""
+
+    session: LibrarySession
+
+    def __init__(self, session: LibrarySession, after: After, *, title_key: str) -> None:
+        """`title_key` names the title of the modal in the locale of the library."""
+        super().__init__(session, after, title_key=title_key)
 
 
 class DuplicateModal(_LibraryModal):
@@ -300,12 +312,15 @@ class DeleteFolderModal(_LibraryModal):
         await self.finish(interaction, problem, lt(self.language, "done.folder_deleted", name=self.folder.name))
 
 
-class ImportModal(_LibraryModal):
-    """Asks for a file made by "export" - and, for those who manage the server, whose template it becomes."""
+class ImportModal(_CatalogModal):
+    """Asks for a file made by "export" - and, for those who manage the server, whose template it becomes. It works the
+    same on the template screen of the library and in the builders."""
 
-    def __init__(self, session: LibrarySession, after: After) -> None:
-        """Create the modal."""
+    def __init__(self, session: CatalogSession, after: After, *, listed: PayloadKind | None = None) -> None:
+        """`listed` is the one kind of template the screen lists, if it lists one only (a builder does): a file of the other
+        kind is imported all the same, and the text that tells so says where to find the template."""
         super().__init__(session, after, title_key="modals.import.title")
+        self.listed = listed
         self.file_upload: FileUpload = FileUpload(min_values=1, max_values=1)
         self.add_item(
             Label(
@@ -322,9 +337,13 @@ class ImportModal(_LibraryModal):
 
     async def on_submit(self, interaction: Interaction) -> None:
         """Read the file and save the template it holds."""
-        language, guild = self.language, interaction.guild
+        language, guild, listed = self.language, interaction.guild, self.listed
         assert guild is not None
-        attachment = self.file_upload.values[0]
+        uploaded = self.file_upload.values
+        if not uploaded:  # Discord asks for a file before it lets the modal go - but nothing is trusted that is not checked
+            await self.finish(interaction, LibraryError.IMPORT_INVALID, "")
+            return
+        attachment = uploaded[0]
         if attachment.size > MAX_IMPORT_BYTES:
             await self.finish(interaction, LibraryError.IMPORT_TOO_LARGE, "")
             return
@@ -352,6 +371,9 @@ class ImportModal(_LibraryModal):
                 return
 
             text = lt(language, "import.done", name=imported.name)
+            kind = service.payload_kind(imported.payload)
+            if listed is not None and kind is not listed:
+                text += f"\n{lt(language, 'import.other_kind', kind=lt(language, f'kind.{kind.value}'))}"
             if imported.left_out:
                 text += f"\n{lt(language, 'import.left_out', count=imported.left_out)}"
             if imported.dropped:

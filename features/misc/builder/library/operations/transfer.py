@@ -1,17 +1,21 @@
+import io
 import json
 from dataclasses import dataclass
 from typing import Any
 
-from discord import Guild
+from discord import File, Guild, Interaction
 
 from core.discord_api.limits import MAX_EMBED_COUNT, MAX_IMPORT_BYTES, MAX_MESSAGE_CONTENT
+from core.enums.language import SupportedLanguage
 from features.misc.builder.container.models import MAX_USER_COMPONENTS
 from features.misc.builder.container.util.templates import node_to_data, nodes_from_data
 from features.misc.builder.container.util.tree import non_empty_nodes, total_cost
 from features.misc.builder.embed.util.templates import rebuild_embed
 from features.misc.builder.interactive.draft import BUTTONS_PER_ROW, InteractiveLibrary, ItemDraft
 from features.misc.builder.library.core import service
-from features.misc.builder.library.core.models import LibraryError
+from features.misc.builder.library.core.messages import lt
+from features.misc.builder.library.core.models import LibraryEntry, LibraryError
+from features.misc.builder.library.core.permissions import Requester
 from features.misc.builder.library.core.service import ContainerPayload, EmbedPayload, Payload, StoredRecord
 from features.misc.builder.session import WebhookSender
 from features.misc.builder.templates import DEFAULT_TEMPLATE_ICON, MAX_TEMPLATE_ICON_LENGTH
@@ -62,6 +66,25 @@ def export_file_name(record: StoredRecord) -> str:
     """A name for the file of a template, safe for any file system."""
     cleaned = "".join(character if character.isalnum() or character in "-_" else "-" for character in record.name)
     return f"{cleaned.strip('-')[:50] or 'template'}.json"
+
+
+async def send_export(
+    interaction: Interaction, language: SupportedLanguage, requester: Requester, entry: LibraryEntry
+) -> LibraryError | None:
+    """Answer the interaction with the template as a file - in a message only the person sees - which says how to import
+    it again. This is what every "export" does, on every screen. The reason it cannot be sent (it is gone, or no longer
+    the person's), if there is one: the interaction is not answered then."""
+    record = await service.load_record(requester, entry.key)
+    if isinstance(record, LibraryError):
+        return record
+
+    data = export_template(record)
+    await interaction.response.send_message(
+        lt(language, "export.done", name=entry.name),
+        file=File(io.BytesIO(data), filename=export_file_name(record)),
+        ephemeral=True,
+    )
+    return None
 
 
 def _interactive_count(node: object) -> int:

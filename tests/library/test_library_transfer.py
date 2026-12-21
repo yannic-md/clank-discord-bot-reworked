@@ -6,11 +6,15 @@ import pytest
 from core.db.repositories.container_builder.container_template_repository import ContainerTemplateRecord
 from core.db.repositories.embed_builder.embed_template_repository import EmbedTemplateRecord
 from core.discord_api.limits import MAX_IMPORT_BYTES
-from features.misc.builder.library.core.models import LibraryError
+from core.i18n.translator import translate
+from features.misc.builder.interactive.models import PayloadKind
+from features.misc.builder.library.core import service
+from features.misc.builder.library.core.models import LibraryEntry, LibraryError, TemplateKey
 from features.misc.builder.library.core.service import ContainerPayload, EmbedPayload
 from features.misc.builder.library.operations import transfer
 from features.misc.builder.templates import DEFAULT_TEMPLATE_ICON
-from tests.library_support import fake_guild
+from tests.interactive.screen_support import LANGUAGE
+from tests.library_support import FakeLibraryDb, fake_guild, fake_interaction, requester
 
 GUILD = fake_guild(emojis=[])
 LINK = {"kind": "link", "label": "Docs", "url": "https://example.com"}
@@ -228,3 +232,38 @@ def test_a_stored_template_tells_whether_it_has_interactive_items() -> None:
     assert transfer.has_interactive_items(_embed_record(rows_data=[[LINK, BUTTON]]))
     assert not transfer.has_interactive_items(_container_record())
     assert transfer.has_interactive_items(_container_record(components_data=[{"kind": "action_row", "items": [SELECT]}]))
+
+
+# ------------------------------------------------------------------ sending the file
+
+
+async def _entry_of(template: int) -> LibraryEntry:
+    """The entry of an embed template of the user, as the library lists it."""
+    found = await service.get_entry(requester(), TemplateKey(PayloadKind.EMBED, template))
+    assert isinstance(found, LibraryEntry)
+    return found
+
+
+async def test_an_export_answers_with_the_file_in_a_message_only_the_person_sees(library_db: FakeLibraryDb) -> None:
+    entry = await _entry_of(library_db.add_embed("Welcome"))
+    interaction = fake_interaction()
+
+    problem = await transfer.send_export(interaction, LANGUAGE, requester(), entry)
+
+    assert problem is None
+    sent = interaction.response.send_message.await_args
+    assert sent.args[0] == translate(LANGUAGE, "builder.library.export.done", name="Welcome")
+    assert sent.kwargs["ephemeral"] is True and sent.kwargs["file"].filename == "Welcome.json"
+    imported = transfer.import_template(sent.kwargs["file"].fp.read(), GUILD)  # it is what an import takes
+    assert not isinstance(imported, LibraryError) and imported.name == "Welcome"
+
+
+async def test_an_export_of_a_template_that_is_gone_says_why_and_answers_nothing(library_db: FakeLibraryDb) -> None:
+    entry = await _entry_of(library_db.add_embed("Welcome"))
+    library_db.rows.clear()
+    interaction = fake_interaction()
+
+    problem = await transfer.send_export(interaction, LANGUAGE, requester(), entry)
+
+    assert problem is LibraryError.NOT_FOUND
+    interaction.response.send_message.assert_not_awaited()  # the caller still has the answer to give

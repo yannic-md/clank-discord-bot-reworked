@@ -137,6 +137,7 @@
   },
   "import": {
     "done": "`✅` ~ **`{name}`** wurde importiert.",
+    "other_kind": "`ℹ️` ~ Das ist eine **{kind}**-Vorlage: Sie steht hier nicht zur Auswahl - du findest sie unter `/vorlagen` und im passenden Builder.",
     "left_out": {
       "one": "`⚠️` ~ `1` Button oder Dropdown mit Aktionen wurde weggelassen.",
       "other": "`⚠️` ~ `{count}` Buttons oder Dropdowns mit Aktionen wurden weggelassen."

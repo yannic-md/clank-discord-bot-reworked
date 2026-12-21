@@ -11,12 +11,13 @@ from features.misc.builder.library.ui.state import PickerState
 
 
 class TemplateAction(StrEnum):
-    """What can be done on the template screen that asks for something first (and so opens a modal). The values are the
-    choices of the command."""
+    """What can be done on the template screen that asks for something first (and so opens a modal) - or, for an export,
+    sends the file at once. The values are the choices of the command."""
 
     SEARCH = "search"
     NEW_FOLDER = "new_folder"
     IMPORT = "import"
+    EXPORT = "export"
     EDIT = "edit"
     DUPLICATE = "duplicate"
     SEND = "send"
@@ -29,6 +30,7 @@ COMMAND_ACTIONS: tuple[TemplateAction, ...] = (
     TemplateAction.SEARCH,
     TemplateAction.NEW_FOLDER,
     TemplateAction.IMPORT,
+    TemplateAction.EXPORT,
     TemplateAction.EDIT,
     TemplateAction.DUPLICATE,
     TemplateAction.SEND,
@@ -37,6 +39,7 @@ COMMAND_ACTIONS: tuple[TemplateAction, ...] = (
 """The actions the command offers as an argument. The two on a folder are done on the screen, with the folder chosen."""
 TEMPLATE_ACTIONS: frozenset[TemplateAction] = frozenset(
     {
+        TemplateAction.EXPORT,
         TemplateAction.EDIT,
         TemplateAction.DUPLICATE,
         TemplateAction.SEND,

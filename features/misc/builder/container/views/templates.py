@@ -13,6 +13,8 @@ from features.misc.builder.container.translations import t, ts
 from features.misc.builder.container.util.templates import nodes_from_data
 from features.misc.builder.container.util.tree import component_media_urls, count_nodes
 from features.misc.builder.container.views.base import BuilderLayoutView, info_container, show, track_active_view
+from features.misc.builder.container.views.overwrite import OverwriteView
+from features.misc.builder.interactive.editor.screens.controls import Callback
 from features.misc.builder.interactive.editor.screens.spec import Control
 from features.misc.builder.interactive.models import PayloadKind
 from features.misc.builder.interactive.outgoing.template_text import SaveStatus
@@ -20,7 +22,14 @@ from features.misc.builder.library.core import service
 from features.misc.builder.library.core.messages import error_text
 from features.misc.builder.library.core.models import LibraryEntry, LibraryError
 from features.misc.builder.library.ui.picker import TemplatePicker
-from features.misc.builder.library.ui.rows import action_row, delete_callback, favourite_callback, tools_row
+from features.misc.builder.library.ui.rows import (
+    action_row,
+    delete_callback,
+    export_callback,
+    favourite_callback,
+    import_callback,
+    tools_row,
+)
 from features.misc.builder.library.ui.size import items_size
 from features.misc.builder.library.ui.template_screens import (
     current_catalog,
@@ -105,7 +114,8 @@ class TemplatesView(BuilderLayoutView):
             self.add_error(error)
 
     def _buttons(self, chosen: LibraryEntry | None) -> list[Control]:
-        """The first row: back, save and delete."""
+        """The first row: back, save and delete - and, like on the screen of the library, import while no template is chosen
+        and export once one is."""
         language = self.session.language
 
         async def on_back(interaction: Interaction) -> None:
@@ -124,7 +134,9 @@ class TemplatesView(BuilderLayoutView):
             ts(language, "buttons.template_delete"),
         )
         callbacks = (on_back, on_save, delete_callback(self.session, self._redraw))
-        return action_row(labels, callbacks, chosen=chosen)
+        on_import = import_callback(self.session, PayloadKind.CONTAINER, self._show_after_modal, self._ask_overwrite)
+        on_export = export_callback(self.session, self._redraw)
+        return action_row(language, labels, callbacks, chosen=chosen, on_import=on_import, on_export=on_export)
 
     def _tools(self, chosen: LibraryEntry | None) -> list[Control]:
         """The second row: the search, the favourite star of the chosen template and - if there are several - the pages."""
@@ -138,6 +150,18 @@ class TemplatesView(BuilderLayoutView):
     async def _show_again(self, interaction: Interaction) -> None:
         """Show the screen again, with what the picker was told."""
         await show(interaction, TemplatesView(self.session))
+
+    async def _show_after_modal(self, interaction: Interaction, notice: str | None, error: str | None, /) -> None:
+        """Show the screen again once a modal of the library (the import) is done: with a green box for what it did, or a
+        red one for what went wrong."""
+        status: Container | None = Container(TextDisplay(notice), accent_colour=Colour.green()) if notice else None
+        await show(interaction, TemplatesView(self.session, status=status, error=error))
+
+    async def _ask_overwrite(
+        self, interaction: Interaction, name: str, on_confirm: Callback, on_cancel: Callback, /
+    ) -> None:
+        """Ask whether the template `name` is to be replaced by the one that was imported."""
+        await show(interaction, OverwriteView(self.session, name, on_confirm=on_confirm, on_cancel=on_cancel))
 
     async def _on_template(self, interaction: Interaction, entry: LibraryEntry) -> None:
         """Replace the current components with the chosen template and report skipped components."""

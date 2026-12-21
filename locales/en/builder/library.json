@@ -137,6 +137,7 @@
   },
   "import": {
     "done": "`✅` ~ **`{name}`** was imported.",
+    "other_kind": "`ℹ️` ~ This is a **{kind}** template: It is not listed here - you will find it with `/templates` and in the matching builder.",
     "left_out": {
       "one": "`⚠️` ~ `1` button or dropdown with actions was left out.",
       "other": "`⚠️` ~ `{count}` buttons or dropdowns with actions were left out."

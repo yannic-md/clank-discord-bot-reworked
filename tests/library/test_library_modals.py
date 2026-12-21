@@ -11,6 +11,7 @@ from discord.ui import Modal, TextDisplay
 from core.discord_api.limits import MAX_IMPORT_BYTES, MAX_MODAL_TITLE
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
+from features.misc.builder.interactive.models import PayloadKind
 from features.misc.builder.library.core.models import Folder, LibraryError, TemplateCatalog, TemplateScope
 from features.misc.builder.library.ui.dialogs import modals
 from features.misc.builder.library.ui.session import LibrarySession
@@ -604,6 +605,17 @@ async def test_a_file_that_cannot_be_used_is_refused(library_db: FakeLibraryDb, 
     assert expected in str(_result(after)[1]) and library_db.rows == {}
 
 
+async def test_an_import_that_arrives_without_a_file_is_refused(library_db: FakeLibraryDb) -> None:
+    session = await _session()
+    after = stub()
+    modal = modals.ImportModal(session, after)
+    modal.file_upload = _upload()  # nothing was uploaded
+
+    await modal.on_submit(fake_interaction())
+
+    assert "Invalid File" in str(_result(after)[1]) and library_db.rows == {}
+
+
 async def _asked(*, manage_guild: bool = False, scope: str | None = None) -> AsyncMock:
     """Import the file of `_document` and give back the screen's `after` - which is asked before something is replaced."""
     session = await _session(manage_guild=manage_guild)
@@ -703,6 +715,25 @@ async def test_an_import_beyond_the_limit_is_refused(library_db: FakeLibraryDb, 
     after = await _import(_file(_document()))
 
     assert "Too Many Templates" in str(_result(after)[1]) and len(library_db.rows) == 1
+
+
+@pytest.mark.parametrize(
+    ("listed", "hint"),
+    [(PayloadKind.EMBED, False), (PayloadKind.CONTAINER, True), (None, False)],
+)
+async def test_an_import_says_where_to_find_a_template_the_screen_does_not_list(
+    library_db: FakeLibraryDb, listed: PayloadKind | None, hint: bool
+) -> None:
+    session = await _session()
+    after = stub()
+    modal = modals.ImportModal(session, after, listed=listed)  # a builder lists the templates of one kind only
+    modal.file_upload = _upload(_file(_document()))  # a file with an embed template
+
+    await modal.on_submit(fake_interaction())
+
+    notice = str(_result(after)[0])
+    assert _text("import.done", name="Imported") in notice and len(library_db.rows) == 1
+    assert (_text("import.other_kind", kind=_text("kind.embed")) in notice) is hint
 
 
 def test_the_scope_of_a_modal_that_asks_for_none_is_the_users_own() -> None:

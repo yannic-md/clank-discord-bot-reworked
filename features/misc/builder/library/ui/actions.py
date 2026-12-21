@@ -1,9 +1,9 @@
 from discord import Interaction
 from discord.ui import Modal
 
-from features.misc.builder.library.core.messages import lt
+from features.misc.builder.library.core.messages import error_text, lt
 from features.misc.builder.library.core.models import Folder, LibraryEntry
-from features.misc.builder.library.operations import usage
+from features.misc.builder.library.operations import transfer, usage
 from features.misc.builder.library.ui.dialogs.modals import (
     After,
     DeleteFolderModal,
@@ -17,7 +17,7 @@ from features.misc.builder.library.ui.dialogs.modals import (
 )
 from features.misc.builder.library.ui.picker import SearchModal
 from features.misc.builder.library.ui.session import FOLDER_ACTIONS, TEMPLATE_ACTIONS, LibrarySession, TemplateAction
-from features.misc.builder.library.ui.template_screens import usage_warning
+from features.misc.builder.library.ui.template_screens import requester_of, usage_warning
 
 
 def chosen_folder(session: LibrarySession) -> Folder | None:
@@ -46,6 +46,13 @@ async def open_action(
     if (action in TEMPLATE_ACTIONS and entry is None) or (action in FOLDER_ACTIONS and folder is None):
         key = "picker.nothing_chosen" if action in TEMPLATE_ACTIONS else "picker.no_folder"
         await after(interaction, None, lt(language, key))
+        return
+
+    if action is TemplateAction.EXPORT:
+        assert entry is not None
+        problem = await transfer.send_export(interaction, language, requester_of(session), entry)
+        if problem is not None:
+            await after(interaction, None, error_text(language, problem))
         return
 
     modal: Modal

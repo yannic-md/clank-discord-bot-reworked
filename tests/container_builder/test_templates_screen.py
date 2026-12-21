@@ -199,7 +199,12 @@ async def test_the_buttons_are_in_two_rows_above_the_dropdowns(
     rows = _rows(await _screen(session))
 
     assert rows == [
-        [ts(LANGUAGE, "buttons.back"), ts(LANGUAGE, "buttons.template_save"), ts(LANGUAGE, "buttons.template_delete")],
+        [
+            ts(LANGUAGE, "buttons.back"),
+            ts(LANGUAGE, "buttons.template_save"),
+            ts(LANGUAGE, "buttons.template_delete"),
+            translate(LANGUAGE, "builder.library.buttons.import"),  # (the export takes its place once a template is chosen)
+        ],
         [
             translate(LANGUAGE, "builder.library.picker.search"),
             translate(LANGUAGE, "builder.library.buttons.favourite"),

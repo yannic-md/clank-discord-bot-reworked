@@ -1,12 +1,10 @@
 import contextlib
-import io
 from collections.abc import Awaitable, Callable
 
 from discord import (
     AllowedMentions,
     ButtonStyle,
     Colour,
-    File,
     HTTPException,
     Interaction,
     Message,
@@ -325,16 +323,9 @@ class LibraryView(LayoutView):
             await self._nothing_chosen(interaction)
             return
 
-        record = await service.load_record(requester_of(session), entry.key)
-        if isinstance(record, LibraryError):
-            await self._refused(interaction, record)
-            return
-        data = transfer.export_template(record)
-        await interaction.response.send_message(
-            lt(session.language, "export.done", name=entry.name),
-            file=File(io.BytesIO(data), filename=transfer.export_file_name(record)),
-            ephemeral=True,
-        )
+        problem = await transfer.send_export(interaction, session.language, requester_of(session), entry)
+        if problem is not None:
+            await self._refused(interaction, problem)
 
     # ------------------------------------------------------------------ the end of the screen
 

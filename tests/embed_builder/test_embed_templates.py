@@ -147,6 +147,7 @@ async def test_the_buttons_are_in_two_rows_above_the_dropdowns(session: BuilderS
         _tr("builder.buttons.back"),
         _tr("builder.buttons.template_save"),
         _tr("builder.buttons.template_delete"),
+        _tr("builder.library.buttons.import"),  # (the export takes its place once a template is chosen)
     ]
     assert _labels(view, 1) == [
         _tr("builder.library.picker.search"),

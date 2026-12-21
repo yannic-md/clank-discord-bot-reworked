@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Protocol
 
-from discord import Member
+from discord import Interaction, Member
 
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
@@ -9,7 +9,7 @@ from features.misc.builder.library.core import service
 from features.misc.builder.library.core.messages import error_text, lt
 from features.misc.builder.library.core.models import LibraryEntry, LibraryError, TemplateCatalog
 from features.misc.builder.library.core.permissions import Requester, can_edit_server_library
-from features.misc.builder.library.operations import usage
+from features.misc.builder.library.operations import transfer, usage
 from features.misc.builder.library.ui.state import PickerState
 
 MAX_LISTED_USAGES: int = 5
@@ -83,6 +83,21 @@ async def toggle_favourite(session: TemplateSession) -> str | None:
     problem = await service.set_favourite(requester_of(session), entry.key, not entry.favourite)
     await reload_catalog(session)
     return error_text(language, problem) if problem is not None else None
+
+
+async def export_chosen(interaction: Interaction, session: TemplateSession) -> str | None:
+    """Send the chosen template as a file, in a message only the person sees. The text of the problem, if there is one -
+    nothing was sent then, and the interaction is still to be answered."""
+    language = session.language
+    entry = current_catalog(session).entry(session.picker.selected)
+    if entry is None:
+        return translate(language, "builder.errors.no_template_selected")
+
+    problem = await transfer.send_export(interaction, language, requester_of(session), entry)
+    if problem is None:
+        return None
+    await reload_catalog(session)  # it is gone, or no longer the person's
+    return error_text(language, problem)
 
 
 async def delete_chosen(session: TemplateSession) -> DeleteOutcome:
