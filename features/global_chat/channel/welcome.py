@@ -2,6 +2,7 @@ import logging
 from logging import Logger
 
 from discord import (
+    AllowedMentions,
     ButtonStyle,
     Client,
     Colour,
@@ -33,7 +34,7 @@ from features.global_chat.common.banner import banner_gallery
 from features.global_chat.common.ids import new_message_id, utc_now
 from features.global_chat.common.permissions import bot_invite_url
 from features.global_chat.common.registry import GuildConfig, GuildRegistry
-from features.global_chat.common.sanitize import shorten
+from features.global_chat.common.sanitize import neutralise_mentions, shorten
 from features.global_chat.common.stats import ServerStats, StatsService
 from features.global_chat.config import INTRO_ACCENT_COLOUR, WELCOME_ACCENT_COLOUR, WELCOME_AWAY_HOURS
 from features.global_chat.delivery.engine import DeliveryQueue
@@ -75,7 +76,7 @@ def welcome_message(
         people: int = max(0, stats.member_count - (stats.bot_count or 0))
         lines.append(translate(language, "global_chat.welcome.members", members=format_number(language, people)))
         if stats.description:
-            quote: str = " ".join(shorten(stats.description, DESCRIPTION_LIMIT).split())
+            quote: str = " ".join(neutralise_mentions(shorten(stats.description, DESCRIPTION_LIMIT)).split())
             lines.extend(("", translate(language, "global_chat.welcome.description", text=quote)))
 
     if join_url:
@@ -162,7 +163,7 @@ class WelcomeService:
         assert bot_user is not None
         view: LayoutView = intro_view(language, bot_invite_url(bot_user.id))
         try:
-            message: Message = await channel.send(view=view)
+            message: Message = await channel.send(view=view, allowed_mentions=AllowedMentions.none())
         except Forbidden, HTTPException:
             logger.info("Could not send the Global-Chat introduction")
             return False

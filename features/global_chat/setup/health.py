@@ -2,7 +2,7 @@ import logging
 from logging import Logger
 from typing import Protocol
 
-from discord import Client, Forbidden, HTTPException, Member, User
+from discord import AllowedMentions, Client, Forbidden, HTTPException, Member, User
 from discord.abc import Messageable
 
 from core.db.repositories.global_chat.guild_repository import set_guild_status
@@ -36,7 +36,7 @@ async def notify_admins(client: Client, config: GuildConfig, reason: str) -> boo
     channel = client.get_channel(config.channel_id)
     if isinstance(channel, Messageable):
         try:
-            await channel.send(text)
+            await channel.send(text, allowed_mentions=AllowedMentions.none())
         except Forbidden, HTTPException:
             pass
         else:
@@ -53,10 +53,10 @@ async def notify_admins(client: Client, config: GuildConfig, reason: str) -> boo
 
     try:
         if owner is not None:
-            await owner.send(text)
+            await owner.send(text, allowed_mentions=AllowedMentions.none())
         else:
             assert owner_id is not None
-            await (await client.fetch_user(owner_id)).send(text)
+            await (await client.fetch_user(owner_id)).send(text, allowed_mentions=AllowedMentions.none())
     except Forbidden, HTTPException:
         logger.info("Could not tell the owner of server %s that its Global-Chat stopped", config.guild_id)
         return False

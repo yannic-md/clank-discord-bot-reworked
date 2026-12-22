@@ -24,7 +24,7 @@ from features.global_chat.common.channels import partial_message
 from features.global_chat.common.ids import new_message_id, utc_now
 from features.global_chat.common.permissions import own_invite_url
 from features.global_chat.common.registry import GuildConfig, GuildRegistry
-from features.global_chat.common.sanitize import message_text
+from features.global_chat.common.sanitize import message_text, ping_only
 from features.global_chat.common.stats import StatsService
 from features.global_chat.config import (
     HINT_COOLDOWN_SECONDS,
@@ -331,7 +331,9 @@ class MessagePipeline:
         variables: dict[str, Any] = {"mention": message.author.mention, **verdict.variables}
         text: str = translate(config.language, f"global_chat.hint.{verdict.hint_key}", **variables)
         try:
-            await message.channel.send(text, delete_after=HINT_LIFETIME_SECONDS)
+            await message.channel.send(
+                text, delete_after=HINT_LIFETIME_SECONDS, allowed_mentions=ping_only(message.author.id)
+            )
         except Forbidden, HTTPException:
             logger.info("Could not send a hint in channel %s", message.channel.id)
 

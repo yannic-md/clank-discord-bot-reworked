@@ -35,7 +35,7 @@ from features.global_chat.safety.guards import (
     prefix_command_guard,
 )
 from tests.global_chat.message_support import make_message
-from tests.global_chat.queue_support import ManualClock, ScriptedSender, last_await, make_queue, settle
+from tests.global_chat.queue_support import ManualClock, ScriptedSender, last_await, make_queue, pinged, settle
 from tests.global_chat.runtime_support import NOW, connect
 
 GERMAN, ENGLISH = SupportedLanguage.GERMAN, SupportedLanguage.ENGLISH
@@ -278,6 +278,7 @@ async def test_a_message_that_comes_too_soon_is_deleted_and_the_user_is_told_onc
     text = last_await(second.channel.send)
     assert text.args[0] == translate(ENGLISH, "global_chat.hint.cooldown", mention="<@5>", seconds=3)
     assert text.kwargs["delete_after"] > 0
+    assert pinged(second.channel.send) == {"parse": [], "users": [5]}  # the user it is for - and nobody else
     third.channel.send.assert_not_awaited()  # the hint itself cannot be spammed
 
 

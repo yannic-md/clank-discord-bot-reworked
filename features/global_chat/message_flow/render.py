@@ -7,7 +7,7 @@ from discord.utils import escape_markdown
 from core.discord_api.limits import MAX_EMBED_DESCRIPTION, MAX_EMBED_FIELD_VALUE, MAX_EMBED_GLOBAL_TEXT
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
-from features.global_chat.common.sanitize import present, shorten
+from features.global_chat.common.sanitize import neutralise_everyone, neutralise_mentions, present, shorten
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.config import (
     EMBED_FOOTER_NAME_LIMIT,
@@ -41,7 +41,7 @@ LINKS_FIELD_NAME: str = "\u2800\u2800"
 def server_footer(stats: ServerStats, language: SupportedLanguage) -> str:
     """The footer that says where a message comes from: the server and how many members and bots it has (the bot count is
     left out while it is not known)."""
-    name: str = shorten(stats.name, EMBED_FOOTER_NAME_LIMIT)
+    name: str = neutralise_mentions(shorten(stats.name, EMBED_FOOTER_NAME_LIMIT))
     members: str = format_number(language, stats.member_count)
     if stats.bot_count is None:
         return translate(language, "global_chat.message.footer.members_only", server=name, members=members)
@@ -104,6 +104,7 @@ def plain_title(title: str) -> str:
     without any backslash or any character that turns the text around. Two of `~` or `|` in a row get a zero width space
     between them (so they are no strike-through or spoiler)."""
     text: str = _INVISIBLE.sub("", " ".join(title.split())).translate(_TITLE_LOOKALIKES)  # (a line break is a space first)
+    text = neutralise_everyone(text)  # (after the zero width characters went: they must not take this one away again)
     text = _LONE_UNDERSCORE.sub("\uff3f", text)
     return _DOUBLE.sub("\\1\u200b", text)
 
@@ -195,7 +196,9 @@ def render_user_message(message: ChatMessage, language: SupportedLanguage) -> Ou
     """
     profile: str = PROFILE_URL.format(user_id=message.author.user_id)
     main: Embed = Embed(
-        title=translate(language, "global_chat.message.title", name=escape_markdown(message.author.name)),
+        title=translate(
+            language, "global_chat.message.title", name=escape_markdown(neutralise_mentions(message.author.name))
+        ),
         url=profile,
         colour=Colour(MESSAGE_EMBED_COLOUR),
     )
@@ -210,7 +213,7 @@ def render_user_message(message: ChatMessage, language: SupportedLanguage) -> Ou
         links.append(translate(language, "global_chat.message.links.bot", url=message.bot_invite_url))
     if message.invite_url:
         links.append(translate(language, "global_chat.message.links.server", url=message.invite_url))
-    account: str = (message.author.username or message.author.name).replace("`", "'")
+    account: str = neutralise_mentions((message.author.username or message.author.name).replace("`", "'"))
     sent_by: str = translate(language, "global_chat.message.sent_by", username=account)
     value: str = "\n".join([" ".join(links), sent_by] if links else [sent_by])
     link_cards: list[LinkCard] = [card for card in message.cards if isinstance(card, LinkCard)]

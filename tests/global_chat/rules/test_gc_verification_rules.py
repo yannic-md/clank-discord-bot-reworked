@@ -22,7 +22,7 @@ from features.global_chat.rules.verification import VerificationService, Verific
 from features.global_chat.safety.guards import Verdict
 from tests.global_chat.command_support import patch_commands
 from tests.global_chat.message_support import make_message
-from tests.global_chat.queue_support import last_await, settle
+from tests.global_chat.queue_support import last_await, pinged, settle
 from tests.global_chat.runtime_support import NOW, connect, make_runtime
 
 GERMAN, ENGLISH = SupportedLanguage.GERMAN, SupportedLanguage.ENGLISH
@@ -155,6 +155,7 @@ async def test_the_first_message_of_a_new_user_is_held_and_they_get_one_prompt_i
     kwargs = last_await(message.channel.send).kwargs
     assert kwargs["reference"] is message
     assert kwargs["mention_author"] is False
+    assert pinged(message.channel.send) == {"parse": [], "users": [5]}  # the user is asked, nobody else is pinged
     view = kwargs["view"]
     assert "embeds" not in kwargs
     assert _all_text(view).startswith(translate(GERMAN, "global_chat.verification.title", mention="<@5>"))

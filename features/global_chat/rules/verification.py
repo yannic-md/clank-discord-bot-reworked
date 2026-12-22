@@ -13,6 +13,7 @@ from core.i18n.translator import translate
 from features.global_chat.common.banner import banner_gallery
 from features.global_chat.common.ids import utc_now
 from features.global_chat.common.registry import GuildConfig
+from features.global_chat.common.sanitize import ping_only
 from features.global_chat.config import VERIFICATION_ACCENT_COLOUR, VERIFICATION_TIMEOUT_SECONDS
 from features.global_chat.rules.rules import RulesBook
 from features.global_chat.safety.guards import Verdict
@@ -121,7 +122,9 @@ class VerificationService:
         prompt = _Prompt(message, None, view)
         self._prompts[user_id] = prompt
         try:
-            prompt.prompt = await message.channel.send(view=view, reference=message, mention_author=False)
+            prompt.prompt = await message.channel.send(
+                view=view, reference=message, mention_author=False, allowed_mentions=ping_only(user_id)
+            )
         except Forbidden, HTTPException:
             self._prompts.pop(user_id, None)
             logger.info("Could not send the verification prompt in channel %s", message.channel.id)

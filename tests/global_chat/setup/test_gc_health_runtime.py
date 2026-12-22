@@ -17,7 +17,7 @@ from features.global_chat.message_flow.model import InviteCard, LinkCard
 from features.global_chat.runtime import GlobalChatRuntime, get_runtime, init_runtime
 from features.global_chat.setup import health
 from features.global_chat.setup.health import mark_broken, notify_admins, reason_text
-from tests.global_chat.queue_support import last_await
+from tests.global_chat.queue_support import last_await, pinged
 from tests.global_chat.runtime_support import connect, make_runtime
 
 GERMAN = SupportedLanguage.GERMAN
@@ -73,6 +73,20 @@ async def test_the_admins_are_told_in_the_chat_channel_if_the_bot_can_still_writ
         "global_chat.setup.health.broken",
         reason=translate(GERMAN, "global_chat.setup.health.reason.webhook_deleted"),
     )
+    assert pinged(channel.send) == {"parse": []}
+
+
+async def test_a_reason_that_says_everyone_or_names_a_role_pings_nobody() -> None:
+    runtime = make_runtime()
+    config = connect(runtime)
+    channel = MagicMock(spec=Messageable)
+    channel.send = AsyncMock()
+    runtime.client.get_channel.return_value = channel
+
+    assert await notify_admins(runtime.client, config, "@everyone @here <@&5>") is True
+
+    assert "@everyone @here <@&5>" in last_await(channel.send).args[0]  # (an unknown reason is shown as it is)
+    assert pinged(channel.send) == {"parse": []}
 
 
 @pytest.mark.parametrize("channel", [None, "not a channel"])
@@ -87,6 +101,7 @@ async def test_the_owner_is_told_when_there_is_no_channel_to_write_in(channel: o
     assert await notify_admins(runtime.client, config, "forbidden") is True
 
     owner.send.assert_awaited_once()
+    assert pinged(owner.send) == {"parse": []}
 
 
 async def test_the_owner_is_told_when_the_bot_may_not_write_in_the_channel_any_more() -> None:
@@ -114,6 +129,7 @@ async def test_an_owner_that_is_not_cached_is_fetched() -> None:
     assert await notify_admins(runtime.client, config, "forbidden") is True
 
     runtime.client.fetch_user.assert_awaited_once_with(7)
+    assert pinged(owner.send) == {"parse": []}
 
 
 @pytest.mark.parametrize(

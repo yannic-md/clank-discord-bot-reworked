@@ -19,7 +19,7 @@ from features.global_chat.message_flow import mentions as mentions_module
 from features.global_chat.message_flow.mentions import MentionNotifier
 from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, Mention
 from features.global_chat.message_flow.render import render_user_message
-from tests.global_chat.queue_support import ManualClock, last_await, settle
+from tests.global_chat.queue_support import ManualClock, last_await, pinged, settle
 from tests.global_chat.runtime_support import NOW, connect
 from tests.shared_support import reread
 
@@ -217,6 +217,15 @@ async def test_the_dm_of_a_message_without_server_or_link_still_makes_sense(noti
     assert translate(GERMAN, "global_chat.mention_dm.unknown_server") in call.args[0]
     assert "discord.com/channels" not in call.args[0]
     assert len(call.kwargs["embeds"]) == 1 and call.kwargs["files"] == []
+
+
+async def test_the_dm_pings_nobody_whatever_the_message_says(notifying: Notifying) -> None:
+    chat = ChatMessage(100, ChatAuthor(5, "@everyone <@&9>", None), "@everyone @here", None, None)
+    notifying.schedule(chat=chat)
+
+    await notifying.notifier._send(notifying.notifier._notices.get_nowait())
+
+    assert pinged(notifying.user.send) == {"parse": []}
 
 
 async def test_a_user_who_is_not_cached_is_fetched_and_one_who_does_not_exist_is_skipped(notifying: Notifying) -> None:

@@ -122,3 +122,9 @@ def last_await(mock: Any) -> Any:
     """The arguments of the last await of an `AsyncMock` (it must have been awaited)."""
     assert mock.await_args is not None
     return mock.await_args
+
+
+def pinged(mock: Any) -> dict[str, Any]:
+    """Whom the last await of a send or edit lets Discord ping, as Discord is told: `parse` names the kinds that are pinged
+    as a whole (`everyone`, `roles`, `users`), `users` and `roles` the single ones by ID. `{"parse": []}` pings nobody."""
+    return dict(last_await(mock).kwargs["allowed_mentions"].to_dict())

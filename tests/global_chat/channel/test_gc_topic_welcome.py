@@ -18,6 +18,7 @@ from features.global_chat import config as config_module
 from features.global_chat.channel import welcome as welcome_module
 from features.global_chat.channel.welcome import WelcomeService, intro_view, welcome_message
 from features.global_chat.common.permissions import bot_invite_url
+from features.global_chat.common.sanitize import ZERO_WIDTH_SPACE
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.config import BANNER_URL, INTRO_ACCENT_COLOUR, WELCOME_ACCENT_COLOUR, WELCOME_AWAY_HOURS
 from features.global_chat.delivery.jobs import DeliveryAction
@@ -29,7 +30,7 @@ from features.global_chat.setup import setup_service
 from features.global_chat.setup.setup_service import SetupOutcome, SetupResult
 from tests.db_support import FakeSession, compiled, sql, use_session
 from tests.global_chat.command_support import patch_commands
-from tests.global_chat.queue_support import ScriptedSender, last_await, make_queue, settle
+from tests.global_chat.queue_support import ScriptedSender, last_await, make_queue, pinged, settle
 from tests.global_chat.runtime_support import NOW, connect, make_runtime
 
 GERMAN, ENGLISH = SupportedLanguage.GERMAN, SupportedLanguage.ENGLISH
@@ -183,6 +184,14 @@ def test_the_name_of_a_newcomer_cannot_end_the_code_it_is_shown_in() -> None:
     message = welcome_message(ENGLISH, None, "Evil` @everyone", None)
 
     assert "**Server name:** `Evil' @everyone`" in _texts(message.view)[0]
+
+
+def test_the_description_of_a_newcomer_cannot_ping_anybody_on_the_servers_that_read_it() -> None:
+    message = welcome_message(ENGLISH, _stats(description="Hi @everyone, @here and @HERE <@&5> <@6> <#7>"), "Server", None)
+
+    quote = _texts(message.view)[0].split("\n\n")[-1]
+    no_ping = f"@{ZERO_WIDTH_SPACE}"
+    assert quote == f"> Hi {no_ping}everyone, {no_ping}here and {no_ping}HERE @role @user #channel"
 
 
 def test_a_long_description_is_cut_and_stays_one_quoted_line() -> None:
@@ -370,6 +379,7 @@ async def test_the_new_server_reads_an_introduction_in_its_channel_and_it_is_pin
     invite, support = _buttons(SimpleNamespace(view=view))
     assert "client_id=999" in str(invite.url)  # the invite of this bot
     assert support.url == SUPPORT_URL
+    assert pinged(channel.send) == {"parse": []}
 
 
 @pytest.mark.parametrize("error", [Forbidden, HTTPException])

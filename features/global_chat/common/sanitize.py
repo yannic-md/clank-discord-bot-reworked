@@ -1,23 +1,36 @@
 import re
 from collections.abc import Iterable
 
-from discord import Message
+from discord import AllowedMentions, Message, Object
 
 _USER_MENTION = re.compile(r"<@!?\d+>")
 _ROLE_MENTION = re.compile(r"<@&\d+>")
 _CHANNEL_MENTION = re.compile(r"<#\d+>")
-_EVERYONE = re.compile(r"@(everyone|here)")
+# (Discord only pings the exact spelling, but nobody should have to rely on that)
+_EVERYONE = re.compile(r"@(everyone|here)", re.IGNORECASE)
 
 ZERO_WIDTH_SPACE: str = "​"
+
+
+def ping_only(user_id: int) -> AllowedMentions:
+    """What a message of the bot may ping: the one user it talks to (a hint, the question to accept the rules) and nobody
+    else - no role, no `@everyone`, no `@here`, whatever the text says. A message that pings nobody uses
+    `AllowedMentions.none()`."""
+    return AllowedMentions(everyone=False, roles=False, users=[Object(id=user_id)], replied_user=False)
+
+
+def neutralise_everyone(text: str) -> str:
+    """`@everyone` and `@here` get a zero width space: they are no pings any more (and look the same)."""
+    return _EVERYONE.sub(lambda match: f"@{ZERO_WIDTH_SPACE}{match.group(1)}", text)
 
 
 def neutralise_mentions(text: str) -> str:
     """Take the ping out of a text and replace what other servers could not resolve.
 
-    `@everyone` and `@here` get a zero width space (they are no pings any more), and a mention of a user, a role or a
+    `@everyone` and `@here` get a zero width space (see `neutralise_everyone`), and a mention of a user, a role or a
     channel - which other servers show as a raw ID or "unknown" - becomes a plain word.
     """
-    text = _EVERYONE.sub(lambda match: f"@{ZERO_WIDTH_SPACE}{match.group(1)}", text)
+    text = neutralise_everyone(text)
     text = _USER_MENTION.sub("@user", text)
     text = _ROLE_MENTION.sub("@role", text)
     return _CHANNEL_MENTION.sub("#channel", text)

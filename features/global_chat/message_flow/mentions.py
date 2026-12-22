@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from logging import Logger
 
-from discord import Client, File, Forbidden, HTTPException, NotFound
+from discord import AllowedMentions, Client, File, Forbidden, HTTPException, NotFound
 
 from core.db.repositories.global_chat.message_repository import MessageRecord
 from core.db.repositories.language.user_language_repository import get_user_language
@@ -137,6 +137,11 @@ class MentionNotifier:
         copy: OutgoingMessage = render_user_message(notice.chat, language)
         files: list[File] = [file.to_discord() for file in copy.files]
         try:
-            await user.send(shorten(text, MAX_DM_CONTENT), embeds=list(copy.embeds), files=files)
+            await user.send(
+                shorten(text, MAX_DM_CONTENT),
+                embeds=list(copy.embeds),
+                files=files,
+                allowed_mentions=AllowedMentions.none(),
+            )
         except Forbidden, HTTPException:
             return  # DMs are closed, or Discord refused: nobody is the worse for it

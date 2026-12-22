@@ -137,6 +137,7 @@ def test_the_cooldowns_use_the_values_of_the_config_by_default() -> None:
     ("raw", "expected"),
     [
         ("hi @everyone and @here", f"hi @{ZERO_WIDTH_SPACE}everyone and @{ZERO_WIDTH_SPACE}here"),
+        ("@Everyone @HERE @EveryOne", f"@{ZERO_WIDTH_SPACE}Everyone @{ZERO_WIDTH_SPACE}HERE @{ZERO_WIDTH_SPACE}EveryOne"),
         ("<@123> <@!456> hello", "@user @user hello"),
         ("<@&789> <#42>", "@role #channel"),
         ("plain text", "plain text"),
@@ -257,6 +258,21 @@ def test_the_name_and_the_quote_of_an_answer_cannot_format_the_field() -> None:
     assert len(title) < 256 and value.startswith("> ")
     long_title, long_value = reply_field(ReplyPreview("n" * 300, "q" * 400), ENGLISH)
     assert len(long_title) <= 100 and len(long_value) <= 160
+
+
+def test_what_makes_a_text_plain_does_not_take_the_mark_away_that_makes_everyone_no_ping() -> None:
+    no_ping = f"@{ZERO_WIDTH_SPACE}"
+
+    title, value = reply_field(ReplyPreview("@everyone", excerpt("@everyone and @HERE")), ENGLISH)
+
+    assert title.endswith(f" {no_ping}everyone") and value == f"> {no_ping}everyone and {no_ping}HERE"
+    assert plain_title("@here") == f"{no_ping}here"
+    (data,) = _embeds(
+        author=ChatAuthor(5, "@everyone <@&7>", None), origin=ServerStats(1, "@here <@3>", None, 5, None, None)
+    )
+    assert data["title"] == f"`👤` › {no_ping}everyone @role"  # (the name of the author)
+    assert data["footer"]["text"] == f"{no_ping}here @user (👥5)"  # (the name of the server)
+    assert data["fields"][0]["value"].endswith(f"Message sent by `{no_ping}everyone @role`")  # (no account name: the name)
 
 
 def test_a_message_is_an_embed_with_the_user_as_title_the_server_in_the_footer_and_the_links_below() -> None:
