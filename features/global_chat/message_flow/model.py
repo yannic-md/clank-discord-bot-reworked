@@ -56,6 +56,8 @@ class InviteCard:
     name: str
     members: int | None = None
     online: int | None = None
+    icon_url: str | None = None
+    """The picture of the server, `None` if it has none."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,5 +78,8 @@ class ChatMessage:
     reply: ReplyPreview | None = None
     cards: tuple[LinkCard | InviteCard, ...] = ()
     """Previews of the links and invites in the text (a message of a webhook does not unfurl them by itself)."""
-    bot_invite_url: str | None = None
-    """The link to add the bot to a server - the "Bot invite" link; `None` while the bot is not ready."""
+    avatar_file: OutgoingFile | None = None
+    """The picture of the author as it is drawn for a message, uploaded with a new message (`STATUS_AVATAR_FILENAME`);
+    `None` shows the plain picture."""
+    avatar_attached: bool = False
+    """The copy that is edited carries that picture already: it is referred to, not uploaded again."""

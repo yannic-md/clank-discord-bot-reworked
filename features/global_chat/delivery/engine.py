@@ -265,6 +265,12 @@ class DeliveryQueue:
                 found.add(guild_id)
         return found
 
+    def unfinished_send_payload(self, message_id: int, guild_id: int) -> object | None:
+        """What is on its way to one of the servers of `unfinished_send_guilds`; `None` if nothing is."""
+        lane: _Lane | None = self._lanes.get(guild_id)
+        send: _Entry | None = lane.sends.get(message_id) if lane is not None else None
+        return send.job.payload if send is not None and not send.cancelled else None
+
     def cancel_unsent(self, message_id: int) -> int:
         """Take back the copies of a message that were not started yet - they never reach their servers. A copy that is
         being sent right now cannot be taken back (see `unfinished_send_guilds`: it has to be deleted afterwards).

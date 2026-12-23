@@ -8,8 +8,8 @@ from core.enums.language import SupportedLanguage
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.config import EMBED_GALLERY_MAX, LINK_MAX_CARDS, MEDIA_MAX_FILES
 from features.global_chat.delivery.outgoing import OutgoingFile
+from features.global_chat.designs.classic import render_classic
 from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, InviteCard, LinkCard, ReplyPreview
-from features.global_chat.message_flow.render import render_user_message
 
 PROFILE = "https://discord.com/users/5"
 THUMBNAIL = "https://i.ytimg.com/vi/abc/maxresdefault.jpg"
@@ -62,11 +62,6 @@ def _message(uploads: str, link_media: str, cards: str, invites: str, text: str)
         media_urls=LINK_MEDIA[link_media],
         reply=reply,
         cards=(*CARDS[cards], *INVITES[invites]),
-        bot_invite_url="https://discord.com/oauth2/authorize?client_id="
-        + "9" * 18
-        + "&permissions="
-        + "1" * 14
-        + "&scope=bot",
     )
 
 
@@ -77,7 +72,7 @@ COMBINATIONS = list(product(UPLOADS, LINK_MEDIA, CARDS, INVITES, TEXTS))
 def test_nothing_that_can_be_in_a_message_gets_in_the_way_of_anything_else(language: SupportedLanguage) -> None:
     for combination in COMBINATIONS:
         message = _message(*combination)
-        outgoing = render_user_message(message, language)
+        outgoing = render_classic(message, language)
         embeds = [cast(dict[str, Any], embed.to_dict()) for embed in outgoing.embeds]
         main, rest = embeds[0], embeds[1:]
         where = f"{combination}"

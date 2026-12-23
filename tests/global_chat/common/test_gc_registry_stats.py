@@ -8,7 +8,7 @@ import pytest
 
 from core.db.repositories.global_chat.guild_repository import GuildRecord
 from core.db.repositories.language import guild_language_repository
-from core.enums.global_chat import GuildStatus
+from core.enums.global_chat import GuildStatus, MessageDesign
 from core.enums.language import DEFAULT_LANGUAGE, SupportedLanguage
 from features.global_chat.common import registry, stats
 from features.global_chat.common.registry import GuildRegistry
@@ -346,3 +346,15 @@ async def test_a_round_uses_its_own_random_numbers_by_default(monkeypatch: pytes
     await StatsService(client).refresh_many([1], spread_seconds=0)
 
     pause.assert_awaited_once_with(0.0)
+
+
+async def test_a_server_can_choose_its_design_and_has_the_container_until_then(monkeypatch: pytest.MonkeyPatch) -> None:
+    guilds = await _loaded(monkeypatch)
+    assert guilds.get(1).design is MessageDesign.CONTAINER  # type: ignore[union-attr]
+    assert guilds.active()  # (filled, so the change has to reset it)
+
+    changed = guilds.set_design(1, MessageDesign.CLASSIC)
+
+    assert changed is not None and changed.design is MessageDesign.CLASSIC
+    assert [config.design for config in guilds.active() if config.guild_id == 1] == [MessageDesign.CLASSIC]
+    assert guilds.set_design(99, MessageDesign.CLASSIC) is None

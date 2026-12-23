@@ -116,9 +116,11 @@ class InviteCards:
         if guild_id is not None and not all(allowed(guild_id) for allowed in self.filters):
             return None
 
+        icon = getattr(guild, "icon", None)
         return InviteCard(
             url=f"https://discord.gg/{invite.code}",
             name=getattr(guild, "name", None) or invite.code,
             members=invite.approximate_member_count,
             online=invite.approximate_presence_count,
+            icon_url=icon.replace(size=128, static_format="png").url if icon is not None else None,
         )

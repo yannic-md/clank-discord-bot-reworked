@@ -38,6 +38,15 @@ class RulesKind(StrEnum):
     EMBED = "embed"
 
 
+class MessageDesign(StrEnum):
+    """How a server gets the messages of the chat (a setting of the server, `/global-chat design`)."""
+
+    CONTAINER = "container"
+    """A container of Components V2 (the default)."""
+    CLASSIC = "classic"
+    """The embed design the chat had before the containers."""
+
+
 class GuildStatus(StrEnum):
     """The state of the Global-Chat of one server."""
 

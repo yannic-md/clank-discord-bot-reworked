@@ -11,3 +11,4 @@ types-dateparser==1.4.3.20261122
 sqlalchemy[asyncio]==2.1.10
 asyncmy==0.3.0
 alembic==1.20.1
+pillow==13.0.0

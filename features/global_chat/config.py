@@ -76,6 +76,18 @@ RANK_PLACEHOLDER_NAME: str = "Rangname"  # until there is a rank system every me
 RANK_PLACEHOLDER_LEVEL: int = 5  # ... and this level TODO: remove
 RANK_ICON_URL: str = "https://i.imgur.com/eE65hzq.png"  # the small picture in front of the rank TODO: Remove
 
+# Sizes of the thumbnails beside a text in the container design
+MESSAGE_AVATAR_SIZE: int = 1  # the picture of the author
+MESSAGE_THUMBNAIL_SIZE: int = 4  # every other one: the picture of a server or of a shared page
+
+# Picture of the author of a message: round, its edge soft, their online status on it
+STATUS_AVATAR_FILENAME: str = "avatar.webp"  # the file that goes with a message
+AUTHOR_AVATAR_PIXELS: int = 256  # sides of the picture of an author, plain or with the status (sharp when shown large)
+STATUS_AVATAR_CACHE_SIZE: int = 1000  # pictures that are kept (up to 35 KB each), per avatar and status
+STATUS_AVATAR_TIMEOUT_SECONDS: float = 3.0  # longer than this: the plain picture is shown, the message goes on
+STATUS_AVATAR_EDGE_SOFTNESS: float = 2.0  # how softly its round edge fades out, in pixels of the picture (0: hard)
+STATUS_BADGE_SIZE: float = 8.5  # how wide the status badge is on a picture 32 wide (Discord's own one: 10)
+
 EMBED_GALLERY_MAX: int = 4  # pictures of one message that are shown inside its embed (Discord shows four in a grid)
 MEDIA_MAX_FILES: int = EMBED_GALLERY_MAX  # files a user may upload with one message: no more than the embed can show
 

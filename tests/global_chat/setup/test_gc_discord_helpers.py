@@ -6,7 +6,7 @@ import pytest
 from discord import HTTPException, NotFound, Permissions, StageChannel, TextChannel, Thread, VoiceChannel
 
 from features.global_chat.common.channels import is_chat_channel
-from features.global_chat.common.permissions import SETUP_PERMISSIONS, bot_invite_url, missing_permissions, own_invite_url
+from features.global_chat.common.permissions import SETUP_PERMISSIONS, bot_invite_url, missing_permissions
 from features.global_chat.setup.chat_webhook import (
     AVATAR_SIZE,
     WEBHOOK_NAME,
@@ -163,10 +163,8 @@ async def test_a_first_invite_is_made_and_a_failure_to_make_one_is_no_error() ->
     assert await ensure_invite(MagicMock(), channel, None) is None
 
 
-def test_the_link_to_add_the_bot_asks_for_what_the_chat_needs_and_exists_once_the_bot_knows_who_it_is() -> None:
+def test_the_link_to_add_the_bot_asks_for_what_the_chat_needs() -> None:
     url = bot_invite_url(4242)
 
     assert "client_id=4242" in url
     assert "scope=bot+applications.commands" in url
-    assert own_invite_url(SimpleNamespace(user=SimpleNamespace(id=4242))) == url  # type: ignore[arg-type]
-    assert own_invite_url(SimpleNamespace(user=None)) is None  # type: ignore[arg-type]

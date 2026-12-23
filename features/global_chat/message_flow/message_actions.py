@@ -1,15 +1,23 @@
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 from enum import StrEnum
 
 from core.db.repositories.global_chat.message_repository import (
+    DeliveryRecord,
     MessageRecord,
     messages_of_user,
     record_deletion,
     record_edit,
 )
-from core.enums.global_chat import DeliveryStatus, GuildStatus, MessageStatus, MessageType, QueuePriority
+from core.enums.global_chat import (
+    DeliveryStatus,
+    GuildStatus,
+    MessageDesign,
+    MessageStatus,
+    MessageType,
+    QueuePriority,
+)
 from core.enums.language import SupportedLanguage
 from features.global_chat.common.ids import utc_now
 from features.global_chat.common.registry import GuildConfig, GuildRegistry
@@ -18,9 +26,9 @@ from features.global_chat.config import AUTOCOMPLETE_MESSAGES, EDIT_WINDOW_SECON
 from features.global_chat.delivery.engine import DeliveryQueue
 from features.global_chat.delivery.jobs import Batch, DeliveryAction, DeliveryJob
 from features.global_chat.delivery.outgoing import OutgoingMessage
+from features.global_chat.designs.registry import render_message
 from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard
 from features.global_chat.message_flow.rebuild import Rebuilder
-from features.global_chat.message_flow.render import render_user_message
 from features.global_chat.message_flow.store import MessageStore
 from features.global_chat.safety.guards import Verdict
 
@@ -140,35 +148,50 @@ class MessageActions:
     #                                       THE COPIES
     #
 
-    async def _copies(self, message_id: int) -> dict[int, int | None]:
-        """The servers that have a copy of a message (the ID of it) or are about to get one (`None`) - the ones that can
-        still be reached."""
-        copies: dict[int, int | None] = {
-            delivery.guild_id: delivery.webhook_message_id
-            for delivery in await self._store.deliveries_of(message_id)
-            if delivery.status is DeliveryStatus.SENT and delivery.webhook_message_id is not None
-        }
+    async def _copies(self, message_id: int) -> dict[int, DeliveryRecord | None]:
+        """The servers that have a copy of a message (what is stored about it) or are about to get one (`None`) - the ones
+        that can still be reached."""
+        copies: dict[int, DeliveryRecord | None] = {}
+        for sent in await self._store.deliveries_of(message_id):
+            if sent.status is DeliveryStatus.SENT and sent.webhook_message_id is not None:
+                copies[sent.guild_id] = sent
         for guild_id in self._queue.unfinished_send_guilds(message_id):
             copies.setdefault(guild_id, None)
 
-        reachable: dict[int, int | None] = {}
-        for guild_id, copy_id in copies.items():
+        reachable: dict[int, DeliveryRecord | None] = {}
+        for guild_id, delivery in copies.items():
             config: GuildConfig | None = self._registry.get(guild_id)
             if config is not None and config.status is not GuildStatus.BROKEN:
-                reachable[guild_id] = copy_id
+                reachable[guild_id] = delivery
         return reachable
 
+    def _sent_as(self, message_id: int, config: GuildConfig, delivery: DeliveryRecord | None) -> tuple[MessageDesign, bool]:
+        """The design a copy was sent in - or is about to be, while it is still on its way - and whether it carries the
+        picture with the online status."""
+        if delivery is not None:
+            return delivery.design, delivery.status_avatar
+
+        payload: object = self._queue.unfinished_send_payload(message_id, config.guild_id)
+        # `_copies` only gives a server without a delivery while a rendered message is on its way to it
+        assert isinstance(payload, OutgoingMessage) and payload.design is not None
+        return payload.design, payload.status_avatar
+
     async def _send_edit(self, record: MessageRecord, chat: ChatMessage) -> Batch:
-        """Edit the copies of a message on every server that has one, each in the language of the server."""
-        copies: dict[int, int | None] = await self._copies(record.id)
-        outgoing: dict[SupportedLanguage, OutgoingMessage] = {}
+        """Edit the copies of a message on every server that has one, each in the language of the server and in the design
+        the copy was sent in (a message cannot switch from an embed to components)."""
+        copies: dict[int, DeliveryRecord | None] = await self._copies(record.id)
+        outgoing: dict[tuple[MessageDesign, SupportedLanguage, bool], OutgoingMessage] = {}
         jobs: list[DeliveryJob] = []
-        for guild_id, copy_id in copies.items():
+        for guild_id, delivery in copies.items():
             config = self._registry.get(guild_id)
             assert config is not None  # `_copies` only gives servers that are connected
-            payload: OutgoingMessage = outgoing.setdefault(config.language, render_user_message(chat, config.language))
+            design, attached = self._sent_as(record.id, config, delivery)
+            key: tuple[MessageDesign, SupportedLanguage, bool] = (design, config.language, attached)
+            if key not in outgoing:
+                outgoing[key] = render_message(design, replace(chat, avatar_attached=attached), config.language)
+            copy_id: int | None = delivery.webhook_message_id if delivery is not None else None
             jobs.append(
-                DeliveryJob(guild_id, record.id, DeliveryAction.EDIT, QueuePriority.OWN_EDIT_DELETE, payload, copy_id)
+                DeliveryJob(guild_id, record.id, DeliveryAction.EDIT, QueuePriority.OWN_EDIT_DELETE, outgoing[key], copy_id)
             )
         return self._queue.enqueue_batch(record.id, jobs)
 
@@ -181,9 +204,15 @@ class MessageActions:
         await record_deletion(record.id, deleted_by, reason, utc_now())
         self._queue.cancel_unsent(record.id)
 
-        copies: dict[int, int | None] = await self._copies(record.id)
+        copies: dict[int, DeliveryRecord | None] = await self._copies(record.id)
         jobs: list[DeliveryJob] = [
-            DeliveryJob(guild_id, record.id, DeliveryAction.DELETE, priority, copy_id=copy_id)
-            for guild_id, copy_id in copies.items()
+            DeliveryJob(
+                guild_id,
+                record.id,
+                DeliveryAction.DELETE,
+                priority,
+                copy_id=delivery.webhook_message_id if delivery is not None else None,
+            )
+            for guild_id, delivery in copies.items()
         ]
         return self._queue.enqueue_batch(record.id, jobs)

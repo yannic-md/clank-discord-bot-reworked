@@ -5,8 +5,12 @@
     "with_bots": "{server} (👥{members} - 🤖{bots})",
     "members_only": "{server} (👥{members})"
   },
+  "server_description_placeholder": "› On our server it is all about gaming and tech.",
+  "server_line": {
+    "with_bots": "{server} (`👥{members}` - `🤖{bots}`)",
+    "members_only": "{server} (`👥{members}`)"
+  },
   "links": {
-    "bot": "[`🔩` Bot Invite]({url})",
     "server": "[`📍` Join Server]({url})"
   },
   "sent_by": "-# › Message sent by `{username}`",
@@ -42,6 +46,8 @@
   "reply": {
     "title": "`↪️` › Reply to {name}",
     "title_gone": "`↪️` › Reply",
+    "heading": "`↪️` **› Reply to {name}**",
+    "heading_gone": "`↪️` **› Reply**",
     "gone": "> This message is no longer available.",
     "excerpt": "> {text}"
   },

@@ -3,7 +3,7 @@ from datetime import datetime
 
 from core.db.repositories.global_chat.guild_repository import GuildRecord, list_guilds
 from core.db.repositories.language.guild_language_repository import list_guild_languages
-from core.enums.global_chat import GuildStatus
+from core.enums.global_chat import GuildStatus, MessageDesign
 from core.enums.language import DEFAULT_LANGUAGE, SupportedLanguage
 
 
@@ -35,6 +35,8 @@ class GuildConfig:
     """While the chat is closed: why the admins closed it."""
     closed_message_id: int | None = None
     """While the chat is closed: the pinned message in its channel that says so."""
+    design: MessageDesign = MessageDesign.CONTAINER
+    """How the messages of the chat look on this server (`/global-chat design`)."""
 
     @property
     def is_active(self) -> bool:
@@ -72,6 +74,7 @@ def _config(record: GuildRecord, language: SupportedLanguage) -> GuildConfig:
         closed_until=record.closed_until,
         closed_reason=record.closed_reason,
         closed_message_id=record.closed_message_id,
+        design=record.design,
     )
 
 
@@ -234,6 +237,17 @@ class GuildRegistry:
             return None
 
         changed: GuildConfig = replace(config, topic_template=template)
+        self._guilds[guild_id] = changed
+        self._active = None
+        return changed
+
+    def set_design(self, guild_id: int, design: MessageDesign) -> GuildConfig | None:
+        """The server chose another design; `None` if it is not connected."""
+        config: GuildConfig | None = self._guilds.get(guild_id)
+        if config is None:
+            return None
+
+        changed: GuildConfig = replace(config, design=design)
         self._guilds[guild_id] = changed
         self._active = None
         return changed

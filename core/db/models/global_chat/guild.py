@@ -5,7 +5,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from core.db.base import Base
 from core.db.columns import string_enum
-from core.enums.global_chat import GuildStatus
+from core.enums.global_chat import GuildStatus, MessageDesign
 
 
 class GlobalChatGuild(Base):
@@ -38,3 +38,10 @@ class GlobalChatGuild(Base):
     topic_template: Mapped[str | None] = mapped_column(String(1024), nullable=True)
     """The description of the chat channel as the server wrote it, with `{user}` / `{server}` where the counters go -
     `NULL` while the server uses the description the bot writes."""
+    design: Mapped[MessageDesign] = mapped_column(
+        string_enum(MessageDesign),
+        default=MessageDesign.CONTAINER,
+        server_default=MessageDesign.CONTAINER.value,
+        nullable=False,
+    )
+    """How the messages of the chat look on this server."""

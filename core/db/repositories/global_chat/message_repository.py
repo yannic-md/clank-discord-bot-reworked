@@ -10,7 +10,7 @@ from sqlalchemy.dialects.mysql.dml import Insert as MySQLInsert
 from core.db.base import async_session
 from core.db.models.global_chat.delivery import GlobalChatDelivery
 from core.db.models.global_chat.message import GlobalChatMessage
-from core.enums.global_chat import DeliveryStatus, MessageStatus, MessageType
+from core.enums.global_chat import DeliveryStatus, MessageDesign, MessageStatus, MessageType
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +44,8 @@ class DeliveryRecord:
     webhook_message_id: int | None
     status: DeliveryStatus
     sent_at: datetime | None = None
+    design: MessageDesign = MessageDesign.CLASSIC
+    status_avatar: bool = False
 
 
 def _message(row: GlobalChatMessage) -> MessageRecord:
@@ -82,6 +84,8 @@ async def store_deliveries(records: Sequence[DeliveryRecord]) -> None:
                 webhook_message_id=stmt.inserted.webhook_message_id,
                 status=stmt.inserted.status,
                 sent_at=stmt.inserted.sent_at,
+                design=stmt.inserted.design,
+                status_avatar=stmt.inserted.status_avatar,
             )
         )
         await session.commit()

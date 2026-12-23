@@ -1,0 +1,20 @@
+{
+  "names": {
+    "container": "Container",
+    "classic": "Classic"
+  },
+  "question": "› `⌛` - **Are you sure?** Do you really want to use the `{name}` design? Below this message you can see what it would look like.",
+  "apply": "Yes, use {name}!",
+  "cancel": "No, cancel",
+  "already_used": "› `❌` - **Design Already Active:** This server already uses the **{name}** design. <:loveangry:784930958084276224>",
+  "cancelled": "› `✖️` - **Cancelled:** The design of this server stays as it is.",
+  "saved": "› `✅` - **Design Changed:** New Global-Chat messages now appear in the **{name}** design on this server.",
+  "failed": "› `❌` - **Not Saved:** The design could not be saved. Try again in a moment. <:loveangry:784930958084276224>",
+  "not_connected": "› `ℹ️` - **Global-Chat Not Active:** Set up the Global-Chat with `/global-chat setup` first, then you can choose its design.",
+  "sample": {
+    "text": "Hello everyone! This is a sample message, just as it arrives from another server.",
+    "reply_name": "Sample User",
+    "reply_text": "Who is up for a round?",
+    "link_title": "A shared link"
+  }
+}

@@ -26,6 +26,7 @@ from discord.app_commands import (
 from discord.ext.commands import AutoShardedBot, Cog
 
 from core.db.repositories.global_chat.message_repository import MessageRecord
+from core.enums.global_chat import MessageDesign
 from core.enums.language import SupportedLanguage
 from core.i18n.discord_translator import cmd
 from core.i18n.resolve import get_language
@@ -35,6 +36,7 @@ from features.global_chat.config import CLOSURE_REASON_MAX_LENGTH
 from features.global_chat.delivery.queue_status import OwnMessage, queue_view
 from features.global_chat.entrypoints.commands.after_setup import after_setup
 from features.global_chat.entrypoints.commands.closing import toggle
+from features.global_chat.entrypoints.commands.design import show_design
 from features.global_chat.entrypoints.commands.message_finder import choices_for
 from features.global_chat.entrypoints.commands.own_messages import (
     ACTION_DELETE,
@@ -162,6 +164,36 @@ class GlobalChatCommands(Cog):
         removed: bool = await setup_service.remove(get_runtime(), guild_id)
         key: str = "global_chat.setup.remove.success" if removed else "global_chat.setup.remove.not_connected"
         await interaction.followup.send(translate(language, key), ephemeral=True)
+
+    #
+    #
+    ##                                          DESIGN
+    #
+    #
+
+    @global_chat.command(
+        name=cmd("commands.global_chat.design.name"), description=cmd("commands.global_chat.design.description")
+    )
+    @rename(design=cmd("commands.global_chat.design.parameters.design.name"))
+    @describe(design=cmd("commands.global_chat.design.parameters.design.description"))
+    @choices(
+        design=[
+            Choice(name=cmd("commands.global_chat.design.choices.container"), value=MessageDesign.CONTAINER.value),
+            Choice(name=cmd("commands.global_chat.design.choices.classic"), value=MessageDesign.CLASSIC.value),
+        ]
+    )
+    @allowed_installs(guilds=True, users=False)
+    @default_permissions(manage_guild=True)
+    @checks.has_permissions(manage_guild=True)
+    @guild_only()
+    async def choose_design(self, interaction: Interaction, design: str) -> None:
+        """Look at a design for the messages of the chat and use it for this server.
+
+        Args:
+            interaction (Interaction): The interaction of the slash command invocation.
+            design (str): The design to preview: a value of `MessageDesign`.
+        """
+        await show_design(interaction, design)
 
     #
     #

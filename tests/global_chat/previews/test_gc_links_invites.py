@@ -1040,9 +1040,8 @@ async def test_the_api_of_youtube_is_asked_through_the_same_safe_session_with_th
 
 def _invite(code: str = "abc", *, guild: Any = "default", members: int | None = 1500, online: int | None = 120) -> Any:
     if guild == "default":
-        guild = SimpleNamespace(
-            id=42, name="Cool Server", description="We are cool", icon=SimpleNamespace(url="https://cdn/i.png")
-        )
+        icon = SimpleNamespace(replace=lambda **_: SimpleNamespace(url="https://cdn/i.png"))
+        guild = SimpleNamespace(id=42, name="Cool Server", description="We are cool", icon=icon)
     return SimpleNamespace(code=code, guild=guild, approximate_member_count=members, approximate_presence_count=online)
 
 
@@ -1068,7 +1067,7 @@ async def test_an_invite_becomes_a_card_of_the_server_behind_it() -> None:
 
     (card,) = await cards.cards_for("discord.gg/abc", 5)
 
-    assert card == InviteCard("https://discord.gg/abc", "Cool Server", 1500, 120)
+    assert card == InviteCard("https://discord.gg/abc", "Cool Server", 1500, 120, "https://cdn/i.png")
     client.fetch_invite.assert_awaited_once_with("abc", with_counts=True)
 
 

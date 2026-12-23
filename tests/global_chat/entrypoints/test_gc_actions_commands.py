@@ -11,7 +11,14 @@ from discord.ui import Section, TextDisplay
 
 from core.db.repositories.global_chat.message_repository import DeliveryRecord, MessageRecord
 from core.discord_api.limits import MAX_CONTEXT_MENU_MESSAGE_COMMANDS, MAX_CONTEXT_MENU_NAME, MAX_MODAL_TEXTINPUT_LABEL
-from core.enums.global_chat import DeliveryStatus, GuildStatus, MessageStatus, MessageType, QueuePriority
+from core.enums.global_chat import (
+    DeliveryStatus,
+    GuildStatus,
+    MessageDesign,
+    MessageStatus,
+    MessageType,
+    QueuePriority,
+)
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import lookup, translate
 from features.global_chat.common.ids import utc_now
@@ -29,8 +36,9 @@ from features.global_chat.config import (
     QUEUE_OWN_MESSAGES_SHOWN,
     RETENTION_DAYS,
 )
-from features.global_chat.delivery.jobs import DeliveryAction
+from features.global_chat.delivery.jobs import DeliveryAction, DeliveryJob
 from features.global_chat.delivery.metrics import MetricsSnapshot
+from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.delivery.queue_status import OwnMessage, eta_text, load_colour, queue_view, shorten_text
 from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
 from features.global_chat.entrypoints.commands.message_finder import find_message, when_text
@@ -39,7 +47,7 @@ from features.global_chat.message_flow import message_actions as actions_module
 from features.global_chat.message_flow import store as store_module
 from features.global_chat.message_flow.lookup import CopyLookup, LookupStatus
 from features.global_chat.message_flow.message_actions import ActionResult, ActionStatus, MessageActions
-from features.global_chat.message_flow.model import LinkCard, ReplyPreview
+from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, LinkCard, ReplyPreview
 from features.global_chat.message_flow.store import MessageStore
 from features.global_chat.safety.guards import Verdict
 from tests.global_chat.command_support import patch_commands
@@ -121,13 +129,18 @@ class Harness:
         self.store.deliveries_of = AsyncMock(side_effect=lambda message_id: self.copies)
         self.store.flush = AsyncMock()
         self.rebuilder = MagicMock()
-        self.rebuilder.chat = AsyncMock(return_value=MagicMock(files=(), media_urls=(), reply=ReplyPreview("Bob", "q")))
+        rebuilt = ChatMessage(100, ChatAuthor(5, "Alice", None), "text", reply=ReplyPreview("Bob", "q"))
+        self.rebuilder.chat = AsyncMock(return_value=rebuilt)
         self.actions = MessageActions(self.runtime.registry, self.store, self.queue, self.rebuilder)
         self.edited = AsyncMock()
         self.deleted = AsyncMock()
         monkeypatch.setattr(actions_module, "record_edit", self.edited)
         monkeypatch.setattr(actions_module, "record_deletion", self.deleted)
-        monkeypatch.setattr(actions_module, "render_user_message", lambda chat, language: f"rendered in {language.value}")
+        monkeypatch.setattr(
+            actions_module,
+            "render_message",
+            lambda design, chat, language: f"{design.value} in {language.value}, avatar {chat.avatar_attached}",
+        )
         self.queue.start()
 
     def add(self, record: MessageRecord, *copies: tuple[int, int | None, DeliveryStatus]) -> None:
@@ -222,7 +235,39 @@ async def test_an_edit_stores_the_text_and_edits_every_copy_in_the_language_of_i
     assert (kwargs["content"], kwargs["for_edit"], kwargs["with_reply"]) == ("new @user text", True, True)
     assert "edited" not in kwargs  # Discord marks a changed message itself
     edits = {job.guild_id: (job.copy_id, job.payload) for job in harness.sender.delivered}
-    assert edits == {1: (900, "rendered in en"), 2: (901, "rendered in de")}  # the broken server is left out
+    assert edits == {  # the broken server is left out; each copy keeps the design it was sent in
+        1: (900, "classic in en, avatar False"),
+        2: (901, "classic in de, avatar False"),
+    }
+
+
+async def test_an_edit_keeps_the_design_of_every_copy_even_if_the_server_chose_another_one(harness: Harness) -> None:
+    harness.runtime.registry.set_design(1, MessageDesign.CLASSIC)  # chosen after the message was sent
+    harness.add(_record(), (1, 900, SENT), (2, 901, SENT))
+    harness.copies[0] = replace(harness.copies[0], design=MessageDesign.CONTAINER, status_avatar=True)
+
+    await harness.actions.edit_own(5, 100, "new")
+    await settle()
+
+    edits = {job.guild_id: job.payload for job in harness.sender.delivered}
+    assert edits == {1: "container in en, avatar True", 2: "classic in de, avatar False"}
+
+
+async def test_an_edit_of_a_copy_that_is_still_on_its_way_keeps_the_design_and_picture_it_is_sent_with(
+    harness: Harness,
+) -> None:
+    harness.add(_record())
+    gate = harness.sender.hold(1, 100)
+    sent = OutgoingMessage(design=MessageDesign.CLASSIC, status_avatar=True)
+    harness.queue.enqueue_batch(100, [DeliveryJob(1, 100, DeliveryAction.SEND, QueuePriority.USER_MESSAGE, sent)])
+    await settle()  # the send is running
+    harness.runtime.registry.set_design(1, MessageDesign.CONTAINER)  # chosen meanwhile
+
+    await harness.actions.edit_own(5, 100, "new")
+    gate.set()
+    await settle()
+
+    assert [job.payload for job in harness.sender.delivered] == [sent, "classic in en, avatar True"]
 
 
 @pytest.mark.parametrize(

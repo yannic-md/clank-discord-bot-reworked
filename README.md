@@ -18,6 +18,9 @@
   <a href="https://alembic.sqlalchemy.org/en/latest/">
     <img src="https://img.shields.io/badge/alembic-1.20.1-2980b9?style=for-the-badge" alt="alembic version" style="height: 25px;">
   </a>
+  <a href="https://python-pillow.github.io/">
+    <img src="https://img.shields.io/badge/pillow-13.0.0-2980b9?style=for-the-badge" alt="pillow version" style="height: 25px;">
+  </a>
   <br />
   <a href="https://docs.python.org/3.14/whatsnew/3.14.html">
     <img src="https://img.shields.io/badge/python-3.14-2980b9?style=for-the-badge" alt="python version" style="height: 25px;">

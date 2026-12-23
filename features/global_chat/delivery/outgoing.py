@@ -5,6 +5,8 @@ from discord import Embed, File
 from discord.ui import LayoutView, View
 from discord.utils import MISSING
 
+from core.enums.global_chat import MessageDesign
+
 
 @dataclass(frozen=True, slots=True)
 class OutgoingFile:
@@ -38,7 +40,8 @@ class OutgoingMessage:
 
     A message has either `content` (plain design), `embeds` or a `view` (a layout of components); `files` are the
     attachments of the message that embeds and components refer to as `attachment://<filename>`. Without a `username` and
-    an `avatar_url` the webhook shows its own name and picture.
+    an `avatar_url` the webhook shows its own name and picture. `design` and `status_avatar` are what is remembered about
+    the copy (an edit keeps them).
     """
 
     content: str | None = None
@@ -47,3 +50,7 @@ class OutgoingMessage:
     username: str | None = None
     avatar_url: str | None = None
     files: tuple[OutgoingFile, ...] = ()
+    design: MessageDesign | None = None
+    """The design the message was made in; `None` for a system message (an announcement), which has none of the servers'."""
+    status_avatar: bool = False
+    """Whether the message carries the picture of its author with the status on it."""

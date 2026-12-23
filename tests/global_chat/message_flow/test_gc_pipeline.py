@@ -11,7 +11,7 @@ from discord import Forbidden, Member, NotFound, StickerFormatType
 from discord import MessageType as DiscordMessageType
 
 from core.db.repositories.global_chat.message_repository import DeliveryRecord, MessageRecord
-from core.enums.global_chat import DeliveryStatus, GuildStatus, MessageStatus, MessageType
+from core.enums.global_chat import DeliveryStatus, GuildStatus, MessageDesign, MessageStatus, MessageType
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.common.ids import utc_now
@@ -42,7 +42,8 @@ GERMAN, ENGLISH = SupportedLanguage.GERMAN, SupportedLanguage.ENGLISH
 
 
 class World:
-    """A Global-Chat with three servers (two English, one German) and the parts a message passes on its way."""
+    """A Global-Chat with three servers (two English, one German) and the parts a message passes on its way. They use the
+    classic design, so the embeds say what every server gets."""
 
     def __init__(self) -> None:
         self.clock = ManualClock()
@@ -50,9 +51,10 @@ class World:
         self.queue, _ = make_queue(self.sender, self.clock, workers=8)
         self.registry = GuildRegistry()
         self.runtime_stub = SimpleNamespace(registry=self.registry)
-        connect(self.runtime_stub, 1, 10, language=ENGLISH)  # the server the messages are written on
-        connect(self.runtime_stub, 2, 20, language=GERMAN)
-        connect(self.runtime_stub, 3, 30, language=ENGLISH)
+        classic = MessageDesign.CLASSIC
+        connect(self.runtime_stub, 1, 10, language=ENGLISH, design=classic)  # the server the messages are written on
+        connect(self.runtime_stub, 2, 20, language=GERMAN, design=classic)
+        connect(self.runtime_stub, 3, 30, language=ENGLISH, design=classic)
         self.stats = MagicMock()
         self.stats.get.return_value = ServerStats(1, "Home", None, 100, 2, None)
         self.store = MessageStore()
@@ -118,10 +120,11 @@ async def test_the_message_is_rendered_once_per_language_and_never_pings(world: 
     (embed,) = by_guild[1].embeds
     assert (by_guild[1].username, by_guild[1].avatar_url) == (None, None)  # the webhook keeps its own name and picture
     assert embed.title == "`👤` › Alice"
-    assert embed.footer.text == "Home (👥100 - 🤖2)"
+    description = translate(ENGLISH, "global_chat.message.server_description_placeholder")
+    assert embed.footer.text == f"Home (👥100 - 🤖2)\n{description}"
     assert "everyone" in embed.description  # the text is there, without the ping
     assert "@everyone" not in embed.description
-    assert "client_id=4242" in embed.fields[0].value  # the link to invite the bot
+    assert embed.fields[0].value.startswith("[`📍` Join Server](https://discord.gg/abc)")  # the invite of the server
     assert by_guild[2].embeds[0].fields[0].value.endswith("\n-# › Nachricht gesendet von `alice`")  # right below the links
 
 
@@ -520,7 +523,7 @@ async def test_the_previews_that_the_steps_find_are_part_of_what_every_server_ge
 
     (embed,) = world.sender.delivered[0].payload.embeds
     assert embed.fields[0].value.startswith(
-        "`🔗` **› Link Shared!**\n[A fine page](https://example.com/p)\n\n[`🔩` Bot Invite]("
+        "`🔗` **› Link Shared!**\n[A fine page](https://example.com/p)\n\n[`📍` Join Server]("
     )
 
 
@@ -714,3 +717,22 @@ async def test_the_original_of_a_resumed_message_is_deleted_only_when_it_can_be(
     await world.pipeline._delete_origin(record)
 
     assert channel.get_partial_message.call_count == (1 if kind == "forbidden" else 0)
+
+
+async def test_every_server_gets_its_design_and_the_picture_with_the_status_of_the_author(world: World) -> None:
+    connect(world.runtime_stub, 2, 20, language=ENGLISH, design=MessageDesign.CONTAINER)
+    connect(world.runtime_stub, 3, 30, language=ENGLISH, design=MessageDesign.CONTAINER)
+
+    async def avatar(_message: Any, _config: Any, draft: Draft) -> None:
+        draft.status_avatar = OutgoingFile("avatar.webp", b"picture")
+
+    world.pipeline.steps.append(avatar)
+
+    await _handle(world, make_message(content="hi"))
+
+    by_guild = {job.guild_id: job.payload for job in world.sender.delivered}
+    assert by_guild[1].design is MessageDesign.CLASSIC
+    assert by_guild[2].design is MessageDesign.CONTAINER
+    assert by_guild[2] is by_guild[3]  # one message for everybody with the same design and language
+    for payload in by_guild.values():  # both designs show the picture with the status
+        assert payload.status_avatar and [file.filename for file in payload.files] == ["avatar.webp"]

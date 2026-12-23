@@ -11,7 +11,7 @@ from core.db.repositories.global_chat import departure_repository, guild_reposit
 from core.db.repositories.global_chat.departure_repository import Departure
 from core.db.repositories.global_chat.guild_repository import GuildRecord
 from core.db.repositories.global_chat.message_repository import DeliveryRecord, MessageRecord
-from core.enums.global_chat import DeliveryStatus, GuildStatus, MessageStatus, MessageType
+from core.enums.global_chat import DeliveryStatus, GuildStatus, MessageDesign, MessageStatus, MessageType
 from tests.db_support import FakeSession, compiled, sql, use_session
 
 NOW = datetime(2026, 12, 7, 12, 0, 0)
@@ -27,6 +27,7 @@ def _guild_row(**fields: object) -> GlobalChatGuild:
         "status": GuildStatus.ACTIVE,
         "broken_reason": None,
         "joined_at": NOW,
+        "design": MessageDesign.CONTAINER,  # (the database fills it in; a row made in a test has to say it itself)
     }
     values.update(fields)
     return GlobalChatGuild(**values)
@@ -71,6 +72,8 @@ def _delivery_row(**fields: object) -> GlobalChatDelivery:
         "webhook_message_id": 99,
         "status": DeliveryStatus.SENT,
         "sent_at": NOW,
+        "design": MessageDesign.CLASSIC,
+        "status_avatar": False,
     }
     values.update(fields)
     return GlobalChatDelivery(**values)
@@ -295,6 +298,8 @@ async def test_deliveries_are_stored_and_a_stored_copy_is_replaced(monkeypatch: 
     assert statement.startswith("INSERT INTO global_chat_delivery")
     assert "ON DUPLICATE KEY UPDATE" in statement
     assert "webhook_message_id=VALUES(webhook_message_id)" in statement.replace(" ", "")
+    assert "design=VALUES(design)" in statement.replace(" ", "")  # an edit needs to know how the copy looks
+    assert "status_avatar=VALUES(status_avatar)" in statement.replace(" ", "")
     assert session.commits == 1
 
 
@@ -484,3 +489,21 @@ async def test_a_server_that_never_left_has_no_departure(monkeypatch: pytest.Mon
     assert await departure_repository.get_departure(7, 24) is None
 
     assert session.statements == []  # (nothing else is asked)
+
+
+async def test_the_design_of_a_server_is_stored(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = use_session(monkeypatch, guild_repository, FakeSession())
+
+    await guild_repository.set_guild_design(1, MessageDesign.CLASSIC)
+
+    statement = sql(session.statements[0])
+    assert statement.startswith("UPDATE global_chat_guild SET design=")
+    assert compiled(session.statements[0]).params["design"] is MessageDesign.CLASSIC
+    assert session.commits == 1
+
+
+async def test_the_users_without_an_online_status_on_their_picture_are_listed(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = use_session(monkeypatch, user_repository, FakeSession(scalars_result=[7, 8]))
+
+    assert await user_repository.list_status_avatar_opt_outs() == [7, 8]
+    assert "status_avatar IS false" in sql(session.statements[0])

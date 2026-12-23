@@ -4,7 +4,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 from core.db.repositories.global_chat.guild_repository import GuildRecord
-from core.enums.global_chat import GuildStatus
+from core.enums.global_chat import GuildStatus, MessageDesign
 from core.enums.language import SupportedLanguage
 from features.global_chat.common.registry import GuildConfig
 from features.global_chat.runtime import GlobalChatRuntime
@@ -32,9 +32,12 @@ def connect(
     language: SupportedLanguage = SupportedLanguage.ENGLISH,
     invite: str | None = "abc",
     parent: int | None = None,
+    design: MessageDesign = MessageDesign.CONTAINER,
 ) -> GuildConfig:
     """Put a connected server into the registry of `runtime` (`parent` makes its chat a thread of that channel)."""
-    record = GuildRecord(guild_id, channel_id, 100 + guild_id, "secret-token", invite, status, None, NOW, parent)
+    record = GuildRecord(
+        guild_id, channel_id, 100 + guild_id, "secret-token", invite, status, None, NOW, parent, design=design
+    )
     return runtime.registry.put(record, language)
 
 

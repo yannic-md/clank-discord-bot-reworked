@@ -6,11 +6,12 @@ from logging import Logger
 from discord import Client, Guild
 
 from core.db.repositories.global_chat.message_repository import DeliveryRecord
-from core.enums.global_chat import DeliveryStatus
+from core.enums.global_chat import DeliveryStatus, MessageDesign
 from core.setup.dotenv import YOUTUBE_API_KEY
 from features.global_chat.channel.topic import TopicService
 from features.global_chat.channel.welcome import WelcomeService
 from features.global_chat.common.ids import utc_now
+from features.global_chat.common.preferences import UserPreferences
 from features.global_chat.common.registry import GuildRegistry
 from features.global_chat.common.stats import StatsService
 from features.global_chat.config import (
@@ -20,6 +21,7 @@ from features.global_chat.config import (
 )
 from features.global_chat.delivery.engine import DeliveryQueue
 from features.global_chat.delivery.jobs import DeliveryAction, DeliveryJob, JobOutcome
+from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.delivery.sender import WebhookSender
 from features.global_chat.delivery.threads import ThreadWatcher
 from features.global_chat.message_flow.mentions import MentionNotifier
@@ -33,6 +35,7 @@ from features.global_chat.previews.invite_cards import InviteCards
 from features.global_chat.previews.links import LinkPreviewer
 from features.global_chat.previews.media import MediaCollector
 from features.global_chat.previews.replies import ReplyResolver
+from features.global_chat.previews.status_avatar import StatusAvatars
 from features.global_chat.rules.rules import RulesBook
 from features.global_chat.rules.verification import VerificationService
 from features.global_chat.safety.guards import PRIORITY_CONTENT, PRIORITY_VERIFICATION
@@ -75,7 +78,11 @@ class GlobalChatRuntime:
         self.media: MediaCollector = MediaCollector()
         self.links: LinkPreviewer = LinkPreviewer(self.safety, youtube_key=YOUTUBE_API_KEY, raw_embeds=raw_embeds_of(client))
         self.invites: InviteCards = InviteCards(client)
-        self.pipeline.steps.extend([self.replies.step, self.media.step, self.links.step, self.invites.step])
+        self.preferences: UserPreferences = UserPreferences()
+        self.avatars: StatusAvatars = StatusAvatars(client, self.preferences)
+        self.pipeline.steps.extend(
+            [self.replies.step, self.media.step, self.links.step, self.invites.step, self.avatars.step]
+        )
         self.pipeline.add_guard(PRIORITY_CONTENT + 10, self.safety.guard)
         self.actions.text_checks.append(self.safety.check_text)
         self.actions.card_builder = self._cards_for
@@ -102,6 +109,7 @@ class GlobalChatRuntime:
         await self.threads.load()
         await self.rules.load()
         await self.verification.load()
+        await self.preferences.load()
         await self.stats.refresh_many((config.guild_id for config in self.registry.all()), spread_seconds=0)
         self.store.start()
         self.queue.start()
@@ -176,6 +184,11 @@ class GlobalChatRuntime:
             return
 
         config = self.registry.get(job.guild_id)
+        payload: object = job.payload
+        design: MessageDesign = MessageDesign.CLASSIC
+        status_avatar: bool = False
+        if isinstance(payload, OutgoingMessage) and payload.design is not None:
+            design, status_avatar = payload.design, payload.status_avatar
         self.store.add_delivery(
             DeliveryRecord(
                 message_id=job.message_id,
@@ -184,6 +197,8 @@ class GlobalChatRuntime:
                 webhook_message_id=outcome.webhook_message_id,
                 status=outcome.status,
                 sent_at=utc_now() if outcome.status is DeliveryStatus.SENT else None,
+                design=design,
+                status_avatar=status_avatar,
             )
         )
 

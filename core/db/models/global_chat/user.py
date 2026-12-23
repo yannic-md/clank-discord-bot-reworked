@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, Integer, func
+from sqlalchemy import BigInteger, Boolean, DateTime, Integer, func, true
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.db.base import Base
@@ -18,3 +18,5 @@ class GlobalChatUser(Base):
     verified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     rules_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+    status_avatar: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
+    """Whether the picture of the user shows their online status (a user can switch it off)."""

@@ -767,7 +767,7 @@ async def test_the_runtime_reads_the_threads_at_the_start_and_forgets_them_when_
     from features.global_chat.runtime import GlobalChatRuntime
 
     runtime = GlobalChatRuntime(MagicMock())
-    for name in ("registry", "verification", "threads", "rules"):
+    for name in ("registry", "verification", "preferences", "threads", "rules"):
         monkeypatch.setattr(getattr(runtime, name), "load", AsyncMock())
     monkeypatch.setattr(runtime.stats, "refresh_many", AsyncMock())
     monkeypatch.setattr(runtime.store, "start", MagicMock())

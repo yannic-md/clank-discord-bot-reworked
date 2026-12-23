@@ -1,11 +1,11 @@
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Index
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, false
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.db.base import Base
 from core.db.columns import string_enum
-from core.enums.global_chat import DeliveryStatus
+from core.enums.global_chat import DeliveryStatus, MessageDesign
 
 
 class GlobalChatDelivery(Base):
@@ -27,3 +27,13 @@ class GlobalChatDelivery(Base):
     webhook_message_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     status: Mapped[DeliveryStatus] = mapped_column(string_enum(DeliveryStatus), nullable=False)
     sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    design: Mapped[MessageDesign] = mapped_column(
+        string_enum(MessageDesign),
+        default=MessageDesign.CLASSIC,
+        server_default=MessageDesign.CLASSIC.value,
+        nullable=False,
+    )
+    """The design the copy was sent in: an edit keeps it (a message cannot switch from an embed to components). The rows
+    of the time before the designs are embeds."""
+    status_avatar: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+    """The copy carries the drawn picture of the author (an edit refers to it again)."""

@@ -639,9 +639,13 @@ async def test_the_servers_with_an_unfinished_copy_are_known_and_unstarted_copie
 
     assert queue.unfinished_send_guilds(1) == {10, 20, 30}  # one is running, two wait for the only worker
     assert queue.unfinished_send_guilds(99) == set()
+    assert queue.unfinished_send_payload(1, 20) == job(20, 1).payload
+    assert queue.unfinished_send_payload(99, 20) is None  # nothing of this message is on its way
+    assert queue.unfinished_send_payload(1, 99) is None  # nothing is on its way to that server
     assert queue.cancel_unsent(1) == 2  # the running copy cannot be taken back
     assert queue.cancel_unsent(1) == 0  # nothing is left to cancel
     assert queue.unfinished_send_guilds(1) == {10}
+    assert queue.unfinished_send_payload(1, 20) is None  # it was taken back
 
     gate.set()
     await settle()

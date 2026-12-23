@@ -17,16 +17,16 @@ from core.db.repositories.global_chat.message_repository import (
     pending_messages,
     set_messages_status,
 )
-from core.enums.global_chat import MessageStatus, MessageType, QueuePriority
+from core.enums.global_chat import MessageDesign, MessageStatus, MessageType, QueuePriority
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.common.channels import partial_message
 from features.global_chat.common.ids import new_message_id, utc_now
-from features.global_chat.common.permissions import own_invite_url
 from features.global_chat.common.registry import GuildConfig, GuildRegistry
 from features.global_chat.common.sanitize import message_text, ping_only
 from features.global_chat.common.stats import StatsService
 from features.global_chat.config import (
+    AUTHOR_AVATAR_PIXELS,
     HINT_COOLDOWN_SECONDS,
     HINT_LIFETIME_SECONDS,
     INTAKE_POLL_SECONDS,
@@ -37,8 +37,8 @@ from features.global_chat.config import (
 from features.global_chat.delivery.engine import DeliveryQueue
 from features.global_chat.delivery.jobs import Batch, BatchResult, DeliveryAction, DeliveryJob
 from features.global_chat.delivery.outgoing import OutgoingFile, OutgoingMessage
+from features.global_chat.designs.registry import render_message
 from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, InviteCard, LinkCard, Mention, ReplyPreview
-from features.global_chat.message_flow.render import render_user_message
 from features.global_chat.message_flow.store import MessageStore
 from features.global_chat.safety.cooldown import KeyedCooldown, MessageCooldowns
 from features.global_chat.safety.duplicates import DuplicateGuard
@@ -71,6 +71,8 @@ class Draft:
     """What is stored about the attachments (no files, only their description)."""
     reply: ReplyPreview | None = None
     cards: list[LinkCard | InviteCard] = field(default_factory=list)
+    status_avatar: OutgoingFile | None = None
+    """The picture of the author with their online status on it (`None`: the plain picture is shown)."""
     reply_to_id: int | None = None
     rejection: Verdict | None = None
 
@@ -221,7 +223,7 @@ class MessagePipeline:
         author: ChatAuthor = ChatAuthor(
             message.author.id,
             message.author.global_name or message.author.name,
-            message.author.display_avatar.replace(size=128, static_format="png").url,
+            message.author.display_avatar.replace(size=AUTHOR_AVATAR_PIXELS, static_format="png").url,
             message.author.name,
         )
         chat: ChatMessage = ChatMessage(
@@ -230,11 +232,11 @@ class MessagePipeline:
             content=draft.content,
             origin=self._stats.get(config.guild_id),
             invite_url=config.invite_url,
-            bot_invite_url=own_invite_url(self._client),
             files=tuple(draft.files),
             media_urls=tuple(draft.media_urls),
             reply=draft.reply,
             cards=tuple(draft.cards),
+            avatar_file=draft.status_avatar,
         )
         record: MessageRecord = MessageRecord(
             id=message_id,
@@ -255,13 +257,18 @@ class MessagePipeline:
         return chat, record, self._enqueue(chat, self._registry.active(), received)
 
     def _enqueue(self, chat: ChatMessage, targets: Sequence[GuildConfig], received_at: float | None) -> Batch:
-        """Make what every server gets (once per language) and put one job per server into the queue."""
-        outgoing: dict[SupportedLanguage, OutgoingMessage] = {
-            language: render_user_message(chat, language) for language in {target.language for target in targets}
+        """Make what every server gets (once per design and language) and put one job per server into the queue."""
+        outgoing: dict[tuple[MessageDesign, SupportedLanguage], OutgoingMessage] = {
+            (design, language): render_message(design, chat, language)
+            for design, language in {(target.design, target.language) for target in targets}
         }
         jobs: list[DeliveryJob] = [
             DeliveryJob(
-                target.guild_id, chat.message_id, DeliveryAction.SEND, QueuePriority.USER_MESSAGE, outgoing[target.language]
+                target.guild_id,
+                chat.message_id,
+                DeliveryAction.SEND,
+                QueuePriority.USER_MESSAGE,
+                outgoing[target.design, target.language],
             )
             for target in targets
         ]
@@ -388,7 +395,6 @@ class MessagePipeline:
             content=record.content,
             origin=self._stats.get(record.origin_guild_id) if record.origin_guild_id else None,
             invite_url=origin_config.invite_url if origin_config is not None else None,
-            bot_invite_url=own_invite_url(self._client),
             media_urls=tuple(str(item["url"]) for item in record.attachments or () if item.get("url")),
         )
         await self._enqueue(chat, targets, None).wait()

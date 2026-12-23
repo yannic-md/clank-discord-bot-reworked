@@ -1,4 +1,4 @@
-from discord import Client, ClientUser, Member, Permissions, Thread
+from discord import Member, Permissions, Thread
 from discord.abc import GuildChannel
 from discord.utils import oauth_url
 
@@ -42,9 +42,3 @@ def bot_invite_url(client_id: int) -> str:
     for name in SETUP_PERMISSIONS:
         setattr(permissions, name, True)
     return oauth_url(client_id, permissions=permissions, scopes=("bot", "applications.commands"))
-
-
-def own_invite_url(client: Client) -> str | None:
-    """The link to add the bot to a server, or `None` while the bot does not know who it is (it is not ready yet)."""
-    user: ClientUser | None = client.user
-    return bot_invite_url(user.id) if user is not None else None

@@ -24,23 +24,15 @@ from features.global_chat.config import (
     USER_COOLDOWN_SECONDS,
 )
 from features.global_chat.delivery.outgoing import OutgoingFile
+from features.global_chat.designs.classic import link_blocks, render_classic
+from features.global_chat.designs.shared import fit_title, is_picture, plain_title, reply_field, server_footer
 from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, InviteCard, LinkCard, ReplyPreview
-
-# noinspection PyProtectedMember
-from features.global_chat.message_flow.render import (
-    _fit,
-    is_picture,
-    link_blocks,
-    plain_title,
-    render_user_message,
-    reply_field,
-    server_footer,
-)
 from features.global_chat.safety import cooldown
 from features.global_chat.safety.cooldown import KeyedCooldown, MessageCooldowns
 from tests.global_chat.queue_support import ManualClock
 
 GERMAN, ENGLISH = SupportedLanguage.GERMAN, SupportedLanguage.ENGLISH
+DESCRIPTION = translate(ENGLISH, "global_chat.message.server_description_placeholder")
 
 
 #
@@ -218,14 +210,13 @@ def _message(**fields: Any) -> ChatMessage:
         "content": "Hello world",
         "origin": _stats(),
         "invite_url": "https://discord.gg/abc",
-        "bot_invite_url": "https://discord.com/oauth2/authorize?client_id=9",
     }
     values.update(fields)
     return ChatMessage(**values)
 
 
 def _embeds(**fields: Any) -> list[Any]:
-    return [embed.to_dict() for embed in render_user_message(_message(**fields), ENGLISH).embeds]
+    return [embed.to_dict() for embed in render_classic(_message(**fields), ENGLISH).embeds]
 
 
 def test_the_footer_names_the_server_with_its_members_and_bots_in_the_language_of_the_receiver() -> None:
@@ -271,12 +262,12 @@ def test_what_makes_a_text_plain_does_not_take_the_mark_away_that_makes_everyone
         author=ChatAuthor(5, "@everyone <@&7>", None), origin=ServerStats(1, "@here <@3>", None, 5, None, None)
     )
     assert data["title"] == f"`👤` › {no_ping}everyone @role"  # (the name of the author)
-    assert data["footer"]["text"] == f"{no_ping}here @user (👥5)"  # (the name of the server)
+    assert data["footer"]["text"] == f"{no_ping}here @user (👥5)\n{DESCRIPTION}"  # (the name of the server)
     assert data["fields"][0]["value"].endswith(f"Message sent by `{no_ping}everyone @role`")  # (no account name: the name)
 
 
 def test_a_message_is_an_embed_with_the_user_as_title_the_server_in_the_footer_and_the_links_below() -> None:
-    outgoing = render_user_message(_message(), ENGLISH)
+    outgoing = render_classic(_message(), ENGLISH)
 
     # the webhook keeps its own name and picture
     assert (outgoing.content, outgoing.view, outgoing.username, outgoing.avatar_url, outgoing.files) == (
@@ -296,24 +287,24 @@ def test_a_message_is_an_embed_with_the_user_as_title_the_server_in_the_footer_a
         "color": 0x778CA3,
         "thumbnail": {"url": "https://cdn/alice.png"},
         "author": {"name": "Rangname 🗴 Level - 5", "icon_url": "https://i.imgur.com/eE65hzq.png"},  # placeholder values
-        "footer": {"text": "Cool *Server* (👥1,234 - 🤖3)", "icon_url": "https://cdn/icon.png"},
+        "footer": {"text": f"Cool *Server* (👥1,234 - 🤖3)\n{DESCRIPTION}", "icon_url": "https://cdn/icon.png"},
         "fields": [
             {
                 "name": "\u2800\u2800",
-                "value": "[`🔩` Bot Invite](https://discord.com/oauth2/authorize?client_id=9) "
-                "[`📍` Join Server](https://discord.gg/abc)\n-# › Message sent by `alice_01`",  # right below the links
+                "value": "[`📍` Join Server](https://discord.gg/abc)\n-# › Message sent by `alice_01`",  # below the link
                 "inline": False,
             }
         ],
     }
-    german = render_user_message(_message(), GERMAN).embeds[0].to_dict()
+    german = render_classic(_message(), GERMAN).embeds[0].to_dict()
     assert german["fields"][0]["value"].endswith("\n-# › Nachricht gesendet von `alice_01`")
     assert german["author"]["name"] == "Rangname 🗴 Level - 5"
-    assert german["footer"]["text"] == "Cool *Server* (👥1.234 - 🤖3)"
+    described = translate(GERMAN, "global_chat.message.server_description_placeholder")
+    assert german["footer"]["text"] == f"Cool *Server* (👥1.234 - 🤖3)\n{described}"
 
 
 def test_a_message_without_avatar_server_invites_or_account_name_is_just_the_text() -> None:
-    (data,) = _embeds(author=ChatAuthor(5, "Al*ice`", None), origin=None, invite_url=None, bot_invite_url=None, content="Hi")
+    (data,) = _embeds(author=ChatAuthor(5, "Al*ice`", None), origin=None, invite_url=None, content="Hi")
 
     assert data["title"] == "`👤` › Al\\*ice\\`"  # the name cannot format the title
     assert not {"thumbnail", "footer"} & data.keys()
@@ -321,19 +312,15 @@ def test_a_message_without_avatar_server_invites_or_account_name_is_just_the_tex
     assert sent_by["value"] == "-# › Message sent by `Al*ice'`"  # the name of the user stands in; no backtick ends the code
 
     (without_icon,) = _embeds(origin=_stats(icon=None), invite_url=None)
-    assert without_icon["footer"] == {"text": "Cool *Server* (👥1,234 - 🤖3)"}
-    assert without_icon["fields"][0]["value"].startswith("[`🔩` Bot Invite]")
-    assert "Join Server" not in without_icon["fields"][0]["value"]
-
-    (only_server,) = _embeds(bot_invite_url=None)
-    assert only_server["fields"][0]["value"] == "[`📍` Join Server](https://discord.gg/abc)\n-# › Message sent by `alice_01`"
+    assert without_icon["footer"] == {"text": f"Cool *Server* (👥1,234 - 🤖3)\n{DESCRIPTION}"}
+    assert without_icon["fields"][0]["value"] == "-# › Message sent by `alice_01`"  # no invite: no link
 
 
 def test_pictures_are_shown_inside_the_embed_up_to_the_gallery_limit_and_the_rest_stays_an_attachment() -> None:
     files = tuple(OutgoingFile(f"f{number}.png", b"x") for number in range(8))
     urls = ("https://tenor.example/a.gif", "https://tenor.example/b.gif")
 
-    outgoing = render_user_message(_message(content="", files=files, media_urls=urls), ENGLISH)
+    outgoing = render_classic(_message(content="", files=files, media_urls=urls), ENGLISH)
 
     assert outgoing.files == files  # all of them are uploaded
     main, *more = (embed.to_dict() for embed in outgoing.embeds)
@@ -352,7 +339,7 @@ def test_a_message_without_text_says_in_italics_what_was_attached() -> None:
 
     def note(language: SupportedLanguage = ENGLISH, **fields: Any) -> str:
         message = _message(content="", **fields)
-        return render_user_message(message, language).embeds[0].description or ""
+        return render_classic(message, language).embeds[0].description or ""
 
     assert note(files=(picture,)) == "_Image attached.._"
     assert note(GERMAN, files=(picture,)) == "_Bild angehangen.._"
@@ -364,7 +351,7 @@ def test_a_message_without_text_says_in_italics_what_was_attached() -> None:
     assert note(ENGLISH, media_urls=("attachment://media-4.mp4",), files=(picture,)) == "_Files attached.._"  # (an edit)
     # a text that is there is never replaced
     assert note(files=(picture,), reply=ReplyPreview("Bob", "hi")) == "_Image attached.._\n\u2800"  # (the answer is a field)
-    with_text = render_user_message(_message(content="look", files=(picture,)), ENGLISH).embeds[0].description
+    with_text = render_classic(_message(content="look", files=(picture,)), ENGLISH).embeds[0].description
     assert with_text == "look"
 
 
@@ -372,7 +359,7 @@ def test_videos_and_spoilers_are_no_pictures_and_stay_attachments() -> None:
     files = (OutgoingFile("SPOILER_media-1.png", b"x"), OutgoingFile("media-2.mp4", b"x"), OutgoingFile("media-3.png", b"x"))
     urls = ("https://cdn.example/clip.mp4", "https://cdn.example/sticker")
 
-    outgoing = render_user_message(_message(files=files, media_urls=urls), ENGLISH)
+    outgoing = render_classic(_message(files=files, media_urls=urls), ENGLISH)
 
     main, extra = (embed.to_dict() for embed in outgoing.embeds)
     assert main["image"]["url"] == "attachment://media-3.png"
@@ -401,7 +388,7 @@ SENT_BY = "-# › Nachricht gesendet von `alice_01`"
 
 
 def _value(language: SupportedLanguage, **fields: Any) -> str:
-    value = render_user_message(_message(**fields), language).embeds[0].fields[0].value
+    value = render_classic(_message(**fields), language).embeds[0].fields[0].value
     assert value is not None
     return value
 
@@ -411,7 +398,7 @@ def test_what_was_shared_stands_in_the_field_above_the_links_and_the_sender_with
         LinkCard("https://example.com/p", "A *great* page", "link"),
         LinkCard("https://www.youtube.com/watch?v=abc", "Never Gonna Give You Up", "youtube"),
     )
-    (data,) = (embed.to_dict() for embed in render_user_message(_message(cards=cards), GERMAN).embeds)
+    (data,) = (embed.to_dict() for embed in render_classic(_message(cards=cards), GERMAN).embeds)
 
     (field,) = data["fields"]
     first_header, first_link, blank, second_header, second_link, blank_two, links, sent_by = field["value"].split("\n")
@@ -421,7 +408,7 @@ def test_what_was_shared_stands_in_the_field_above_the_links_and_the_sender_with
         "[Never Gonna Give You Up](https://www.youtube.com/watch?v=abc)",
     )
     assert blank == "" and blank_two == ""  # (a blank line below every block, the last one above the links)
-    assert links.startswith("[`🔩` Bot-Invite](") and sent_by == SENT_BY
+    assert links.startswith("[`📍` Server beitreten](") and sent_by == SENT_BY
     assert len(field["value"]) <= 1024
     assert "A *great*" not in str(data.get("title"))  # nothing of it is an embed of its own
 
@@ -429,7 +416,7 @@ def test_what_was_shared_stands_in_the_field_above_the_links_and_the_sender_with
 def test_the_title_of_a_page_is_cut_when_it_is_long_and_cannot_break_the_link() -> None:
     card = LinkCard("https://example.com/a(b)", "x[" * 400 + " [end]", "github")
 
-    value = _field(cards=(card,), bot_invite_url=None, invite_url=None)
+    value = _field(cards=(card,), invite_url=None)
 
     header, link, blank, sent_by = value.split("\n")
     assert (header, blank, sent_by) == ("`💻` **› GitHub Link Shared!**", "", "-# › Message sent by `alice_01`")
@@ -486,10 +473,10 @@ def test_no_page_title_can_end_or_change_the_link_it_is_the_text_of(title: str) 
 
 
 def test_a_title_that_grows_when_it_is_made_plain_is_cut_until_it_fits_the_room() -> None:
-    assert _fit("||||||", 8) == "|\u200b|\u200b|\u200b|…"  # (every pair of them got a character between)
-    assert _fit("short", 20) == "short"
-    assert len(_fit("~" * 50, 30)) <= 30
-    assert len(_fit("||||||", 1)) <= 3  # (there is hardly any room: what is left is the ellipsis)
+    assert fit_title("||||||", 8) == "|\u200b|\u200b|\u200b|…"  # (every pair of them got a character between)
+    assert fit_title("short", 20) == "short"
+    assert len(fit_title("~" * 50, 30)) <= 30
+    assert len(fit_title("||||||", 1)) <= 3  # (there is hardly any room: what is left is the ellipsis)
 
 
 def test_every_link_gets_its_share_of_the_field_and_an_address_too_long_for_a_title_leaves_it_plain() -> None:
@@ -513,8 +500,8 @@ def test_the_thumbnail_of_a_video_is_the_banner_of_the_message_after_the_picture
     video = LinkCard("https://www.youtube.com/watch?v=abc", "A video", "youtube", thumbnail)
     other = LinkCard("https://example.com/p", "A page", "link")
 
-    only = render_user_message(_message(cards=(video, other)), ENGLISH).embeds
-    with_files = render_user_message(
+    only = render_classic(_message(cards=(video, other)), ENGLISH).embeds
+    with_files = render_classic(
         _message(cards=(video,), files=(OutgoingFile("media-1.png", b"x"),), media_urls=("https://cdn.example/a.gif",)),
         ENGLISH,
     ).embeds
@@ -553,7 +540,7 @@ def test_a_server_invite_is_told_like_a_link_with_the_name_as_the_link_and_the_n
     header, shown, blank, *rest = _value(GERMAN, cards=(invite,)).split("\n")
     assert (header, blank) == ("`📨` **› Server-Einladung geteilt!**", "")
     assert shown == line
-    assert rest[0].startswith("[`🔩` Bot-Invite](")
+    assert rest[0].startswith("[`📍` Server beitreten](")
     assert _value(ENGLISH, cards=(invite,)).startswith("`📨` **› Server Invite Shared!**\n")
 
 
@@ -565,7 +552,7 @@ def test_an_invite_is_one_block_among_the_others_and_no_embed_of_its_own() -> No
         LinkCard("https://example.com/r", "A third page", "reddit"),
     )
 
-    assert len(render_user_message(_message(cards=cards), ENGLISH).embeds) == 1  # (nothing below the message)
+    assert len(render_classic(_message(cards=cards), ENGLISH).embeds) == 1  # (nothing below the message)
     blocks = _value(ENGLISH, cards=cards).split("\n\n")
     assert [block.split("\n")[0] for block in blocks[:-1]] == [
         "`🔗` **› Link Shared!**",
@@ -587,7 +574,7 @@ def test_an_invite_that_comes_with_few_links_is_in_the_field_after_them() -> Non
 
 def test_a_text_that_is_too_long_is_cut_so_all_embeds_together_stay_within_discords_limit() -> None:
     cards = tuple(LinkCard(f"https://example.com/{n}", "t" * 300) for n in range(3))
-    outgoing = render_user_message(_message(content="x" * 9000, reply=ReplyPreview("Bob", "y" * 120), cards=cards), ENGLISH)
+    outgoing = render_classic(_message(content="x" * 9000, reply=ReplyPreview("Bob", "y" * 120), cards=cards), ENGLISH)
 
     assert sum(len(embed) for embed in outgoing.embeds) <= 6000
     description = outgoing.embeds[0].description

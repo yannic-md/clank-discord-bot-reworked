@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from logging import Logger
 
 from discord import AllowedMentions, Client, File, Forbidden, HTTPException, NotFound
+from discord.ui import LayoutView, View
 
 from core.db.repositories.global_chat.message_repository import MessageRecord
 from core.db.repositories.language.user_language_repository import get_user_language
@@ -16,13 +17,14 @@ from features.global_chat.common.sanitize import shorten
 from features.global_chat.config import MENTION_DM_COOLDOWN_SECONDS, MENTION_DM_MAX_QUEUED, MENTION_DM_PACING_SECONDS
 from features.global_chat.delivery.jobs import BatchResult
 from features.global_chat.delivery.outgoing import OutgoingMessage
+from features.global_chat.designs.container import render_container
+from features.global_chat.designs.shared import plain_title
 from features.global_chat.message_flow.model import ChatMessage, Mention
-from features.global_chat.message_flow.render import plain_title, render_user_message
 from features.global_chat.safety.cooldown import KeyedCooldown
 
 logger: Logger = logging.getLogger("discord")
 
-MAX_DM_CONTENT: int = 2000
+NOTE_LIMIT: int = 500  # characters of the line above the copy in the DM
 NAME_LIMIT: int = 80  # characters of the name of the author and of the server in the text of the DM
 
 
@@ -133,15 +135,12 @@ class MentionNotifier:
         if notice.jump_url is not None:
             text += " " + translate(language, "global_chat.mention_dm.jump", url=notice.jump_url)
 
-        # the message itself is the copy that a server would show - in the language of the user
-        copy: OutgoingMessage = render_user_message(notice.chat, language)
+        # the message itself is the copy that a server would show (in the default design and the language of the user)
+        copy: OutgoingMessage = render_container(notice.chat, language, heading=shorten(text, NOTE_LIMIT))
+        view: LayoutView | View | None = copy.view
+        assert isinstance(view, LayoutView)  # (the container design)
         files: list[File] = [file.to_discord() for file in copy.files]
         try:
-            await user.send(
-                shorten(text, MAX_DM_CONTENT),
-                embeds=list(copy.embeds),
-                files=files,
-                allowed_mentions=AllowedMentions.none(),
-            )
+            await user.send(view=view, files=files, allowed_mentions=AllowedMentions.none())
         except Forbidden, HTTPException:
             return  # DMs are closed, or Discord refused: nobody is the worse for it

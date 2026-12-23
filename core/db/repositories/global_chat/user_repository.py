@@ -25,6 +25,13 @@ async def list_verified_users() -> list[UserRecord]:
         return [UserRecord(row.user_id, row.verified_at, row.rules_version) for row in rows if row.verified_at is not None]
 
 
+async def list_status_avatar_opt_outs() -> list[int]:
+    """The users who do not want their online status on their picture - the Global-Chat keeps them in memory."""
+    async with async_session() as session:
+        rows = await session.scalars(select(GlobalChatUser.user_id).where(GlobalChatUser.status_avatar.is_(False)))
+        return list(rows)
+
+
 async def verify_user(user_id: int, rules_version: int, verified_at: datetime) -> None:
     """Remember that the user accepted the rules of `rules_version` (again)."""
     async with async_session() as session:

@@ -128,6 +128,20 @@
         }
       }
     },
+    "design": {
+      "name": "design",
+      "description": "› Wähle, wie Global-Chat-Nachrichten auf diesem Server aussehen. 🎨",
+      "parameters": {
+        "design": {
+          "name": "design",
+          "description": "Welches Design möchtest du festlegen?"
+        }
+      },
+      "choices": {
+        "container": "📦 - Container (Standard)",
+        "classic": "📰 - Klassisch (Embed)"
+      }
+    },
     "rules": {
       "name": "regeln",
       "description": "› Zeigt dir das Regelwerk des Global-Chats an. 📛"

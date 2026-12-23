@@ -3,9 +3,9 @@ from typing import Any
 
 import pytest
 
-from features.global_chat.entrypoints.commands import after_setup, closing, cog, message_finder, own_messages
+from features.global_chat.entrypoints.commands import after_setup, closing, cog, design, message_finder, own_messages
 
-COMMAND_MODULES: tuple[ModuleType, ...] = (cog, closing, message_finder, own_messages, after_setup)
+COMMAND_MODULES: tuple[ModuleType, ...] = (cog, closing, design, message_finder, own_messages, after_setup)
 """The modules that make up the slash commands of the Global-Chat (the cog and what it hands the work to)."""
 
 

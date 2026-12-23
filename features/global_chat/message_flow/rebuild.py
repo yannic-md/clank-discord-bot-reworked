@@ -2,11 +2,10 @@ from discord import Client, HTTPException, NotFound
 
 from core.db.repositories.global_chat.message_repository import MessageRecord, get_message
 from core.enums.global_chat import MessageStatus
-from features.global_chat.common.permissions import own_invite_url
 from features.global_chat.common.registry import GuildRegistry
 from features.global_chat.common.sanitize import excerpt
 from features.global_chat.common.stats import StatsService
-from features.global_chat.config import REPLY_EXCERPT_LENGTH
+from features.global_chat.config import AUTHOR_AVATAR_PIXELS, REPLY_EXCERPT_LENGTH
 from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, InviteCard, LinkCard, ReplyPreview
 
 
@@ -32,7 +31,10 @@ class Rebuilder:
         if user is None:
             return ChatAuthor(user_id, "?", None)
         return ChatAuthor(
-            user.id, user.global_name or user.name, user.display_avatar.replace(size=128, static_format="png").url, user.name
+            user.id,
+            user.global_name or user.name,
+            user.display_avatar.replace(size=AUTHOR_AVATAR_PIXELS, static_format="png").url,
+            user.name,
         )
 
     @staticmethod
@@ -94,7 +96,6 @@ class Rebuilder:
             content=record.content if content is None else content,
             origin=self._stats.get(record.origin_guild_id) if record.origin_guild_id else None,
             invite_url=origin_config.invite_url if origin_config is not None else None,
-            bot_invite_url=own_invite_url(self._client),
             media_urls=self.media_urls(record, uploaded_as_attachment=for_edit) + extra_media,
             reply=reply,
             cards=cards,

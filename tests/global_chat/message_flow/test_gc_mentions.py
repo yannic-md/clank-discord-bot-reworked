@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from discord import Forbidden, HTTPException, NotFound
+from discord.ui import LayoutView, MediaGallery, TextDisplay
 
 from core.db.repositories.global_chat.message_repository import MessageRecord
 from core.enums.global_chat import DeliveryStatus, MessageStatus, MessageType
@@ -15,10 +16,10 @@ from features.global_chat.common.registry import GuildRegistry
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.delivery.jobs import BatchResult, JobOutcome
 from features.global_chat.delivery.outgoing import OutgoingFile
+from features.global_chat.designs.container import render_container
 from features.global_chat.message_flow import mentions as mentions_module
 from features.global_chat.message_flow.mentions import MentionNotifier
 from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, Mention
-from features.global_chat.message_flow.render import render_user_message
 from tests.global_chat.queue_support import ManualClock, last_await, pinged, settle
 from tests.global_chat.runtime_support import NOW, connect
 from tests.shared_support import reread
@@ -140,6 +141,22 @@ def test_there_is_no_link_without_a_copy_a_server_or_an_origin(notifying: Notify
     assert jump(notifying.record, BatchResult(100, {}, None, None)) is None
 
 
+def _heading(view: LayoutView) -> str:
+    """The line of the DM above the copy of the message."""
+    first = view.children[0]
+    assert isinstance(first, TextDisplay)
+    return first.content
+
+
+def _texts(view: LayoutView) -> str:
+    return "\n".join(child.content for child in view.walk_children() if isinstance(child, TextDisplay))
+
+
+def _media(view: LayoutView) -> list[str]:
+    galleries = (child for child in view.walk_children() if isinstance(child, MediaGallery))
+    return [item.media.url for gallery in galleries for item in gallery.items]
+
+
 async def test_the_dm_says_who_and_where_has_the_link_and_a_full_copy_of_the_message_in_the_language_of_the_user(
     notifying: Notifying,
 ) -> None:
@@ -157,18 +174,18 @@ async def test_the_dm_says_who_and_where_has_the_link_and_a_full_copy_of_the_mes
     await notifying.notifier._send(notifying.notifier._notices.get_nowait())
 
     call = last_await(notifying.user.send)
-    assert call.args[0] == (
+    view = call.kwargs["view"]
+    assert _heading(view) == (
         translate(GERMAN, "global_chat.mention_dm.message", author="Alice", server="Other Server")
         + " "
         + translate(GERMAN, "global_chat.mention_dm.jump", url="https://discord.com/channels/1/10/4242")
     )
     # the copy is what a server of this language would show
-    shown = render_user_message(chat, GERMAN)
-    assert [embed.to_dict() for embed in call.kwargs["embeds"]] == [embed.to_dict() for embed in shown.embeds]
-    main, gallery = call.kwargs["embeds"]
-    assert (main.title, main.description, main.image.url) == ("`👤` › Alice", "hey @Bob", "attachment://a.png")
-    assert gallery.image.url == "https://tenor/b.gif"
-    assert "Nachricht gesendet von" in main.fields[-1].value
+    shown = render_container(chat, GERMAN, heading=_heading(view)).view
+    assert shown is not None and view.to_components() == shown.to_components()
+    assert "[`👤` › Alice](https://discord.com/users/5)" in _texts(view) and "hey @Bob" in _texts(view)
+    assert _media(view) == ["attachment://a.png", "https://tenor/b.gif"]
+    assert "Nachricht gesendet von" in _texts(view)
     (file,) = call.kwargs["files"]
     assert file.filename == "a.png"
 
@@ -203,7 +220,7 @@ async def test_the_names_in_the_line_of_the_dm_cannot_format_it(notifying: Notif
 
     await notifying.notifier._send(notifying.notifier._notices.get_nowait())
 
-    text = last_await(notifying.user.send).args[0]
+    text = _heading(last_await(notifying.user.send).kwargs["view"])
     assert "**∗∗Evil∗∗)(https://x.example)**" in text and "**∗Server∗~\u200b~x~\u200b~**" in text
 
 
@@ -214,9 +231,10 @@ async def test_the_dm_of_a_message_without_server_or_link_still_makes_sense(noti
     await notifying.notifier._send(notifying.notifier._notices.get_nowait())
 
     call = last_await(notifying.user.send)
-    assert translate(GERMAN, "global_chat.mention_dm.unknown_server") in call.args[0]
-    assert "discord.com/channels" not in call.args[0]
-    assert len(call.kwargs["embeds"]) == 1 and call.kwargs["files"] == []
+    heading = _heading(call.kwargs["view"])
+    assert translate(GERMAN, "global_chat.mention_dm.unknown_server") in heading
+    assert "discord.com/channels" not in heading
+    assert _media(call.kwargs["view"]) == [] and call.kwargs["files"] == []
 
 
 async def test_the_dm_pings_nobody_whatever_the_message_says(notifying: Notifying) -> None:

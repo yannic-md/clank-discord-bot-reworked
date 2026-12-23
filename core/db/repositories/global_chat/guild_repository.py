@@ -8,7 +8,7 @@ from sqlalchemy.dialects.mysql.dml import Insert as MySQLInsert
 
 from core.db.base import async_session
 from core.db.models.global_chat.guild import GlobalChatGuild
-from core.enums.global_chat import GuildStatus
+from core.enums.global_chat import GuildStatus, MessageDesign
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +28,7 @@ class GuildRecord:
     closed_until: datetime | None = None
     closed_reason: str | None = None
     closed_message_id: int | None = None
+    design: MessageDesign = MessageDesign.CONTAINER
 
 
 def _record(row: GlobalChatGuild) -> GuildRecord:
@@ -45,6 +46,7 @@ def _record(row: GlobalChatGuild) -> GuildRecord:
         row.closed_until,
         row.closed_reason,
         row.closed_message_id,
+        row.design,
     )
 
 
@@ -137,6 +139,13 @@ async def set_guild_closed_message(guild_id: int, message_id: int | None) -> Non
         await session.execute(
             update(GlobalChatGuild).where(GlobalChatGuild.guild_id == guild_id).values(closed_message_id=message_id)
         )
+        await session.commit()
+
+
+async def set_guild_design(guild_id: int, design: MessageDesign) -> None:
+    """Store the design the server gets the messages of the chat in."""
+    async with async_session() as session:
+        await session.execute(update(GlobalChatGuild).where(GlobalChatGuild.guild_id == guild_id).values(design=design))
         await session.commit()
 
 

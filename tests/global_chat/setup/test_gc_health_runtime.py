@@ -1,18 +1,20 @@
 import asyncio
 import logging
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from discord import Forbidden, HTTPException
 from discord.abc import Messageable
 
-from core.enums.global_chat import DeliveryStatus, GuildStatus, QueuePriority
+from core.enums.global_chat import DeliveryStatus, GuildStatus, MessageDesign, QueuePriority
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat import runtime as runtime_module
 from features.global_chat.config import CLOSURE_CHECK_INTERVAL_SECONDS
 from features.global_chat.delivery.jobs import DeliveryAction, DeliveryJob, JobOutcome
+from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.message_flow.model import InviteCard, LinkCard
 from features.global_chat.runtime import GlobalChatRuntime, get_runtime, init_runtime
 from features.global_chat.setup import health
@@ -227,6 +229,7 @@ async def test_starting_loads_the_servers_counts_them_and_starts_the_workers_onc
     monkeypatch.setattr(runtime.registry, "load", load := AsyncMock())
     monkeypatch.setattr(runtime.verification, "load", verification_load := AsyncMock())
     monkeypatch.setattr(runtime.rules, "load", rules_load := AsyncMock())
+    monkeypatch.setattr(runtime.preferences, "load", preferences_load := AsyncMock())
     counted: list[list[int]] = []
 
     async def refresh_many(guild_ids: object, **kwargs: object) -> None:
@@ -245,6 +248,7 @@ async def test_starting_loads_the_servers_counts_them_and_starts_the_workers_onc
     load.assert_awaited_once()
     verification_load.assert_awaited_once()
     rules_load.assert_awaited_once()
+    preferences_load.assert_awaited_once()
     assert counted == [[1]]
     store_start.assert_called_once_with()
     queue_start.assert_called_once_with()
@@ -304,6 +308,26 @@ def test_the_result_of_a_send_is_stored_as_the_copy_of_the_message_on_that_serve
     assert (failed.guild_id, failed.channel_id, failed.webhook_message_id, failed.sent_at) == (2, 0, None, None)
 
 
+@pytest.mark.parametrize(
+    ("payload", "stored"),
+    [
+        (OutgoingMessage(design=MessageDesign.CONTAINER, status_avatar=True), (MessageDesign.CONTAINER, True)),
+        (OutgoingMessage(design=MessageDesign.CLASSIC), (MessageDesign.CLASSIC, False)),
+        (OutgoingMessage(), (MessageDesign.CLASSIC, False)),  # (a notice that is no design is a plain embed or text)
+        (None, (MessageDesign.CLASSIC, False)),
+    ],
+)
+def test_a_copy_is_stored_with_the_design_it_was_sent_in(payload: Any, stored: tuple[MessageDesign, bool]) -> None:
+    runtime = GlobalChatRuntime(MagicMock())
+    connect(runtime, 1, 10)
+
+    job = DeliveryJob(1, 42, DeliveryAction.SEND, QueuePriority.USER_MESSAGE, payload)
+    runtime._store_result(job, JobOutcome(DeliveryStatus.SENT, 900))
+
+    (delivery,) = runtime.store._deliveries
+    assert (delivery.design, delivery.status_avatar) == stored
+
+
 # noinspection PyUnresolvedReferences
 async def test_a_server_the_queue_lost_is_marked_broken_in_the_background(monkeypatch: pytest.MonkeyPatch) -> None:
     runtime = GlobalChatRuntime(MagicMock())
@@ -354,6 +378,7 @@ async def test_a_failure_to_resume_unfinished_messages_does_not_keep_the_chat_fr
     monkeypatch.setattr(runtime.registry, "load", AsyncMock())
     monkeypatch.setattr(runtime.verification, "load", AsyncMock())
     monkeypatch.setattr(runtime.rules, "load", AsyncMock())
+    monkeypatch.setattr(runtime.preferences, "load", AsyncMock())
     monkeypatch.setattr(runtime.stats, "refresh_many", AsyncMock())
     monkeypatch.setattr(runtime.store, "start", MagicMock())
     monkeypatch.setattr(runtime.queue, "start", MagicMock())
