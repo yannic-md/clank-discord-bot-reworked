@@ -3,13 +3,12 @@ from typing import Any
 
 import pytest
 from discord import ComponentType
-from discord.ui import Container, LayoutView, MediaGallery, Section, Separator, TextDisplay, Thumbnail
+from discord.ui import Container, LayoutView, MediaGallery, Section, Separator, TextDisplay
 
 from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS, MAX_V2_TOTAL_COMPONENTS, MAX_V2_TOTAL_TEXT_LENGTH
 from core.enums.global_chat import MessageDesign
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
-from features.global_chat.common.stats import ServerStats
 from features.global_chat.config import (
     LINK_MAX_CARDS,
     MESSAGE_AVATAR_SIZE,
@@ -19,26 +18,28 @@ from features.global_chat.config import (
 from features.global_chat.delivery.outgoing import OutgoingFile
 from features.global_chat.designs.container import render_container
 from features.global_chat.designs.registry import DEFAULT_DESIGN, DESIGNS, render_message
-from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, InviteCard, LinkCard, ReplyPreview
+from features.global_chat.message_flow.model import ChatAuthor, InviteCard, LinkCard, ReplyPreview
+from tests.global_chat.design_support import (
+    chat_message as _message,
+)
+from tests.global_chat.design_support import (
+    container_of as _container,
+)
+from tests.global_chat.design_support import (
+    galleries_of as _galleries,
+)
+from tests.global_chat.design_support import (
+    origin as _origin,
+)
+from tests.global_chat.design_support import (
+    text_of as _text_of,
+)
+from tests.global_chat.design_support import (
+    thumbnails as _pictures,
+)
 
 GERMAN, ENGLISH = SupportedLanguage.GERMAN, SupportedLanguage.ENGLISH
 AVATAR = OutgoingFile("avatar.webp", b"picture")
-
-
-def _origin(icon: str | None = "https://cdn/icon.png", name: str = "Cool Server") -> ServerStats:
-    return ServerStats(1, name, icon, 1234, 3, None)
-
-
-def _message(**fields: object) -> ChatMessage:
-    values: dict[str, object] = {
-        "message_id": 10,
-        "author": ChatAuthor(5, "Alice", "https://cdn/alice.png", "alice_01"),
-        "content": "Hello world",
-        "origin": _origin(),
-        "invite_url": "https://discord.gg/abc",
-    }
-    values.update(fields)
-    return ChatMessage(**values)  # type: ignore[arg-type]
 
 
 def _view(language: SupportedLanguage = ENGLISH, **fields: object) -> LayoutView:
@@ -47,30 +48,8 @@ def _view(language: SupportedLanguage = ENGLISH, **fields: object) -> LayoutView
     return view
 
 
-def _container(view: LayoutView) -> Container[LayoutView]:
-    (container,) = (child for child in view.children if isinstance(child, Container))
-    return container
-
-
 def _texts(view: LayoutView) -> list[str]:
     return [child.content for child in view.walk_children() if isinstance(child, TextDisplay)]
-
-
-def _text_of(item: object) -> str:
-    """The text of a block: a text of its own or the one beside a picture."""
-    if isinstance(item, Section):
-        item = item.children[0]
-    assert isinstance(item, TextDisplay)
-    return item.content
-
-
-def _pictures(view: LayoutView) -> list[str]:
-    """The addresses of the small pictures beside a text."""
-    return [child.media.url for child in view.walk_children() if isinstance(child, Thumbnail)]
-
-
-def _galleries(view: LayoutView) -> list[MediaGallery[LayoutView]]:
-    return [child for child in view.walk_children() if isinstance(child, MediaGallery)]
 
 
 def test_a_message_is_the_author_and_their_text_beside_their_picture_and_below_a_line_the_server() -> None:
@@ -366,3 +345,23 @@ def test_the_classic_design_is_an_embed_with_the_same_picture_of_the_author(
     assert outgoing.view is None and outgoing.files == uploaded
     assert outgoing.status_avatar is (picture.startswith("attachment://"))
     assert outgoing.embeds[0].thumbnail.url == picture
+
+
+@pytest.mark.parametrize("design", list(MessageDesign))
+def test_every_design_says_who_sent_the_message_even_when_it_is_full(design: MessageDesign) -> None:
+    long = "x" * 300
+    message = _message(
+        content="y" * MESSAGE_MAX_LENGTH,
+        reply=ReplyPreview(long, long),
+        cards=tuple(LinkCard(f"https://example.org/{'a' * 1500}", long) for _ in range(LINK_MAX_CARDS)),
+        media_urls=("https://cdn/cat.png",),
+    )
+
+    outgoing = render_message(design, message, ENGLISH)
+
+    if outgoing.view is not None:
+        texts = [child.content for child in outgoing.view.walk_children() if isinstance(child, TextDisplay)]
+    else:
+        texts = [outgoing.embeds[0].description or "", *(field.value or "" for field in outgoing.embeds[0].fields)]
+    sent_by = translate(ENGLISH, "global_chat.message.sent_by_beside", username="alice_01")  # (the words themselves)
+    assert any(sent_by in text for text in texts)

@@ -41,9 +41,19 @@ def avatar_reference(message: ChatMessage) -> str | None:
     return message.author.avatar_url
 
 
-def files_to_upload(message: ChatMessage) -> tuple[OutgoingFile, ...]:
-    """What is uploaded with a message: its own files and the drawn picture of the author."""
-    return message.files if message.avatar_file is None else (*message.files, message.avatar_file)
+def files_to_upload(message: ChatMessage, *, as_icon: bool = False) -> tuple[OutgoingFile, ...]:
+    """What is uploaded with a message: its own files and the drawn picture of the author - `as_icon` in the shape for a
+    small round icon."""
+    picture: OutgoingFile | None = (message.avatar_icon_file or message.avatar_file) if as_icon else message.avatar_file
+    return message.files if picture is None else (*message.files, picture)
+
+
+def sender_line(message: ChatMessage, language: SupportedLanguage, *, beside: bool = False) -> str:
+    """Who sent the message, by the name of the account: a small line of its own, or - `beside` something else - the words
+    alone. Every design has to show this: without it there could be trouble with Discord."""
+    account: str = neutralise_mentions((message.author.username or message.author.name).replace("`", "'"))
+    key: str = "sent_by_beside" if beside else "sent_by"
+    return translate(language, f"global_chat.message.{key}", username=account)
 
 
 def server_footer(
@@ -84,13 +94,24 @@ def reply_field(reply: ReplyPreview, language: SupportedLanguage, *, bold: bool 
         )
 
     title: str = translate(language, f"global_chat.message.reply.{key}", name=fit_title(reply.author_name, REPLY_NAME_LIMIT))
+    return title, translate(language, "global_chat.message.reply.excerpt", text=_quoted_text(reply, language))
+
+
+def reply_line(reply: ReplyPreview, language: SupportedLanguage) -> str:
+    """`reply_field` in one line, for the compact designs."""
+    if reply.author_name is None:
+        return translate(language, "global_chat.message.reply.line_gone")
+    name: str = fit_title(reply.author_name, REPLY_NAME_LIMIT)
+    return translate(language, "global_chat.message.reply.line", name=name, text=_quoted_text(reply, language))
+
+
+def _quoted_text(reply: ReplyPreview, language: SupportedLanguage) -> str:
+    """What is quoted of the message that is answered: its text, or what it was."""
     if reply.excerpt:
-        quote: str = fit_title(reply.excerpt, REPLY_EXCERPT_LENGTH + 30)  # (some room for what makes the text plain)
-    elif reply.placeholder:
-        quote = translate(language, f"global_chat.message.placeholder.{reply.placeholder}")
-    else:
-        quote = "…"
-    return title, translate(language, "global_chat.message.reply.excerpt", text=quote)
+        return fit_title(reply.excerpt, REPLY_EXCERPT_LENGTH + 30)  # (some room for what makes the text plain)
+    if reply.placeholder:
+        return translate(language, f"global_chat.message.placeholder.{reply.placeholder}")
+    return "…"
 
 
 #
@@ -181,6 +202,27 @@ def share_header(card: LinkCard | InviteCard, language: SupportedLanguage) -> st
     """The line that says what was shared: a link, a YouTube video, a server invite ..."""
     kind: str = "invite" if isinstance(card, InviteCard) else card.kind
     return translate(language, f"global_chat.message.share.{kind}")
+
+
+def link_blocks(
+    cards: list[LinkCard | InviteCard], language: SupportedLanguage, room: int, *, between: str = "\n"
+) -> list[str]:
+    """What is said about the links and invites of a message, one block each, in `room` characters together: what was
+    shared and - after `between` - the title of the page or the name of the server, as a link; beside the name of a server
+    how big it is."""
+    if not cards:
+        return []
+
+    each: int = (room - 2 * len(cards)) // len(cards)  # (every block follows a blank line)
+    blocks: list[str] = []
+    for card in cards:
+        stats: str = ""
+        if isinstance(card, InviteCard) and (numbers := invite_stats(card, language)):
+            stats = f" {numbers}"
+        header: str = share_header(card, language)
+        space: int = each - len(header) - len(between) - len(stats)
+        blocks.append(f"{header}{between}{link_line(card, space)}{stats}")
+    return blocks
 
 
 def link_line(card: LinkCard | InviteCard, space: int) -> str:

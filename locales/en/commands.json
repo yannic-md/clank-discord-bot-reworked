@@ -139,7 +139,9 @@
       },
       "choices": {
         "container": "📦 - Container (default)",
-        "classic": "📰 - Classic (embed)"
+        "compact": "🧩 - Container (compact)",
+        "classic": "📰 - Classic (Embed)",
+        "classic_compact": "💼 - Classic (Embed - compact)"
       }
     },
     "rules": {

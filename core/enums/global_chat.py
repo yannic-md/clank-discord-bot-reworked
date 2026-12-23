@@ -43,8 +43,12 @@ class MessageDesign(StrEnum):
 
     CONTAINER = "container"
     """A container of Components V2 (the default)."""
+    CONTAINER_COMPACT = "compact"
+    """The container with fewer details, for busy chats. (The stored values are 16 characters at most.)"""
     CLASSIC = "classic"
     """The embed design the chat had before the containers."""
+    CLASSIC_COMPACT = "classic_compact"
+    """The embed with fewer details."""
 
 
 class GuildStatus(StrEnum):

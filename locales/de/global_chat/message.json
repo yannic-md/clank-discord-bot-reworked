@@ -14,6 +14,8 @@
     "server": "[`📍` Server beitreten]({url})"
   },
   "sent_by": "-# › Nachricht gesendet von `{username}`",
+  "sent_by_beside": "Nachricht gesendet von `{username}`",
+  "author_compact": "{name} 🗴 Level - {level}",
   "share": {
     "link": "`🔗` **› Link geteilt!**",
     "youtube": "`📺` **› YouTube-Video geteilt!**",
@@ -49,7 +51,9 @@
     "heading": "`↪️` **› Antwort an {name}**",
     "heading_gone": "`↪️` **› Antwort**",
     "gone": "> Diese Nachricht ist nicht mehr verfügbar.",
-    "excerpt": "> {text}"
+    "excerpt": "> {text}",
+    "line": "> `↪️` **› Antwort an {name}:** {text}",
+    "line_gone": "> `↪️` **› Antwort:** Diese Nachricht ist nicht mehr verfügbar."
   },
   "placeholder": {
     "image": "[Bild]",

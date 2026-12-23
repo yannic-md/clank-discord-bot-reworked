@@ -120,6 +120,31 @@ def test_the_round_edge_fades_out(status: Status | None) -> None:
     assert sum(16 <= alpha < 240 for alpha in inwards) >= 3  # not from nothing to all of it at once
 
 
+def _badge_pixels(data: bytes, status: Status) -> tuple[int, int]:
+    """How many pixels have the colour of `status`: inside the circle Discord cuts an icon to, and outside of it."""
+    pixels, centre = _pixels(data), AUTHOR_AVATAR_PIXELS / 2
+    inside = outside = 0
+    for x in range(AUTHOR_AVATAR_PIXELS):
+        for y in range(AUTHOR_AVATAR_PIXELS):
+            pixel = pixels.getpixel((x, y))
+            assert isinstance(pixel, tuple)
+            if _has_colour(pixel, STATUS_COLOURS[status]):
+                if (x + 0.5 - centre) ** 2 + (y + 0.5 - centre) ** 2 <= centre**2:
+                    inside += 1
+                else:
+                    outside += 1
+    return inside, outside
+
+
+@pytest.mark.parametrize("status", list(STATUS_COLOURS))
+def test_the_icon_keeps_the_whole_badge_inside_the_circle_discord_cuts_it_to(status: Status) -> None:
+    inside, outside = _badge_pixels(draw_status_avatar(_picture(), status, as_icon=True), status)
+    beside = sum(_badge_pixels(draw_status_avatar(_picture(), status), status))
+
+    assert outside == 0 and inside >= beside * 0.95  # all of the badge
+    assert _badge_pixels(draw_status_avatar(_picture(), status), status)[1] > 0  # (the other shape reaches further out)
+
+
 def test_what_is_see_through_in_an_avatar_stays_so() -> None:
     avatar = Image.new("RGBA", (AUTHOR_AVATAR_PIXELS, AUTHOR_AVATAR_PIXELS), (*SOURCE_COLOUR, 255))
     avatar.paste((0, 0, 0, 0), (0, 0, AUTHOR_AVATAR_PIXELS // 2, AUTHOR_AVATAR_PIXELS))
@@ -145,7 +170,8 @@ async def test_the_picture_of_a_user_is_made_once_per_picture_and_status() -> No
 
     assert first == again
     assert first is not None  # (after the comparison: PyCharm gives first the type of again there)
-    assert first.filename == "avatar.webp" and first.data
+    assert first.beside.filename == first.icon.filename == "avatar.webp"
+    assert first.beside.data != first.icon.data  # the badge sits elsewhere
     assert _read_count(author) == 1
     author.display_avatar.replace.assert_called_with(size=AUTHOR_AVATAR_PIXELS, format="webp")
 
@@ -193,7 +219,7 @@ async def test_without_presence_or_wish_the_picture_has_no_status_on_it(reason: 
 
     picture = await avatars.picture_of(author)
 
-    assert picture is not None and picture.data == draw_status_avatar(_picture(), None)
+    assert picture is not None and picture.beside.data == picture.icon.data == draw_status_avatar(_picture(), None)
 
 
 @pytest.mark.parametrize(
@@ -227,7 +253,7 @@ async def test_the_step_puts_the_picture_of_the_author_into_the_draft() -> None:
 
     await avatars.step(MagicMock(author=_author()), MagicMock(), draft)
 
-    assert draft.status_avatar is not None
+    assert draft.status_avatar is not None and draft.status_icon is not None
 
 
 async def test_who_switched_the_status_off_is_read_from_the_database(monkeypatch: pytest.MonkeyPatch) -> None:

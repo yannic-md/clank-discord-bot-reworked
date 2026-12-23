@@ -73,6 +73,8 @@ class Draft:
     cards: list[LinkCard | InviteCard] = field(default_factory=list)
     status_avatar: OutgoingFile | None = None
     """The picture of the author with their online status on it (`None`: the plain picture is shown)."""
+    status_icon: OutgoingFile | None = None
+    """The same in the shape for a small round icon (see `AuthorPicture`)."""
     reply_to_id: int | None = None
     rejection: Verdict | None = None
 
@@ -237,6 +239,7 @@ class MessagePipeline:
             reply=draft.reply,
             cards=tuple(draft.cards),
             avatar_file=draft.status_avatar,
+            avatar_icon_file=draft.status_icon,
         )
         record: MessageRecord = MessageRecord(
             id=message_id,

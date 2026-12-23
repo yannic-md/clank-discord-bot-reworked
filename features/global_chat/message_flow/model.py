@@ -81,5 +81,7 @@ class ChatMessage:
     avatar_file: OutgoingFile | None = None
     """The picture of the author as it is drawn for a message, uploaded with a new message (`STATUS_AVATAR_FILENAME`);
     `None` shows the plain picture."""
+    avatar_icon_file: OutgoingFile | None = None
+    """`avatar_file` in the shape for a small round icon; a message is sent with one of the two."""
     avatar_attached: bool = False
     """The copy that is edited carries that picture already: it is referred to, not uploaded again."""

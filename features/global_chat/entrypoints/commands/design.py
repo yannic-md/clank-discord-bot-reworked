@@ -13,10 +13,10 @@ from core.i18n.translator import translate
 from features.global_chat.common.ids import new_message_id
 from features.global_chat.common.registry import GuildConfig
 from features.global_chat.config import AUTHOR_AVATAR_PIXELS
-from features.global_chat.delivery.outgoing import OutgoingFile, OutgoingMessage
-from features.global_chat.designs.container import render_container
-from features.global_chat.designs.registry import render_message
+from features.global_chat.delivery.outgoing import OutgoingMessage
+from features.global_chat.designs.registry import COMPONENT_DESIGNS, render_message
 from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, LinkCard, ReplyPreview
+from features.global_chat.previews.status_avatar import AuthorPicture
 from features.global_chat.runtime import GlobalChatRuntime, get_runtime
 
 logger: Logger = logging.getLogger("discord")
@@ -38,7 +38,7 @@ def already_used(language: SupportedLanguage, design: MessageDesign) -> str:
 async def sample_message(runtime: GlobalChatRuntime, config: GuildConfig, user: Member | User) -> ChatMessage:
     """A message of `user` as it would arrive from this server, in the language of the server: with a quote and a shared
     link, so that all parts of a design can be seen."""
-    avatar_file: OutgoingFile | None = await runtime.avatars.picture_of(user)
+    picture: AuthorPicture | None = await runtime.avatars.picture_of(user)
     return ChatMessage(
         message_id=new_message_id(),
         author=ChatAuthor(
@@ -55,7 +55,8 @@ async def sample_message(runtime: GlobalChatRuntime, config: GuildConfig, user: 
             translate(config.language, "global_chat.design.sample.reply_text"),
         ),
         cards=(LinkCard(SAMPLE_LINK, translate(config.language, "global_chat.design.sample.link_title")),),
-        avatar_file=avatar_file,
+        avatar_file=None if picture is None else picture.beside,
+        avatar_icon_file=None if picture is None else picture.icon,
     )
 
 
@@ -82,7 +83,7 @@ class DesignPreview:
         )
         self.confirm.callback = self._apply  # type: ignore[method-assign]
         self.cancel: Button[Any] = Button(
-            style=ButtonStyle.secondary, emoji="✖️", label=translate(language, "global_chat.design.cancel")
+            style=ButtonStyle.danger, emoji="✖️", label=translate(language, "global_chat.design.cancel")
         )
         self.cancel.callback = self._cancel  # type: ignore[method-assign]
 
@@ -90,8 +91,8 @@ class DesignPreview:
         """The question above a preview of embeds (a container has it inside its view)."""
         self.message: OutgoingMessage
         self.view: View | LayoutView
-        if design is MessageDesign.CONTAINER:
-            self.message = render_container(chat, config.language, heading=question)
+        if design in COMPONENT_DESIGNS:
+            self.message = COMPONENT_DESIGNS[design](chat, config.language, heading=question)
             view = self.message.view
             assert isinstance(view, LayoutView)
             view.timeout = PREVIEW_TIMEOUT_SECONDS

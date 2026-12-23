@@ -1,7 +1,9 @@
 {
   "names": {
     "container": "Container",
-    "classic": "Classic"
+    "compact": "Container (Compact)",
+    "classic": "Classic",
+    "classic_compact": "Classic (Compact)"
   },
   "question": "› `⌛` - **Are you sure?** Do you really want to use the `{name}` design? Below this message you can see what it would look like.",
   "apply": "Yes, use {name}!",

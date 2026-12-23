@@ -8,11 +8,12 @@ from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS, MAX_V2_TOTAL_TEX
 from core.enums.global_chat import MessageDesign
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
-from features.global_chat.common.sanitize import neutralise_mentions, shorten
+from features.global_chat.common.sanitize import neutralise_mentions, present, shorten
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.config import (
     EMBED_FOOTER_NAME_LIMIT,
     MESSAGE_AVATAR_SIZE,
+    MESSAGE_COMPACT_AVATAR_SIZE,
     MESSAGE_EMBED_COLOUR,
     MESSAGE_THUMBNAIL_SIZE,
     RANK_PLACEHOLDER_LEVEL,
@@ -28,10 +29,13 @@ from features.global_chat.designs.shared import (
     has_status_avatar,
     invite_numbers,
     is_spoiler,
+    link_blocks,
     link_line,
     media_references,
     plain_title,
     reply_field,
+    reply_line,
+    sender_line,
     server_description,
     server_footer,
     share_header,
@@ -62,13 +66,21 @@ class _SizedThumbnail(Thumbnail[LayoutView]):
         return {**super().to_component_dict(), "size": self.picture_size}
 
 
+def _rank(language: SupportedLanguage) -> str:
+    """The rank of the author."""
+    # TODO(rank system): there is none yet, so every user gets the same placeholder rank and level (see `config`).
+    return translate(language, "global_chat.message.rank", rank=RANK_PLACEHOLDER_NAME, level=RANK_PLACEHOLDER_LEVEL)
+
+
+def _name_link(message: ChatMessage, language: SupportedLanguage) -> str:
+    """The name of the author as a link to their profile."""
+    title: str = translate(language, "global_chat.message.title", name=plain_title(neutralise_mentions(message.author.name)))
+    return f"[{title}]({PROFILE_URL.format(user_id=message.author.user_id)})"
+
+
 def _header(message: ChatMessage, language: SupportedLanguage) -> str:
     """The rank of the author and, below it, their name as a link to their profile."""
-    # TODO(rank system): there is none yet, so every user gets the same placeholder rank and level (see `config`).
-    rank: str = translate(language, "global_chat.message.rank", rank=RANK_PLACEHOLDER_NAME, level=RANK_PLACEHOLDER_LEVEL)
-    title: str = translate(language, "global_chat.message.title", name=plain_title(neutralise_mentions(message.author.name)))
-    profile: str = PROFILE_URL.format(user_id=message.author.user_id)
-    return f"-# {rank}\n### [{title}]({profile})"
+    return f"-# {_rank(language)}\n### {_name_link(message, language)}"
 
 
 def _server_label(stats: ServerStats) -> str:
@@ -79,12 +91,6 @@ def _server_label(stats: ServerStats) -> str:
         shown: str = name.replace("`", "'")
         return f"`{shown}`"
     return plain_title(name)
-
-
-def _sent_by(message: ChatMessage, language: SupportedLanguage) -> str:
-    """Who sent the message."""
-    account: str = neutralise_mentions((message.author.username or message.author.name).replace("`", "'"))
-    return translate(language, "global_chat.message.sent_by", username=account)
 
 
 def _server_block(message: ChatMessage, language: SupportedLanguage) -> str:
@@ -99,6 +105,45 @@ def _server_block(message: ChatMessage, language: SupportedLanguage) -> str:
         lines.append(f"-# {line}")
         lines.append(f"-# {server_description(language)}")
     return "\n".join(lines)
+
+
+def _compact_footer(message: ChatMessage, language: SupportedLanguage) -> str:
+    """One line: the link to join the server and beside it which server the message comes from and how big it is."""
+    join: str | None = None
+    if message.invite_url:
+        join = translate(language, "global_chat.message.links.server", url=message.invite_url)
+    origin = message.origin
+    server: str | None = None
+    if origin is not None:
+        server = server_footer(origin, language, name=_server_label(origin), section="server_line")
+    return " · ".join(present((join, server)))
+
+
+def _content(message: ChatMessage, references: list[str], language: SupportedLanguage) -> str:
+    """The text of a message - or what says that it has none but something to look at - in half of what a message of
+    components may hold at most."""
+    content: str = message.content
+    if not content and references:
+        content = attachment_note(references, language)
+    return shorten(content, MAX_V2_TOTAL_TEXT_LENGTH // 2)
+
+
+def _add_galleries(container: Container, references: list[str]) -> None:
+    """The media of a message, below what is in the container already."""
+    for start in range(0, len(references), MAX_V2_MEDIA_GALLERY_ITEMS):
+        items = references[start : start + MAX_V2_MEDIA_GALLERY_ITEMS]
+        container.add_item(MediaGallery(*(MediaGalleryItem(item, spoiler=is_spoiler(item)) for item in items)))
+
+
+def _outgoing(container: Container, message: ChatMessage, design: MessageDesign, heading: str | None) -> OutgoingMessage:
+    """The container as the message that is sent, with `heading` as a line above it."""
+    view: LayoutView = LayoutView(timeout=None)
+    if heading:
+        view.add_item(TextDisplay(heading))
+    view.add_item(container)
+    return OutgoingMessage(
+        view=view, files=files_to_upload(message), design=design, status_avatar=has_status_avatar(message)
+    )
 
 
 def _card_text(card: LinkCard | InviteCard, language: SupportedLanguage, room: int) -> str:
@@ -151,13 +196,10 @@ def render_container(message: ChatMessage, language: SupportedLanguage, *, headi
     if message.reply is not None:
         title, value = reply_field(message.reply, language, bold=True)
         reply = f"{title}\n{value}"
-    sent_by: str = _sent_by(message, language)
+    sent_by: str = sender_line(message, language)
     server: str = _server_block(message, language)
     references: list[str] = media_references(message)
-    content: str = message.content
-    if not content and references:
-        content = attachment_note(references, language)
-    content = shorten(content, MAX_V2_TOTAL_TEXT_LENGTH // 2)
+    content: str = _content(message, references, language)
     header: str = _header(message, language)
     opening: str = f"{header}\n{content}" if content else header
 
@@ -168,9 +210,7 @@ def render_container(message: ChatMessage, language: SupportedLanguage, *, headi
     else:
         container.add_item(TextDisplay(opening))
 
-    for start in range(0, len(references), MAX_V2_MEDIA_GALLERY_ITEMS):
-        items = references[start : start + MAX_V2_MEDIA_GALLERY_ITEMS]
-        container.add_item(MediaGallery(*(MediaGalleryItem(item, spoiler=is_spoiler(item)) for item in items)))
+    _add_galleries(container, references)
 
     cards: list[LinkCard | InviteCard] = shared_cards(message)
     # (every link or invite and who sent the message follow a blank line)
@@ -189,14 +229,47 @@ def render_container(message: ChatMessage, language: SupportedLanguage, *, headi
         else:
             container.add_item(TextDisplay(server))
 
-    view: LayoutView = LayoutView(timeout=None)
-    if heading:
-        view.add_item(TextDisplay(heading))
-    view.add_item(container)
+    return _outgoing(container, message, MessageDesign.CONTAINER, heading)
 
-    return OutgoingMessage(
-        view=view,
-        files=files_to_upload(message),
-        design=MessageDesign.CONTAINER,
-        status_avatar=has_status_avatar(message),
+
+def render_container_compact(
+    message: ChatMessage, language: SupportedLanguage, *, heading: str | None = None
+) -> OutgoingMessage:
+    """The compact container design: one line with the name and the level of the author, below it whom they answer, the text
+    and a line per shared link or invite - a blank line between these parts - and their small picture beside all that; then
+    the media, who sent the message and, below a line, the link to join the server with the name and the numbers of the
+    server. `heading` is a line above the container."""
+    references: list[str] = media_references(message)
+    sent_by: str = f"{BLANK_LINE}\n{sender_line(message, language)}"
+    footer: str = _compact_footer(message, language)
+    # TODO(rank system): there is none yet, so every user gets the same placeholder level (see `config`).
+    title: str = translate(
+        language,
+        "global_chat.message.author_compact",
+        name=f"**{_name_link(message, language)}**",
+        level=RANK_PLACEHOLDER_LEVEL,
     )
+    answered: str | None = None if message.reply is None else reply_line(message.reply, language)
+    top: str = "\n".join(present((title, answered)))
+    content: str = _content(message, references, language)
+    said: str = ("\n\n" if answered else "\n").join(present((top, content)))
+
+    cards: list[LinkCard | InviteCard] = shared_cards(message)
+    used: int = len(said) + len(sent_by) + len(footer) + len(heading or "") + len("\n\n")
+    links: str = "\n".join(link_blocks(cards, language, MAX_V2_TOTAL_TEXT_LENGTH - used, between=" "))
+    opening: str = "\n\n".join(present((said, links)))
+
+    container: Container = Container(accent_colour=Colour(MESSAGE_EMBED_COLOUR))
+    avatar: str | None = avatar_reference(message)
+    if avatar:
+        picture = _SizedThumbnail(avatar, picture_size=MESSAGE_COMPACT_AVATAR_SIZE)
+        container.add_item(Section(TextDisplay(opening), accessory=picture))
+    else:
+        container.add_item(TextDisplay(opening))
+    _add_galleries(container, references)
+    container.add_item(TextDisplay(sent_by))
+    if footer:
+        container.add_item(Separator())
+        container.add_item(TextDisplay(footer))
+
+    return _outgoing(container, message, MessageDesign.CONTAINER_COMPACT, heading)

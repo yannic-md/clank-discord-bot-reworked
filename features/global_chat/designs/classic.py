@@ -21,14 +21,14 @@ from features.global_chat.designs.shared import (
     avatar_reference,
     files_to_upload,
     has_status_avatar,
-    invite_stats,
     is_picture,
-    link_line,
+    link_blocks,
     media_references,
     reply_field,
+    reply_line,
+    sender_line,
     server_description,
     server_footer,
-    share_header,
     shared_cards,
 )
 from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard
@@ -37,23 +37,20 @@ LINKS_FIELD_NAME: str = "\u2800\u2800"
 """A field needs a name: two characters that are drawn as nothing make the gap above the links."""
 
 
-def link_blocks(cards: list[LinkCard | InviteCard], language: SupportedLanguage, room: int) -> list[str]:
-    """What is said about the links and invites of a message, one block each, in `room` characters together: what was
-    shared and below it the title of the page or the name of the server, as a link - beside the name of a server how big
-    it is."""
-    if not cards:
-        return []
+def _with_pictures(main: Embed, references: list[str], profile: str) -> list[Embed]:
+    """`main` with the pictures among `references` inside: embeds that share its address (`profile`) are drawn by Discord
+    as one gallery."""
+    pictures: list[str] = [reference for reference in references if is_picture(reference)][:EMBED_GALLERY_MAX]
+    if pictures:
+        main.set_image(url=pictures[0])
+    embeds: list[Embed] = [main]
+    embeds.extend(Embed(url=profile).set_image(url=picture) for picture in pictures[1:])
+    return embeds
 
-    each: int = (room - 2 * len(cards)) // len(cards)  # (every block follows a blank line)
-    blocks: list[str] = []
-    for card in cards:
-        stats: str = ""
-        if isinstance(card, InviteCard) and (numbers := invite_stats(card, language)):
-            stats = f" {numbers}"
-        header: str = share_header(card, language)
-        space: int = each - len(header) - 1 - len(stats)  # (the line break behind the header, the numbers behind the name)
-        blocks.append(f"{header}\n{link_line(card, space)}{stats}")
-    return blocks
+
+def _room_for_text(embeds: list[Embed]) -> int:
+    """What the text of the first embed can take: what is left of the 6000 characters a message may carry in all embeds."""
+    return min(MAX_EMBED_DESCRIPTION, MAX_EMBED_GLOBAL_TEXT - sum(len(embed) for embed in embeds))
 
 
 def render_classic(message: ChatMessage, language: SupportedLanguage) -> OutgoingMessage:
@@ -84,8 +81,7 @@ def render_classic(message: ChatMessage, language: SupportedLanguage) -> Outgoin
     links: list[str] = []
     if message.invite_url:
         links.append(translate(language, "global_chat.message.links.server", url=message.invite_url))
-    account: str = neutralise_mentions((message.author.username or message.author.name).replace("`", "'"))
-    sent_by: str = translate(language, "global_chat.message.sent_by", username=account)
+    sent_by: str = sender_line(message, language)
     value: str = "\n".join([" ".join(links), sent_by] if links else [sent_by])
     shared: list[LinkCard | InviteCard] = shared_cards(message)
     if message.reply is not None:
@@ -101,17 +97,11 @@ def render_classic(message: ChatMessage, language: SupportedLanguage) -> Outgoin
         icon_url=RANK_ICON_URL,
     )
 
-    # Pictures go into the embed; embeds that share the address of the first one are drawn by Discord as one gallery.
     thumbnails: list[str] = present(card.image_url for card in shared if isinstance(card, LinkCard))  # (a banner)
     references: list[str] = [*media_references(message), *thumbnails]
-    pictures: list[str] = [reference for reference in references if is_picture(reference)][:EMBED_GALLERY_MAX]
-    if pictures:
-        main.set_image(url=pictures[0])
-    embeds: list[Embed] = [main]
-    embeds.extend(Embed(url=profile).set_image(url=picture) for picture in pictures[1:])
+    embeds: list[Embed] = _with_pictures(main, references, profile)
 
-    # The text takes what is left of the 6000 characters a message may carry in all its embeds.
-    room: int = min(MAX_EMBED_DESCRIPTION, MAX_EMBED_GLOBAL_TEXT - sum(len(embed) for embed in embeds))
+    room: int = _room_for_text(embeds)
     parts: list[str] = []
     if message.content:
         parts.append(shorten(message.content, max(room - len(BLANK_LINE) - 1, 1)))
@@ -127,5 +117,49 @@ def render_classic(message: ChatMessage, language: SupportedLanguage) -> Outgoin
         embeds=tuple(embeds),
         files=files_to_upload(message),
         design=MessageDesign.CLASSIC,
+        status_avatar=has_status_avatar(message),
+    )
+
+
+def render_classic_compact(message: ChatMessage, language: SupportedLanguage) -> OutgoingMessage:
+    """The compact classic design: the author line of the embed holds the small avatar (with the online status on it, if
+    there is one), the name and the level of the author (it links to the profile); the text holds whom they answer, the
+    message, a line per shared link or invite and, in one line, the link to join the server and who sent the message - a
+    blank line between these parts. The footer tells the server, without what it is about."""
+    profile: str = PROFILE_URL.format(user_id=message.author.user_id)
+    main: Embed = Embed(url=profile, colour=Colour(MESSAGE_EMBED_COLOUR))
+    # TODO(rank system): there is none yet, so every user gets the same placeholder level (see `config`).
+    author: str = translate(
+        language,
+        "global_chat.message.author_compact",
+        name=neutralise_mentions(message.author.name),
+        level=RANK_PLACEHOLDER_LEVEL,
+    )
+    main.set_author(name=author, url=profile, icon_url=avatar_reference(message))
+    origin = message.origin
+    if origin is not None:
+        main.set_footer(text=server_footer(origin, language), icon_url=origin.icon_url)
+
+    references: list[str] = media_references(message)
+    embeds: list[Embed] = _with_pictures(main, references, profile)
+    reply: str = reply_line(message.reply, language) if message.reply is not None else ""
+    links: str = "\n".join(link_blocks(shared_cards(message), language, MAX_EMBED_FIELD_VALUE, between=" "))
+    closing: str = sender_line(message, language)
+    if message.invite_url:
+        join: str = translate(language, "global_chat.message.links.server", url=message.invite_url)
+        closing = f"-# {join} · {sender_line(message, language, beside=True)}"
+
+    content: str = message.content
+    if content:
+        room: int = _room_for_text(embeds) - len(reply) - len(links) - len(closing) - len("\n\n" * 3)
+        content = shorten(content, max(room, 1))
+    elif references:
+        content = attachment_note(references, language)
+    main.description = "\n\n".join(present((reply, content, links, closing)))
+
+    return OutgoingMessage(
+        embeds=tuple(embeds),
+        files=files_to_upload(message, as_icon=True),
+        design=MessageDesign.CLASSIC_COMPACT,
         status_avatar=has_status_avatar(message),
     )

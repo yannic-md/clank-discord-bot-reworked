@@ -2,6 +2,7 @@ import asyncio
 import io
 import logging
 from collections import OrderedDict
+from dataclasses import dataclass
 from functools import lru_cache
 from logging import Logger
 from typing import Literal
@@ -38,6 +39,9 @@ SCALE: int = 4
 # The measures of Discord's own pictures, in which an avatar is 32 units wide: the badge sits around (27, 27).
 _AVATAR_UNITS: int = 32
 _BADGE_CENTRE: float = 27.0
+# Discord shows the small icon of an author line as a circle, which would cut a badge there in half: in the picture for it
+# the badge sits far enough inwards (on the diagonal) to be inside that circle as a whole.
+_ICON_BADGE_CENTRE: float = _AVATAR_UNITS / 2 + (_AVATAR_UNITS / 2 - STATUS_BADGE_SIZE / 2 - 0.25) / 2**0.5
 _GAP_RADIUS: float = STATUS_BADGE_SIZE * 0.8  # cut out of the avatar around the badge (Discord: 8 for a badge 10 wide)
 
 
@@ -51,9 +55,10 @@ def _circle(x: float, y: float, radius: float, unit: float) -> tuple[float, floa
     return _box(x - radius, y - radius, 2 * radius, 2 * radius, unit)
 
 
-@lru_cache(maxsize=2)
-def _face_mask(badge: bool) -> Image.Image:
-    """Where the avatar is seen: a circle whose edge fades out - with a bite taken out of it where a `badge` sits."""
+@lru_cache(maxsize=3)
+def _face_mask(badge_centre: float | None) -> Image.Image:
+    """Where the avatar is seen: a circle whose edge fades out - with a bite taken out of it around `badge_centre`, if a
+    badge sits there."""
     size: int = AUTHOR_AVATAR_PIXELS * SCALE
     unit: float = size / _AVATAR_UNITS
     mask: Image.Image = Image.new("L", (size, size), 0)
@@ -61,8 +66,8 @@ def _face_mask(badge: bool) -> Image.Image:
     # the circle stays this far inside the picture, so that its edge has room to fade out
     room: float = 2 * STATUS_AVATAR_EDGE_SOFTNESS * _AVATAR_UNITS / AUTHOR_AVATAR_PIXELS
     draw.ellipse(_circle(_AVATAR_UNITS / 2, _AVATAR_UNITS / 2, _AVATAR_UNITS / 2 - room, unit), fill=255)
-    if badge:
-        draw.ellipse(_circle(_BADGE_CENTRE, _BADGE_CENTRE, _GAP_RADIUS, unit), fill=0)
+    if badge_centre is not None:
+        draw.ellipse(_circle(badge_centre, badge_centre, _GAP_RADIUS, unit), fill=0)
     return mask.reduce(SCALE).filter(ImageFilter.GaussianBlur(STATUS_AVATAR_EDGE_SOFTNESS))
 
 
@@ -86,9 +91,10 @@ def _badge(status: Status) -> Image.Image:
     return badge
 
 
-def draw_status_avatar(picture: bytes, status: Status | None) -> bytes:
+def draw_status_avatar(picture: bytes, status: Status | None, *, as_icon: bool = False) -> bytes:
     """`picture` (any image Pillow reads) cut to a circle, with the badge of `status` on it if there is one to show, as WebP
-    bytes."""
+    bytes. `as_icon` keeps the whole badge inside the circle, for the places where Discord cuts a picture to one."""
+    centre: float = _ICON_BADGE_CENTRE if as_icon else _BADGE_CENTRE
     size: tuple[int, int] = (AUTHOR_AVATAR_PIXELS, AUTHOR_AVATAR_PIXELS)
 
     with Image.open(io.BytesIO(picture)) as source:
@@ -96,16 +102,32 @@ def draw_status_avatar(picture: bytes, status: Status | None) -> bytes:
     if face.size != size:
         face = face.resize(size, Image.Resampling.LANCZOS)
     # what is see-through in the picture itself stays so
-    face.putalpha(ImageChops.multiply(face.getchannel("A"), _face_mask(status is not None)))
+    face.putalpha(ImageChops.multiply(face.getchannel("A"), _face_mask(None if status is None else centre)))
     if status is not None:
         badge: Image.Image = _badge(status if status in STATUS_COLOURS else Status.offline)
-        corner: int = round(AUTHOR_AVATAR_PIXELS * _BADGE_CENTRE / _AVATAR_UNITS - badge.width / 2)
+        corner: int = round(AUTHOR_AVATAR_PIXELS * centre / _AVATAR_UNITS - badge.width / 2)
         face.alpha_composite(badge, (corner, corner))
 
     output: io.BytesIO = io.BytesIO()
     # method 2 (of 0 to 6) is much faster than the usual 4, above all for the soft edge, and hardly any larger
     face.save(output, format="WEBP", quality=90, method=2)
     return output.getvalue()
+
+
+def _draw_both(picture: bytes, status: Status | None) -> tuple[bytes, bytes]:
+    """`draw_status_avatar` in both shapes: beside a text and as an icon (without a status they are the same picture)."""
+    beside: bytes = draw_status_avatar(picture, status)
+    return beside, beside if status is None else draw_status_avatar(picture, status, as_icon=True)
+
+
+@dataclass(frozen=True, slots=True)
+class AuthorPicture:
+    """The drawn picture of an author in its two shapes. Both have the same file name: a message carries one of them."""
+
+    beside: OutgoingFile
+    """For a place that shows the picture as it is (beside a text): the badge at the edge, as Discord has it."""
+    icon: OutgoingFile
+    """For the small round icon of an author line: the badge inside the circle."""
 
 
 class StatusAvatars:
@@ -117,26 +139,28 @@ class StatusAvatars:
         """Create it; the cache is empty."""
         self._client: Client = client
         self._preferences: UserPreferences = preferences
-        self._cache: OrderedDict[tuple[str, Status | None], bytes] = OrderedDict()
+        self._cache: OrderedDict[tuple[str, Status | None], tuple[bytes, bytes]] = OrderedDict()
 
     async def step(self, message: Message, _config: GuildConfig, draft: Draft) -> None:
         """Add the picture of the author to the draft."""
-        draft.status_avatar = await self.picture_of(message.author)
+        picture: AuthorPicture | None = await self.picture_of(message.author)
+        if picture is not None:
+            draft.status_avatar, draft.status_icon = picture.beside, picture.icon
 
-    async def picture_of(self, author: Member | User) -> OutgoingFile | None:
+    async def picture_of(self, author: Member | User) -> AuthorPicture | None:
         """The picture of a user, drawn for a message, or `None` if it cannot be made: then the plain one is shown."""
         status: Status | None = self._shown_status(author)
 
         # noinspection PyBroadException
         try:
-            data: bytes = await asyncio.wait_for(self._picture(author, status), STATUS_AVATAR_TIMEOUT_SECONDS)
+            beside, icon = await asyncio.wait_for(self._picture(author, status), STATUS_AVATAR_TIMEOUT_SECONDS)
         except (DiscordException, TimeoutError, OSError) as error:
             logger.info("Could not make the picture of user %s: %s", author.id, type(error).__name__)
             return None
         except Exception:
             logger.exception("Could not make the picture of user %s", author.id)
             return None
-        return OutgoingFile(STATUS_AVATAR_FILENAME, data)
+        return AuthorPicture(OutgoingFile(STATUS_AVATAR_FILENAME, beside), OutgoingFile(STATUS_AVATAR_FILENAME, icon))
 
     def _shown_status(self, author: Member | User) -> Status | None:
         """The status that goes on the picture of a user, if any."""
@@ -145,10 +169,10 @@ class StatusAvatars:
         status: Status | None = getattr(author, "status", None)  # (who is no member of the server has none)
         return Status.offline if status is Status.invisible else status
 
-    async def _picture(self, author: Member | User, status: Status | None) -> bytes:
+    async def _picture(self, author: Member | User, status: Status | None) -> tuple[bytes, bytes]:
         asset = author.display_avatar
         key: tuple[str, Status | None] = (asset.key, status)
-        cached: bytes | None = self._cache.get(key)
+        cached: tuple[bytes, bytes] | None = self._cache.get(key)
         if cached is not None:
             self._cache.move_to_end(key)
             return cached
@@ -156,7 +180,7 @@ class StatusAvatars:
         # WebP is a fraction of the PNG; only Discord's default avatars exist as nothing but PNG
         source_format: Literal["png", "webp"] = "png" if "/embed/avatars/" in asset.url else "webp"
         source: bytes = await asset.replace(size=AUTHOR_AVATAR_PIXELS, format=source_format).read()
-        drawn: bytes = await asyncio.to_thread(draw_status_avatar, source, status)
+        drawn: tuple[bytes, bytes] = await asyncio.to_thread(_draw_both, source, status)
         self._cache[key] = drawn
         self._cache.move_to_end(key)
         while len(self._cache) > STATUS_AVATAR_CACHE_SIZE:

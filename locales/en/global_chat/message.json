@@ -14,6 +14,8 @@
     "server": "[`📍` Join Server]({url})"
   },
   "sent_by": "-# › Message sent by `{username}`",
+  "sent_by_beside": "Message sent by `{username}`",
+  "author_compact": "{name} 🗴 Level - {level}",
   "share": {
     "link": "`🔗` **› Link Shared!**",
     "youtube": "`📺` **› YouTube Video Shared!**",
@@ -49,7 +51,9 @@
     "heading": "`↪️` **› Reply to {name}**",
     "heading_gone": "`↪️` **› Reply**",
     "gone": "> This message is no longer available.",
-    "excerpt": "> {text}"
+    "excerpt": "> {text}",
+    "line": "> `↪️` **› Reply to {name}:** {text}",
+    "line_gone": "> `↪️` **› Reply:** This message is no longer available."
   },
   "placeholder": {
     "image": "[image]",

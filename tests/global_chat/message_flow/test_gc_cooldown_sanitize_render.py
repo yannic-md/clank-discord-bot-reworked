@@ -24,8 +24,8 @@ from features.global_chat.config import (
     USER_COOLDOWN_SECONDS,
 )
 from features.global_chat.delivery.outgoing import OutgoingFile
-from features.global_chat.designs.classic import link_blocks, render_classic
-from features.global_chat.designs.shared import fit_title, is_picture, plain_title, reply_field, server_footer
+from features.global_chat.designs.classic import render_classic
+from features.global_chat.designs.shared import fit_title, is_picture, link_blocks, plain_title, reply_field, server_footer
 from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, InviteCard, LinkCard, ReplyPreview
 from features.global_chat.safety import cooldown
 from features.global_chat.safety.cooldown import KeyedCooldown, MessageCooldowns

@@ -12,8 +12,10 @@ from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.delivery.outgoing import OutgoingFile
+from features.global_chat.designs.registry import COMPONENT_DESIGNS
 from features.global_chat.entrypoints.commands import design as design_module
 from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
+from features.global_chat.previews.status_avatar import AuthorPicture
 from tests.global_chat.command_support import patch_commands
 from tests.global_chat.queue_support import last_await
 from tests.global_chat.runtime_support import connect, make_runtime
@@ -107,7 +109,7 @@ async def test_the_preview_of_the_container_shows_a_sample_message_in_the_server
         False,
         ButtonStyle.success,
     )
-    assert (cancel.label, str(cancel.emoji), cancel.style) == ("Nein, abbrechen", "✖️", ButtonStyle.secondary)
+    assert (cancel.label, str(cancel.emoji), cancel.style) == ("Nein, abbrechen", "✖️", ButtonStyle.danger)
     assert view.timeout == design_module.PREVIEW_TIMEOUT_SECONDS
 
 
@@ -155,11 +157,14 @@ async def test_the_picture_with_the_status_of_the_admin_is_part_of_every_preview
     runtime: Any, design: MessageDesign
 ) -> None:
     connect(runtime, 1, 10, design=_other(design))
-    runtime.avatars.picture_of = AsyncMock(return_value=OutgoingFile("avatar.webp", b"picture"))
+    picture = AuthorPicture(OutgoingFile("avatar.webp", b"beside"), OutgoingFile("avatar.webp", b"icon"))
+    runtime.avatars.picture_of = AsyncMock(return_value=picture)
 
     sent, _ = await _preview(design)
 
-    assert [file.filename for file in sent.kwargs["files"]] == ["avatar.webp"]
+    (file,) = sent.kwargs["files"]
+    assert file.filename == "avatar.webp"
+    assert file.fp.read() == (b"icon" if design is MessageDesign.CLASSIC_COMPACT else b"beside")
 
 
 async def test_the_member_of_the_server_is_used_for_the_preview_as_they_have_a_presence(runtime: Any) -> None:
@@ -230,7 +235,7 @@ async def test_no_leaves_the_design_of_the_server_as_it_is(
     store.assert_not_awaited()
     assert runtime.registry.get(1).design is _other(design)
     cancelled = translate(GERMAN, "global_chat.design.cancelled")
-    if design is MessageDesign.CONTAINER:
+    if design in COMPONENT_DESIGNS:
         assert _notice(press) == cancelled
     else:
         press.response.edit_message.assert_awaited_once_with(content=cancelled, embeds=[], attachments=[], view=None)
@@ -250,7 +255,7 @@ async def test_yes_for_a_design_that_was_chosen_meanwhile_is_answered_with_an_er
     await _buttons(sent.kwargs["view"])[0].callback(press)
 
     store.assert_not_awaited()
-    if design is MessageDesign.CONTAINER:
+    if design in COMPONENT_DESIGNS:
         assert _notice(press) == _already_used(design)
     else:
         press.response.edit_message.assert_awaited_once_with(
@@ -276,4 +281,5 @@ def test_only_admins_of_the_server_can_choose_the_design() -> None:
 
     assert command.default_permissions is not None and command.default_permissions.manage_guild
     assert command.checks and command.guild_only
-    assert [choice.value for choice in command.parameters[0].choices] == [design.value for design in MessageDesign]
+    offered = [choice.value for choice in command.parameters[0].choices]
+    assert sorted(offered) == sorted(design.value for design in MessageDesign)  # every design, in any order
