@@ -91,6 +91,91 @@ async def test_a_failed_write_keeps_the_rows_for_the_next_try_in_front_of_the_ne
     assert reread(store).buffered == 0
 
 
+def _database_without_the_rows(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Writers that do nothing and lookups that find nothing."""
+    for name in ("store_messages", "store_deliveries", "set_messages_status", "add_to_counter"):
+        monkeypatch.setattr(store_module, name, AsyncMock())
+    for name, nothing in (("get_message", None), ("previous_message", None), ("get_deliveries", []), ("get_copy_ids", {})):
+        monkeypatch.setattr(store_module, name, AsyncMock(return_value=nothing))
+
+
+# noinspection PyUnresolvedReferences
+async def test_rows_are_found_while_they_are_being_written(monkeypatch: pytest.MonkeyPatch) -> None:
+    _database_without_the_rows(monkeypatch)
+    writing, release = asyncio.Event(), asyncio.Event()
+
+    async def slow(_rows: object) -> None:
+        writing.set()
+        await release.wait()
+
+    monkeypatch.setattr(store_module, "store_messages", slow)
+    store = MessageStore()
+    store.add_message(_message(1))
+    store.add_delivery(_delivery(1))
+    store.mark_distributed(1)
+    flush = asyncio.create_task(store.flush())
+    await writing.wait()
+
+    found = await store.message(1)
+    assert found is not None and found.status is MessageStatus.DISTRIBUTED
+    assert (await store.message_by_copy(10, 900)).status is LookupStatus.FOUND
+    assert await store.deliveries_of(1) == [_delivery(1)]
+    assert await store.webhook_message_id(1, 10) == 900
+    assert await store.message_before(2) == _message(1)
+
+    store.add_message(_message(2))  # comes in while the others are written: it waits for the next time
+    release.set()
+    await flush
+
+    assert store._messages == [_message(2)] and store.buffered == 1
+
+
+# noinspection PyUnresolvedReferences
+async def test_a_write_that_is_cancelled_keeps_its_rows(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(store_module, "store_messages", AsyncMock(side_effect=asyncio.CancelledError))
+    store = MessageStore()
+    store.add_message(_message(1))
+
+    with pytest.raises(asyncio.CancelledError):
+        await store.flush()
+
+    assert store.buffered == 1  # `stop` writes them
+
+
+# noinspection PyUnresolvedReferences
+async def test_a_copy_whose_write_ends_while_the_database_is_asked_is_not_missed(monkeypatch: pytest.MonkeyPatch) -> None:
+    _database_without_the_rows(monkeypatch)
+    store = MessageStore()
+
+    async def asked_before_the_write(nothing: Any) -> Any:
+        await store.flush()  # the write ends after the query ran and before its answer is here
+        return nothing
+
+    monkeypatch.setattr(store_module, "get_deliveries", lambda *_: asked_before_the_write([]))
+    monkeypatch.setattr(store_module, "get_copy_ids", lambda *_: asked_before_the_write({}))
+
+    store.add_delivery(_delivery(1))
+    assert await store.deliveries_of(1) == [_delivery(1)]
+    store.add_delivery(_delivery(1))
+    assert await store.copy_ids(10, [1]) == {1: 900}
+    assert reread(store).buffered == 0
+
+
+# noinspection PyUnresolvedReferences
+@pytest.mark.parametrize(("stored", "status"), [(_message(1), LookupStatus.FOUND), (None, LookupStatus.UNKNOWN)])
+async def test_a_copy_that_waits_for_its_write_is_found_although_its_message_is_written(
+    monkeypatch: pytest.MonkeyPatch, stored: MessageRecord | None, status: LookupStatus
+) -> None:
+    monkeypatch.setattr(store_module, "resolve_copy", AsyncMock(return_value=CopyLookup(LookupStatus.UNKNOWN)))
+    monkeypatch.setattr(store_module, "get_message", AsyncMock(return_value=stored))
+    store = MessageStore()
+    store.add_delivery(_delivery(1, guild_id=10, copy_id=900))
+
+    result = await store.message_by_copy(10, 900)
+
+    assert (result.status, result.message) == (status, stored)
+
+
 # noinspection PyUnresolvedReferences
 async def test_a_long_outage_cannot_grow_the_buffer_without_end(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(store_module, "STORE_MAX_BUFFERED_ROWS", 2)

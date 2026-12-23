@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -48,9 +49,11 @@ class Notifying:
         self.client = MagicMock()
         self.client.get_user.side_effect = lambda user_id: self.user if user_id == 6 else None
         self.client.fetch_user = AsyncMock(return_value=None)
-        self.notifier = MentionNotifier(self.client, self.registry, clock=self.clock)
+        self.store = MagicMock()
+        self.notifier = MentionNotifier(self.client, self.registry, self.store, clock=self.clock)
         monkeypatch.setattr(mentions_module, "get_user_language", AsyncMock(return_value=GERMAN))
         self.record = _record()
+        self.store.message = AsyncMock(return_value=self.record)  # (it is still there)
         self.chat = ChatMessage(
             100, ChatAuthor(5, "Alice", None), "hello @Bob", ServerStats(2, "Other Server", None, 5, None, None), None, ()
         )
@@ -188,6 +191,27 @@ async def test_the_dm_says_who_and_where_has_the_link_and_a_full_copy_of_the_mes
     assert "Nachricht gesendet von" in _texts(view)
     (file,) = call.kwargs["files"]
     assert file.filename == "a.png"
+
+
+async def test_a_message_that_was_deleted_meanwhile_is_told_to_nobody(notifying: Notifying) -> None:
+    notifying.schedule()
+    notifying.store.message.return_value = replace(notifying.record, status=MessageStatus.DELETED)
+
+    await notifying.notifier._send(notifying.notifier._notices.get_nowait())
+
+    notifying.user.send.assert_not_awaited()
+    notifying.store.message.assert_awaited_once_with(100)
+    notifying.schedule()  # nobody was told: the next mention does not have to wait
+    assert reread(notifying).waiting == 1
+
+
+async def test_a_message_the_store_does_not_know_any_more_is_still_told(notifying: Notifying) -> None:
+    notifying.schedule()
+    notifying.store.message.return_value = None
+
+    await notifying.notifier._send(notifying.notifier._notices.get_nowait())
+
+    notifying.user.send.assert_awaited_once()
 
 
 async def test_a_spoiler_in_the_dm_is_a_spoiler_too(notifying: Notifying) -> None:

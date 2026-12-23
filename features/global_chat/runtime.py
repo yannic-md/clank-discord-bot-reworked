@@ -73,7 +73,7 @@ class GlobalChatRuntime:
         self.rebuilder: Rebuilder = Rebuilder(client, self.registry, self.stats)
         self.actions: MessageActions = MessageActions(self.registry, self.store, self.queue, self.rebuilder)
         self.replies: ReplyResolver = ReplyResolver(self.store, self.rebuilder)
-        self.notifier: MentionNotifier = MentionNotifier(client, self.registry)
+        self.notifier: MentionNotifier = MentionNotifier(client, self.registry, self.store)
         self.safety: LinkSafety = LinkSafety()
         self.media: MediaCollector = MediaCollector()
         self.links: LinkPreviewer = LinkPreviewer(self.safety, youtube_key=YOUTUBE_API_KEY, raw_embeds=raw_embeds_of(client))

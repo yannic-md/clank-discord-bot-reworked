@@ -47,9 +47,9 @@ class MessageStore:
     """Writes the messages and their copies to the database *behind* the message path: nothing waits for a database.
 
     New rows wait in memory for at most `STORE_FLUSH_INTERVAL_SECONDS` and are written in batches (messages first, then
-    their copies, which refer to them). What is not written yet is still found by the lookups, so a reply or an edit to
-    a message that was just sent works. The original message of a user is only deleted after it was passed on, so a crash
-    before a flush loses nothing the user cannot send again.
+    their copies, which refer to them). A row stays in memory until the database has it, and the lookups look there first,
+    so a reply or an edit to a message that was just sent works. The original message of a user is only deleted after it
+    was passed on, so a crash before a flush loses nothing the user cannot send again.
     """
 
     def __init__(self) -> None:
@@ -112,9 +112,8 @@ class MessageStore:
     async def flush(self) -> None:
         """Write everything that waits. A failure is logged and the rows stay for the next try (up to a cap)."""
         async with self._flush_lock:
-            messages, self._messages = self._messages, []
-            deliveries, self._deliveries = self._deliveries, []
-            distributed, self._distributed = self._distributed, []
+            # copies: the rows stay in the buffer, where the lookups find them, until they are written
+            messages, deliveries, distributed = list(self._messages), list(self._deliveries), list(self._distributed)
             if not (messages or deliveries or distributed):
                 return
 
@@ -127,10 +126,14 @@ class MessageStore:
                     await add_to_counter(MESSAGES_TOTAL, len(distributed))
             except Exception:
                 logger.exception("Global-Chat could not write %d rows to the database, trying again", self.buffered)
-                # the rows go back in front of what came in meanwhile; the cap keeps a long outage from eating the memory
-                self._messages = (messages + self._messages)[-STORE_MAX_BUFFERED_ROWS:]
-                self._deliveries = (deliveries + self._deliveries)[-STORE_MAX_BUFFERED_ROWS:]
-                self._distributed = (distributed + self._distributed)[-STORE_MAX_BUFFERED_ROWS:]
+                # the cap keeps a long outage from eating the memory: the oldest rows are dropped
+                del self._messages[:-STORE_MAX_BUFFERED_ROWS]
+                del self._deliveries[:-STORE_MAX_BUFFERED_ROWS]
+                del self._distributed[:-STORE_MAX_BUFFERED_ROWS]
+            else:  # (what came in while writing stands behind what was written)
+                del self._messages[: len(messages)]
+                del self._deliveries[: len(deliveries)]
+                del self._distributed[: len(distributed)]
 
     #
     #                                       LOOKUPS
@@ -139,14 +142,25 @@ class MessageStore:
     async def message_by_copy(self, guild_id: int, webhook_message_id: int) -> CopyLookup:
         """The Global-Chat message behind a copy: a message that is not written yet is found in the buffer, every other in
         the database (see `resolve_copy`, which also tells a copy that is too old)."""
-        for delivery in reversed(self._deliveries):
-            if delivery.guild_id == guild_id and delivery.webhook_message_id == webhook_message_id:
-                message: MessageRecord | None = next(
-                    (m for m in reversed(self._messages) if m.id == delivery.message_id), None
-                )
-                if message is not None:
-                    return CopyLookup(LookupStatus.FOUND, message)
-        return await resolve_copy(guild_id, webhook_message_id)
+        waiting: DeliveryRecord | None = next(
+            (
+                delivery
+                for delivery in reversed(self._deliveries)
+                if delivery.guild_id == guild_id and delivery.webhook_message_id == webhook_message_id
+            ),
+            None,
+        )
+        if waiting is not None:
+            buffered = next((m for m in reversed(self._messages) if m.id == waiting.message_id), None)
+            if buffered is not None:
+                return CopyLookup(LookupStatus.FOUND, buffered)
+
+        found: CopyLookup = await resolve_copy(guild_id, webhook_message_id)
+        if found.status is LookupStatus.UNKNOWN and waiting is not None:  # its message is written, the copy not yet
+            message: MessageRecord | None = await self.message(waiting.message_id)
+            if message is not None:
+                return CopyLookup(LookupStatus.FOUND, message)
+        return found
 
     @property
     def latest(self) -> MessageRecord | None:
@@ -171,15 +185,19 @@ class MessageStore:
 
     async def deliveries_of(self, message_id: int) -> list[DeliveryRecord]:
         """All the copies of a message that are known: the written ones and the ones that wait to be written."""
+        waiting: list[DeliveryRecord] = list(self._deliveries)  # (read first: a write that ends meanwhile hides nothing)
         merged: dict[int, DeliveryRecord] = {delivery.guild_id: delivery for delivery in await get_deliveries(message_id)}
-        merged.update({delivery.guild_id: delivery for delivery in self._deliveries if delivery.message_id == message_id})
+        for delivery in (*waiting, *self._deliveries):
+            if delivery.message_id == message_id:
+                merged[delivery.guild_id] = delivery
         return list(merged.values())
 
     async def copy_ids(self, guild_id: int, message_ids: Sequence[int]) -> dict[int, int]:
         """The Discord message IDs of the copies that some messages have on one server - the ones users copy there - with
         one query: the written ones from the database, the ones that wait to be written from the buffer."""
+        waiting: list[DeliveryRecord] = list(self._deliveries)  # (read first, as in `deliveries_of`)
         found: dict[int, int] = await get_copy_ids(guild_id, message_ids)
-        for delivery in self._deliveries:
+        for delivery in (*waiting, *self._deliveries):
             if (
                 delivery.guild_id == guild_id
                 and delivery.message_id in message_ids

@@ -10,6 +10,7 @@ from discord.ui import LayoutView, View
 
 from core.db.repositories.global_chat.message_repository import MessageRecord
 from core.db.repositories.language.user_language_repository import get_user_language
+from core.enums.global_chat import MessageStatus
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.common.registry import GuildConfig, GuildRegistry
@@ -20,6 +21,7 @@ from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.designs.container import render_container
 from features.global_chat.designs.shared import plain_title
 from features.global_chat.message_flow.model import ChatMessage, Mention
+from features.global_chat.message_flow.store import MessageStore
 from features.global_chat.safety.cooldown import KeyedCooldown
 
 logger: Logger = logging.getLogger("discord")
@@ -45,13 +47,16 @@ class MentionNotifier:
     It is a courtesy: a separate low-priority worker sends them one by one (never in the way of the queue), a user gets at
     most one every `MENTION_DM_COOLDOWN_SECONDS`, one message tells at most `MENTION_DM_MAX_PER_MESSAGE` users (see the
     pipeline) and closed DMs are no error. Users who switched it off, banned users and the like are filtered by the
-    functions in `filters`.
+    functions in `filters`. A message that was deleted before its DM goes out is not told about.
     """
 
-    def __init__(self, client: Client, registry: GuildRegistry, *, clock: Callable[[], float] = time.monotonic) -> None:
-        """Create it; `start` starts the worker."""
+    def __init__(
+        self, client: Client, registry: GuildRegistry, store: MessageStore, *, clock: Callable[[], float] = time.monotonic
+    ) -> None:
+        """Create it; `start` starts the worker. `store` tells whether a message was deleted."""
         self._client: Client = client
         self._registry: GuildRegistry = registry
+        self._store: MessageStore = store
         self._cooldown: KeyedCooldown = KeyedCooldown(MENTION_DM_COOLDOWN_SECONDS, clock)
         self._notices: asyncio.Queue[_Notice] = asyncio.Queue(maxsize=MENTION_DM_MAX_QUEUED)
         self._task: asyncio.Task[None] | None = None
@@ -140,6 +145,13 @@ class MentionNotifier:
         view: LayoutView | View | None = copy.view
         assert isinstance(view, LayoutView)  # (the container design)
         files: list[File] = [file.to_discord() for file in copy.files]
+
+        # looked at last: a message can be deleted while it is on its way to the servers or while its DM waits its turn
+        record: MessageRecord | None = await self._store.message(notice.chat.message_id)
+        if record is not None and record.status is MessageStatus.DELETED:
+            self._cooldown.start(notice.recipient_id, 0.0)  # (nobody was told: the next mention may tell them)
+            return
+
         try:
             await user.send(view=view, files=files, allowed_mentions=AllowedMentions.none())
         except Forbidden, HTTPException:
