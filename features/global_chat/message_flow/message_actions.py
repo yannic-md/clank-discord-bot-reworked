@@ -29,7 +29,7 @@ from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.designs.registry import render_message
 from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard
 from features.global_chat.message_flow.rebuild import Rebuilder
-from features.global_chat.message_flow.store import MessageStore
+from features.global_chat.message_flow.store import MessageStore, continues
 from features.global_chat.safety.guards import Verdict
 
 TextCheck = Callable[[str, int], Awaitable[Verdict | None]]
@@ -141,7 +141,8 @@ class MessageActions:
         chat: ChatMessage = await self._rebuilder.chat(
             record, content=content, for_edit=True, with_reply=True, extra_media=media, cards=cards
         )
-        await self._send_edit(record, chat)
+        follows: bool = continues(await self._store.message_before(record.id), record)
+        await self._send_edit(record, replace(chat, follows_author=follows))
         return ActionResult(ActionStatus.DONE)
 
     #
@@ -202,6 +203,7 @@ class MessageActions:
         and the others are deleted - each server as soon as its copy exists. Returns the batch of the deletions."""
         await self._store.flush()
         await record_deletion(record.id, deleted_by, reason, utc_now())
+        self._store.forget(record.id)
         self._queue.cancel_unsent(record.id)
 
         copies: dict[int, DeliveryRecord | None] = await self._copies(record.id)

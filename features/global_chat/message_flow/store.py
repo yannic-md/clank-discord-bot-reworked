@@ -1,7 +1,9 @@
 import asyncio
 import logging
+from collections import deque
 from collections.abc import Sequence
 from dataclasses import replace
+from datetime import timedelta
 from logging import Logger
 
 from core.db.repositories.global_chat.counter_repository import MESSAGES_TOTAL, add_to_counter
@@ -11,15 +13,34 @@ from core.db.repositories.global_chat.message_repository import (
     get_copy_ids,
     get_deliveries,
     get_message,
+    previous_message,
     set_messages_status,
     store_deliveries,
     store_messages,
 )
-from core.enums.global_chat import MessageStatus
-from features.global_chat.config import STORE_FLUSH_INTERVAL_SECONDS, STORE_MAX_BUFFERED_ROWS
+from core.enums.global_chat import MessageStatus, MessageType
+from features.global_chat.config import (
+    LATEST_MESSAGES_KEPT,
+    PLAIN_GROUP_SECONDS,
+    STORE_FLUSH_INTERVAL_SECONDS,
+    STORE_MAX_BUFFERED_ROWS,
+)
 from features.global_chat.message_flow.lookup import CopyLookup, LookupStatus, resolve_copy
 
 logger: Logger = logging.getLogger("discord")
+
+
+def continues(previous: MessageRecord | None, record: MessageRecord) -> bool:
+    """Whether `record` goes on where `previous` ended: a chat message of the same person from the same server, soon after.
+    The webhook then has the same name and picture for both, and Discord shows them only above the first one."""
+    return (
+        previous is not None
+        and previous.type is MessageType.USER
+        and record.type is MessageType.USER
+        and previous.author_id == record.author_id
+        and previous.origin_guild_id == record.origin_guild_id
+        and record.created_at - previous.created_at <= timedelta(seconds=PLAIN_GROUP_SECONDS)
+    )
 
 
 class MessageStore:
@@ -36,6 +57,7 @@ class MessageStore:
         self._messages: list[MessageRecord] = []
         self._deliveries: list[DeliveryRecord] = []
         self._distributed: list[int] = []
+        self._latest: deque[MessageRecord] = deque(maxlen=LATEST_MESSAGES_KEPT)
         self._task: asyncio.Task[None] | None = None
         self._flush_lock: asyncio.Lock = asyncio.Lock()
 
@@ -68,6 +90,11 @@ class MessageStore:
     def add_message(self, record: MessageRecord) -> None:
         """A new message (it is `pending` until all its copies are done)."""
         self._messages.append(record)
+        self._latest.append(record)
+
+    def forget(self, message_id: int) -> None:
+        """A message was deleted: it does not stand above the next one any more."""
+        self._latest = deque((record for record in self._latest if record.id != message_id), LATEST_MESSAGES_KEPT)
 
     def add_delivery(self, record: DeliveryRecord) -> None:
         """What became of the copy of a message on one server."""
@@ -120,6 +147,19 @@ class MessageStore:
                 if message is not None:
                     return CopyLookup(LookupStatus.FOUND, message)
         return await resolve_copy(guild_id, webhook_message_id)
+
+    @property
+    def latest(self) -> MessageRecord | None:
+        """The newest message of the chat since the start that was not deleted, `None` if there is none."""
+        return self._latest[-1] if self._latest else None
+
+    async def message_before(self, message_id: int) -> MessageRecord | None:
+        """The message of the chat right before another one, deleted ones left out: from the buffer if it waits there,
+        otherwise from the database."""
+        for buffered in reversed(self._messages):
+            if buffered.id < message_id:
+                return buffered
+        return await previous_message(message_id)
 
     async def message(self, message_id: int) -> MessageRecord | None:
         """A message by its ID: from the buffer if it was not written yet (as it is by now), otherwise from the database."""

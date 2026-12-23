@@ -1,8 +1,18 @@
 import re
 from dataclasses import replace
 
-from discord import MediaGalleryItem
-from discord.ui import ActionRow, Button, Container, LayoutView, MediaGallery, Section, TextDisplay, Thumbnail
+from discord import MediaGalleryItem, SeparatorSpacing
+from discord.ui import (
+    ActionRow,
+    Button,
+    Container,
+    LayoutView,
+    MediaGallery,
+    Section,
+    Separator,
+    TextDisplay,
+    Thumbnail,
+)
 
 from core.discord_api.limits import MAX_V2_TOTAL_TEXT_LENGTH, MAX_WEBHOOK_USERNAME
 from core.enums.global_chat import MessageDesign
@@ -39,9 +49,12 @@ _DISCORD_SITES: frozenset[str] = frozenset({"discord.com", "discord.gg", "discor
 
 
 def render_plain(message: ChatMessage, language: SupportedLanguage) -> OutgoingMessage:
-    """The plain design: the text, below it the media and below those a box for every link and invite."""
+    """The plain design: the text, below it the media and below those a box for every link and invite. A message that
+    Discord shows right below one of the same author starts with a line, so the two do not run into each other."""
     text: str = plain_text(message, language)
     view: LayoutView = LayoutView(timeout=None)
+    if message.follows_author:
+        view.add_item(Separator(spacing=SeparatorSpacing.small))
     view.add_item(TextDisplay(text))
     add_galleries(view, [item for item in media_references(message) if not _hidden(item, message)])
 

@@ -3,7 +3,7 @@ import inspect
 import logging
 import time
 from collections.abc import Awaitable, Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from logging import Logger
 from typing import Any
@@ -47,7 +47,7 @@ from features.global_chat.message_flow.model import (
     ReplyPreview,
     linked_media,
 )
-from features.global_chat.message_flow.store import MessageStore
+from features.global_chat.message_flow.store import MessageStore, continues
 from features.global_chat.safety.cooldown import KeyedCooldown, MessageCooldowns
 from features.global_chat.safety.duplicates import DuplicateGuard
 from features.global_chat.safety.guards import (
@@ -263,6 +263,7 @@ class MessagePipeline:
             status=MessageStatus.PENDING,
             created_at=utc_now(),
         )
+        chat = replace(chat, follows_author=continues(self._store.latest, record))
         self._store.add_message(record)
         self.pending_by_author.setdefault(author.user_id, set()).add(message_id)
 
@@ -409,6 +410,7 @@ class MessagePipeline:
             invite_url=origin_config.invite_url if origin_config is not None else None,
             media_urls=tuple(str(item["url"]) for item in record.attachments or () if item.get("url")),
             link_media=linked_media(record.attachments),
+            follows_author=continues(await self._store.message_before(record.id), record),
         )
         await self._enqueue(chat, targets, None).wait()
 

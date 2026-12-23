@@ -52,6 +52,8 @@ STATS_REFRESH_SPREAD_SECONDS: float = 120.0  # the time one round takes: one ser
 # Message store (write-behind)
 STORE_FLUSH_INTERVAL_SECONDS: float = 1.0  # how long a new message or copy waits in memory before it is written
 STORE_MAX_BUFFERED_ROWS: int = 100_000  # a database that is unreachable cannot grow the buffer beyond this
+LATEST_MESSAGES_KEPT: int = 20  # the newest messages are remembered: who wrote right above the next one
+PLAIN_GROUP_SECONDS: int = 420  # within this time Discord shows name and picture once for what one author writes
 
 # Cooldowns (see `features.global_chat.safety.cooldown`)
 USER_COOLDOWN_SECONDS: float = 3.0  # between two messages of one user

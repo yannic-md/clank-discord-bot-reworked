@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from discord import Forbidden, Member, NotFound, StickerFormatType
 from discord import MessageType as DiscordMessageType
+from discord.ui import Separator
 
 from core.db.repositories.global_chat.message_repository import DeliveryRecord, MessageRecord
 from core.enums.global_chat import DeliveryStatus, GuildStatus, MessageDesign, MessageStatus, MessageType
@@ -21,6 +22,7 @@ from features.global_chat.config import MENTION_DM_MAX_PER_MESSAGE, MESSAGE_MAX_
 from features.global_chat.delivery.jobs import BatchResult
 from features.global_chat.delivery.outgoing import OutgoingFile
 from features.global_chat.message_flow import pipeline as pipeline_module
+from features.global_chat.message_flow import store as store_module
 from features.global_chat.message_flow.model import LinkCard, Mention, ReplyPreview
 from features.global_chat.message_flow.pipeline import Draft, MessagePipeline
 from features.global_chat.message_flow.store import MessageStore
@@ -72,8 +74,10 @@ class World:
         self.queue.start()
 
 
+# noinspection PyUnresolvedReferences
 @pytest.fixture
-async def world() -> Any:
+async def world(monkeypatch: pytest.MonkeyPatch) -> Any:
+    monkeypatch.setattr(store_module, "previous_message", AsyncMock(return_value=None))  # no database
     world = World()
     yield world
     await world.queue.stop()
@@ -717,6 +721,17 @@ async def test_the_original_of_a_resumed_message_is_deleted_only_when_it_can_be(
     await world.pipeline._delete_origin(record)
 
     assert channel.get_partial_message.call_count == (1 if kind == "forbidden" else 0)
+
+
+async def test_a_message_of_the_same_author_right_after_one_starts_with_a_line_in_the_plain_design(world: World) -> None:
+    connect(world.runtime_stub, 2, 20, language=ENGLISH, design=MessageDesign.PLAIN)
+
+    for text, author_id in (("one", 5), ("two", 5), ("three", 6)):
+        await _handle(world, make_message(content=text, author_id=author_id))
+        world.clock.advance(5)  # (the cooldown)
+
+    plain = [job.payload.view.children[0] for job in world.sender.delivered if job.guild_id == 2]
+    assert [isinstance(first, Separator) for first in plain] == [False, True, False]
 
 
 async def test_every_server_gets_its_design_and_the_picture_with_the_status_of_the_author(world: World) -> None:

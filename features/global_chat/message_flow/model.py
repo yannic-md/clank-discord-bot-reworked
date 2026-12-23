@@ -110,6 +110,9 @@ class ChatMessage:
     link_media: tuple[str, ...] = ()
     """Those of `media_urls` that a link of the text stands for (a message that is only such a link shows no text)."""
     reply: ReplyPreview | None = None
+    follows_author: bool = False
+    """The message before it in the chat is by the same person from the same server, a short while ago: Discord shows name
+    and picture only above that one."""
     cards: tuple[LinkCard | InviteCard, ...] = ()
     """Previews of the links and invites in the text, for embeds and layouts (Discord only unfurls what stands in the text
     of a message)."""

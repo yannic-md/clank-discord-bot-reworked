@@ -3,7 +3,17 @@ from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-from discord.ui import ActionRow, Button, Container, LayoutView, MediaGallery, Section, TextDisplay, Thumbnail
+from discord.ui import (
+    ActionRow,
+    Button,
+    Container,
+    LayoutView,
+    MediaGallery,
+    Section,
+    Separator,
+    TextDisplay,
+    Thumbnail,
+)
 
 from core.db.repositories.global_chat.message_repository import MessageRecord
 from core.discord_api.limits import MAX_V2_TOTAL_COMPONENTS, MAX_V2_TOTAL_TEXT_LENGTH, MAX_WEBHOOK_USERNAME
@@ -75,6 +85,13 @@ def test_a_plain_message_is_a_loose_text_under_the_name_and_picture_of_its_autho
     assert (outgoing.username, outgoing.avatar_url) == ("Alice · Cool Server", "https://cdn/alice.png")
     assert outgoing.content is None and outgoing.embeds == ()
     assert outgoing.design is MessageDesign.PLAIN
+
+
+def test_a_message_below_one_of_the_same_author_starts_with_a_line() -> None:
+    line, text = _view(_draw(follows_author=True)).children
+
+    assert isinstance(line, Separator) and line.visible
+    assert isinstance(text, TextDisplay) and text.content.startswith(HEADER)  # who sent it is still said
 
 
 def test_the_line_above_is_in_the_language_of_the_server() -> None:

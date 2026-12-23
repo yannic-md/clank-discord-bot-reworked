@@ -132,6 +132,18 @@ async def get_message(message_id: int) -> MessageRecord | None:
         return _message(row) if row is not None else None
 
 
+async def previous_message(message_id: int) -> MessageRecord | None:
+    """The message of the chat that came right before another one, deleted ones left out (IDs grow with time)."""
+    async with async_session() as session:
+        row: GlobalChatMessage | None = await session.scalar(
+            select(GlobalChatMessage)
+            .where(GlobalChatMessage.id < message_id, GlobalChatMessage.status != MessageStatus.DELETED)
+            .order_by(GlobalChatMessage.id.desc())
+            .limit(1)
+        )
+        return _message(row) if row is not None else None
+
+
 async def get_message_by_copy(guild_id: int, webhook_message_id: int) -> MessageRecord | None:
     """The Global-Chat message that the copy with this Discord message ID on this server belongs to."""
     async with async_session() as session:

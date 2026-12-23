@@ -128,6 +128,7 @@ class Harness:
         self.store.message = AsyncMock(side_effect=lambda message_id: self.records.get(message_id))
         self.store.deliveries_of = AsyncMock(side_effect=lambda message_id: self.copies)
         self.store.flush = AsyncMock()
+        self.store.message_before = AsyncMock(return_value=None)
         self.rebuilder = MagicMock()
         rebuilt = ChatMessage(100, ChatAuthor(5, "Alice", None), "text", reply=ReplyPreview("Bob", "q"))
         self.rebuilder.chat = AsyncMock(return_value=rebuilt)
@@ -239,6 +240,30 @@ async def test_an_edit_stores_the_text_and_edits_every_copy_in_the_language_of_i
         1: (900, "classic in en, avatar False"),
         2: (901, "classic in de, avatar False"),
     }
+
+
+# noinspection PyUnresolvedReferences
+async def test_an_edit_keeps_the_line_of_a_message_that_goes_on_after_one_of_its_author(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    drawn: list[bool] = []
+    monkeypatch.setattr(actions_module, "render_message", lambda _, chat, __: drawn.append(chat.follows_author))
+    harness.add(_record(), (1, 900, SENT))
+    harness.store.message_before.return_value = _record(99, age=timedelta(seconds=30))
+
+    await harness.actions.edit_own(5, 100, "new")
+    await settle()
+
+    assert drawn == [True]
+    harness.store.message_before.assert_awaited_once_with(100)
+
+
+async def test_a_deleted_message_is_not_remembered_as_the_one_above_the_next(harness: Harness) -> None:
+    harness.add(_record(), (1, 900, SENT))
+
+    await harness.actions.delete_own(5, 100)
+
+    harness.store.forget.assert_called_once_with(100)
 
 
 async def test_an_edit_keeps_the_design_of_every_copy_even_if_the_server_chose_another_one(harness: Harness) -> None:

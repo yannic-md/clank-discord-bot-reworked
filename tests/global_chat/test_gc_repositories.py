@@ -410,6 +410,21 @@ async def test_the_last_message_of_a_user_ignores_what_is_still_in_the_queue(mon
     assert await message_repository.last_message_of_user(5) is None
 
 
+async def test_the_message_before_one_is_the_newest_older_one_that_is_not_deleted(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = use_session(monkeypatch, message_repository, FakeSession(scalar_result=_message_row(id=4)))
+
+    found = await message_repository.previous_message(5)
+
+    assert found is not None and found.id == 4
+    statement = sql(session.statements[0])
+    assert "global_chat_message.id < " in statement and "global_chat_message.status != " in statement
+    assert "ORDER BY global_chat_message.id DESC" in statement and "LIMIT" in statement
+    assert compiled(session.statements[0]).params["id_1"] == 5
+
+    use_session(monkeypatch, message_repository, FakeSession(scalar_result=None))
+    assert await message_repository.previous_message(5) is None
+
+
 async def test_the_messages_of_a_user_and_of_the_chat_come_newest_first_without_the_deleted(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

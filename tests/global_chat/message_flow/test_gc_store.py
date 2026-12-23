@@ -1,15 +1,18 @@
 import asyncio
 import logging
-from datetime import datetime
+from dataclasses import replace
+from datetime import datetime, timedelta
+from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
 
 from core.db.repositories.global_chat.message_repository import DeliveryRecord, MessageRecord
 from core.enums.global_chat import DeliveryStatus, MessageStatus, MessageType
+from features.global_chat.config import PLAIN_GROUP_SECONDS
 from features.global_chat.message_flow import store as store_module
 from features.global_chat.message_flow.lookup import CopyLookup, LookupStatus
-from features.global_chat.message_flow.store import MessageStore
+from features.global_chat.message_flow.store import MessageStore, continues
 from tests.global_chat.queue_support import last_await
 from tests.shared_support import reread
 
@@ -184,3 +187,60 @@ async def test_the_writer_flushes_every_interval_and_once_more_when_it_is_stoppe
     assert reread(writer).await_count == 2
     assert store._task is None
     await store.stop()  # stopping a stopped store is fine
+
+
+#
+#                                       WHO WROTE ABOVE
+#
+
+
+def _said(message_id: int = 2, **changes: Any) -> MessageRecord:
+    return replace(_message(message_id), **changes)
+
+
+@pytest.mark.parametrize(
+    ("previous", "expected"),
+    [
+        (_said(1), True),
+        (_said(1, created_at=NOW - timedelta(seconds=PLAIN_GROUP_SECONDS)), True),
+        (_said(1, created_at=NOW - timedelta(seconds=PLAIN_GROUP_SECONDS + 1)), False),
+        (_said(1, author_id=6), False),
+        (_said(1, origin_guild_id=2), False),
+        (_said(1, type=MessageType.SERVER_JOIN), False),
+        (None, False),
+    ],
+    ids=["the same", "a while ago", "too long ago", "somebody else", "another server", "an announcement", "none"],
+)
+def test_a_message_goes_on_after_one_of_the_same_author_and_server(previous: MessageRecord | None, expected: bool) -> None:
+    assert continues(previous, _said()) is expected
+
+
+def test_an_announcement_never_goes_on_after_anything() -> None:
+    assert not continues(_said(1), _said(type=MessageType.SERVER_JOIN))
+
+
+def test_the_newest_message_is_the_last_one_added_that_was_not_deleted() -> None:
+    store = MessageStore()
+    assert store.latest is None
+
+    store.add_message(_said(1))
+    store.add_message(_said(2))
+    assert reread(store).latest == _said(2)
+
+    store.forget(2)
+    assert reread(store).latest == _said(1)
+    store.forget(1)
+    assert reread(store).latest is None
+
+
+# noinspection PyUnresolvedReferences
+async def test_the_message_before_one_comes_from_the_buffer_or_else_the_database(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(store_module, "previous_message", database := AsyncMock(return_value=_said(1)))
+    store = MessageStore()
+    store.add_message(_said(5))
+    store.add_message(_said(7))
+
+    assert await store.message_before(7) == _said(5)
+    database.assert_not_awaited()
+    assert await store.message_before(5) == _said(1)
+    database.assert_awaited_once_with(5)
