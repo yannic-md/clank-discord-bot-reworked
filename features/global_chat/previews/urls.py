@@ -1,3 +1,4 @@
+import re
 from urllib.parse import urlsplit
 
 from features.global_chat.config import (
@@ -6,6 +7,29 @@ from features.global_chat.config import (
 )
 from features.global_chat.previews.youtube import youtube_id
 from features.global_chat.safety.link_safety import host_of, registered_domain
+
+_URL = re.compile(r"https?://[^\s<>\[\]|]+", re.IGNORECASE)  # (a bracket of a link has to be balanced, see `trim_url`)
+_INVITE_HOSTS: frozenset[str] = frozenset({"discord.gg", "discord.com", "discordapp.com"})
+GIF_SITES: frozenset[str] = frozenset({"giphy.com", "klipy.com", "tenor.com"})
+"""The sites whose pages stand for a GIF, by registered domain."""
+
+
+def preview_links(text: str) -> list[str]:
+    """The links of a text, in order, without Discord invites and without duplicates."""
+    found: list[str] = []
+    for match in _URL.finditer(text):
+        url: str = trim_url(match.group(0))
+        host: str = (urlsplit(url).hostname or "").removeprefix("www.")
+        if host in _INVITE_HOSTS and ("/invite/" in url or host == "discord.gg"):
+            continue
+        if url not in found:
+            found.append(url)
+    return found
+
+
+def is_gif_page(url: str) -> bool:
+    """Whether a link leads to the page of a GIF."""
+    return registered_domain(host_of(url) or "") in GIF_SITES
 
 
 def trim_url(url: str) -> str:

@@ -1,6 +1,11 @@
 import re
+from typing import Any
 from urllib.parse import urlsplit
 
+from discord import MediaGalleryItem
+from discord.ui import Container, LayoutView, MediaGallery, Thumbnail
+
+from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.common.sanitize import neutralise_everyone, neutralise_mentions, shorten
@@ -11,6 +16,7 @@ from features.global_chat.config import (
     LINK_MAX_CARDS,
     LINK_TITLE_MAX_CHARS,
     LINK_TITLE_MIN_CHARS,
+    MESSAGE_THUMBNAIL_SIZE,
     REPLY_EXCERPT_LENGTH,
     REPLY_NAME_LIMIT,
     SPOILER_PREFIX,
@@ -24,8 +30,27 @@ from features.misc.builder.formatting import format_number
 PROFILE_URL: str = "https://discord.com/users/{user_id}"
 """The name of the author links to their profile."""
 ATTACHMENT_SCHEME: str = "attachment://"
+BIG_PICTURE_KINDS: frozenset[str] = frozenset({"youtube", "twitch", "tiktok"})
+"""Links of these kinds show their picture large below the title (it is a video); any other picture of a link stands small
+beside its title."""
 BLANK_LINE: str = "\u2800"
 """A character that is drawn as nothing and is no space (Discord cuts those off): a line of it is a blank line that stays."""
+
+
+class SizedThumbnail(Thumbnail[LayoutView]):
+    """A picture beside a text, in one of Discord's sizes."""
+
+    def __init__(self, media: str, *, picture_size: int = MESSAGE_THUMBNAIL_SIZE) -> None:
+        """A picture of `media` in the size `picture_size`."""
+        super().__init__(media)
+        self.picture_size: int = picture_size
+
+    # TODO(discord.py): discord.py does not officially support the `size` of a thumbnail yet (Discord added it to its API
+    #  in December 2026), so it is added to what is sent by hand. Once discord.py supports it, it has to be integrated
+    #  differently: remove this class and hand the size to `Thumbnail` the official way.
+    def to_component_dict(self) -> dict[str, Any]:
+        """The thumbnail as it is sent, with its size."""
+        return {**super().to_component_dict(), "size": self.picture_size}
 
 
 def has_status_avatar(message: ChatMessage) -> bool:
@@ -48,12 +73,18 @@ def files_to_upload(message: ChatMessage, *, as_icon: bool = False) -> tuple[Out
     return message.files if picture is None else (*message.files, picture)
 
 
-def sender_line(message: ChatMessage, language: SupportedLanguage, *, beside: bool = False) -> str:
+def sender_line(
+    message: ChatMessage, language: SupportedLanguage, *, beside: bool = False, profile: str | None = None
+) -> str:
     """Who sent the message, by the name of the account: a small line of its own, or - `beside` something else - the words
-    alone. Every design has to show this: without it there could be trouble with Discord."""
+    alone. With `profile` the name links there, without a card for the link. Every design has to show this: without it
+    there could be trouble with Discord."""
     account: str = neutralise_mentions((message.author.username or message.author.name).replace("`", "'"))
     key: str = "sent_by_beside" if beside else "sent_by"
-    return translate(language, f"global_chat.message.{key}", username=account)
+    line: str = translate(language, f"global_chat.message.{key}", username=account)
+    if profile is None:
+        return line
+    return line.replace(f"`{account}`", f"[`{account}`](<{profile}>)")
 
 
 def server_footer(
@@ -264,6 +295,13 @@ def is_spoiler(reference: str) -> bool:
 def media_references(message: ChatMessage) -> list[str]:
     """Everything a message carries to be looked at: its files (`attachment://<name>`) and the media that live elsewhere."""
     return [f"{ATTACHMENT_SCHEME}{file.filename}" for file in message.files] + list(message.media_urls)
+
+
+def add_galleries(target: Container[LayoutView] | LayoutView, references: list[str]) -> None:
+    """The media of a message as galleries, below what is there already."""
+    for start in range(0, len(references), MAX_V2_MEDIA_GALLERY_ITEMS):
+        items = references[start : start + MAX_V2_MEDIA_GALLERY_ITEMS]
+        target.add_item(MediaGallery(*(MediaGalleryItem(item, spoiler=is_spoiler(item)) for item in items)))
 
 
 def attachment_note(references: list[str], language: SupportedLanguage) -> str:

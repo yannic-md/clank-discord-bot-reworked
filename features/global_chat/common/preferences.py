@@ -5,6 +5,10 @@ class UserPreferences:
     """The settings of the users that the messages need. There is no command to change them yet (see the user settings of
     the Global-Chat); a user that switched the online status off has it stored in the database."""
 
+    # TODO(nicknames, #30): the nickname system must not allow a name Discord refuses for a webhook message - one that
+    #  contains "discord", "clyde" or ```, or is "everyone" / "here" - and has to reject it with an error message. Until then
+    #  the plain design leaves those parts out (`designs.plain`: a name that is nothing else becomes the account name).
+
     def __init__(self) -> None:
         """Start with nobody having chosen anything (see `load`)."""
         self.without_status_avatar: set[int] = set()

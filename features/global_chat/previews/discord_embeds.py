@@ -8,6 +8,7 @@ import aiohttp
 from discord import Client, Embed, HTTPException, Message
 
 from features.global_chat.common.sanitize import present
+from features.global_chat.message_flow.model import LinkLook
 from features.global_chat.previews.urls import media_extension
 
 
@@ -33,6 +34,22 @@ class EmbedInfo:
     title: str | None
     picture: str | None
     animated: bool = False
+    look: LinkLook | None = None
+
+
+def embed_look(embed: Embed) -> LinkLook:
+    """What the embed Discord made for a link shows. (Below a video Discord shows no description.)"""
+    video: bool = embed.type == "video"
+    colour = embed.colour
+    return LinkLook(
+        site=(embed.provider.name or embed.footer.text or "").strip(),
+        author=(embed.author.name or "").strip(),
+        title=(embed.title or "").strip(),
+        description="" if video else (embed.description or "").strip(),
+        picture=embed.image.url or embed.thumbnail.url,
+        large=video or bool(embed.image.url),
+        colour=None if colour is None else colour.value,
+    )
 
 
 def embed_title(embed: Embed) -> str | None:

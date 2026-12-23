@@ -152,7 +152,7 @@ async def test_the_preview_of_the_classic_design_is_an_embed_with_the_buttons_be
     assert not confirm.disabled
 
 
-@pytest.mark.parametrize("design", list(MessageDesign))
+@pytest.mark.parametrize("design", [design for design in MessageDesign if design is not MessageDesign.PLAIN])
 async def test_the_picture_with_the_status_of_the_admin_is_part_of_every_preview(
     runtime: Any, design: MessageDesign
 ) -> None:
@@ -165,6 +165,21 @@ async def test_the_picture_with_the_status_of_the_admin_is_part_of_every_preview
     (file,) = sent.kwargs["files"]
     assert file.filename == "avatar.webp"
     assert file.fp.read() == (b"icon" if design is MessageDesign.CLASSIC_COMPACT else b"beside")
+
+
+async def test_the_preview_of_a_plain_message_is_a_code_block_without_addresses(runtime: Any) -> None:
+    connect(runtime, 1, 10)
+    runtime.avatars.picture_of = AsyncMock(return_value=None)
+
+    sent, _ = await _preview(MessageDesign.PLAIN)
+
+    content = sent.kwargs["content"]
+    note = translate(GERMAN, "global_chat.design.plain_note")
+    text = translate(ENGLISH, "global_chat.design.sample.text")
+    # no quote of an answered message, no address Discord would draw a card for and nothing of the formatting
+    header = "📍 Join Server · Message sent by alice_01"
+    assert content == f"{_question(MessageDesign.PLAIN)}\n\n{note}\n\n```\nAlice · Home\n{header}\n\n{text}\n```"
+    assert sent.kwargs["embeds"] == [] and sent.kwargs["files"] == []
 
 
 async def test_the_member_of_the_server_is_used_for_the_preview_as_they_have_a_presence(runtime: Any) -> None:

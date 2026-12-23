@@ -180,6 +180,7 @@ class GlobalChatCommands(Cog):
         design=[
             Choice(name=cmd("commands.global_chat.design.choices.container"), value=MessageDesign.CONTAINER.value),
             Choice(name=cmd("commands.global_chat.design.choices.compact"), value=MessageDesign.CONTAINER_COMPACT.value),
+            Choice(name=cmd("commands.global_chat.design.choices.plain"), value=MessageDesign.PLAIN.value),
             Choice(name=cmd("commands.global_chat.design.choices.classic"), value=MessageDesign.CLASSIC.value),
             Choice(
                 name=cmd("commands.global_chat.design.choices.classic_compact"), value=MessageDesign.CLASSIC_COMPACT.value

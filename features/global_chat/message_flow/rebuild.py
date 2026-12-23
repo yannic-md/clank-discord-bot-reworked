@@ -6,7 +6,14 @@ from features.global_chat.common.registry import GuildRegistry
 from features.global_chat.common.sanitize import excerpt
 from features.global_chat.common.stats import StatsService
 from features.global_chat.config import AUTHOR_AVATAR_PIXELS, REPLY_EXCERPT_LENGTH
-from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, InviteCard, LinkCard, ReplyPreview
+from features.global_chat.message_flow.model import (
+    ChatAuthor,
+    ChatMessage,
+    InviteCard,
+    LinkCard,
+    ReplyPreview,
+    linked_media,
+)
 
 
 class Rebuilder:
@@ -97,6 +104,7 @@ class Rebuilder:
             origin=self._stats.get(record.origin_guild_id) if record.origin_guild_id else None,
             invite_url=origin_config.invite_url if origin_config is not None else None,
             media_urls=self.media_urls(record, uploaded_as_attachment=for_edit) + extra_media,
+            link_media=linked_media(record.attachments) + extra_media,
             reply=reply,
             cards=cards,
         )

@@ -49,6 +49,8 @@ class MessageDesign(StrEnum):
     """The embed design the chat had before the containers."""
     CLASSIC_COMPACT = "classic_compact"
     """The embed with fewer details."""
+    PLAIN = "plain"
+    """A normal message: plain text under the name and the picture of its author."""
 
 
 class GuildStatus(StrEnum):

@@ -3,11 +3,13 @@
     "container": "Container",
     "compact": "Container (Compact)",
     "classic": "Classic",
-    "classic_compact": "Classic (Compact)"
+    "classic_compact": "Classic (Compact)",
+    "plain": "Normal Message"
   },
   "question": "› `⌛` - **Are you sure?** Do you really want to use the `{name}` design? Below this message you can see what it would look like.",
   "apply": "Yes, use {name}!",
   "cancel": "No, cancel",
+  "plain_note": "-# In the chat the message appears under the name and avatar of its sender.",
   "already_used": "› `❌` - **Design Already Active:** This server already uses the **{name}** design. <:loveangry:784930958084276224>",
   "cancelled": "› `✖️` - **Cancelled:** The design of this server stays as it is.",
   "saved": "› `✅` - **Design Changed:** New Global-Chat messages now appear in the **{name}** design on this server.",

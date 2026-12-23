@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from discord import Colour, Forbidden, HTTPException, SeparatorSpacing
-from discord.ui import ActionRow, Button, MediaGallery, Section, Separator, TextDisplay
+from discord.ui import ActionRow, Button, MediaGallery, Section, Separator, TextDisplay, Thumbnail
 
 from core.db.models.global_chat.counter import GlobalChatCounter
 from core.db.repositories.global_chat import counter_repository, message_repository
@@ -130,7 +130,9 @@ def test_every_server_is_told_about_the_newcomer_with_its_size_its_description_a
     (container,) = message.view.children  # type: ignore[union-attr]
     assert container.accent_colour == Colour(WELCOME_ACCENT_COLOUR)  # type: ignore[union-attr]
     (section,) = (child for child in message.view.walk_children() if isinstance(child, Section))  # type: ignore[union-attr]
-    assert section.accessory.media.url == "https://cdn/i.png"  # type: ignore[attr-defined]
+    picture = section.accessory
+    assert isinstance(picture, Thumbnail)
+    assert picture.media.url == "https://cdn/i.png"
     assert _texts(section) == [
         "## `💚` A warm welcome!\n"
         "_A new Discord server has joined this Global-Chat!_\n"

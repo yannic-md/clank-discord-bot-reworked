@@ -13,9 +13,16 @@
   "links": {
     "server": "[`📍` Join Server]({url})"
   },
+  "invite_card": {
+    "online": "`🟢` {online} online",
+    "members": "`⚫` {members} members",
+    "created": "Created: <t:{timestamp}:D>",
+    "join": "Join Server"
+  },
   "sent_by": "-# › Message sent by `{username}`",
   "sent_by_beside": "Message sent by `{username}`",
   "author_compact": "{name} 🗴 Level - {level}",
+  "plain_author": "Unknown",
   "share": {
     "link": "`🔗` **› Link Shared!**",
     "youtube": "`📺` **› YouTube Video Shared!**",

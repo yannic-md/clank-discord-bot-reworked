@@ -2,7 +2,8 @@ import asyncio
 import json
 import logging
 import socket
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
+from dataclasses import replace
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -13,12 +14,18 @@ from aiohttp.resolver import DefaultResolver
 from discord import Embed, HTTPException, NotFound
 
 from core.enums.language import SupportedLanguage
-from features.global_chat.config import LINK_CACHE_SECONDS, LINK_EMBED_WAIT_SECONDS, LINK_MAX_HTML_BYTES
-from features.global_chat.message_flow.model import InviteCard, LinkCard
+from features.global_chat.config import (
+    LINK_CACHE_SECONDS,
+    LINK_EMBED_WAIT_SECONDS,
+    LINK_MAX_HTML_BYTES,
+    LINK_YOUTUBE_COLOUR,
+)
+from features.global_chat.message_flow.model import InviteCard, LinkCard, LinkLook
 from features.global_chat.message_flow.pipeline import Draft
 from features.global_chat.previews import links as links_module
 from features.global_chat.previews.discord_embeds import (
     EmbedInfo,
+    embed_look,
     embed_picture,
     embed_title,
     parse_component_embed,
@@ -37,6 +44,11 @@ from tests.shared_support import reread
 
 ENGLISH = SupportedLanguage.ENGLISH
 CONFIG = connect(make_runtime())
+
+
+def _bare(cards: Iterable[Any]) -> list[Any]:
+    """The link cards without their looks."""
+    return [replace(card, look=None) for card in cards]
 
 
 #
@@ -367,7 +379,7 @@ async def test_a_page_becomes_a_card_and_a_page_without_a_title_or_with_media_do
     )
 
     assert media == ["https://example.com/blob"]
-    assert cards == [LinkCard("https://example.com/page", "Title", "link")]
+    assert _bare(cards) == [LinkCard("https://example.com/page", "Title", "link")]
     assert await previews.previewer.previews("https://example.com/gone") == ([], [])
 
 
@@ -380,7 +392,9 @@ async def test_a_youtube_link_gets_the_title_of_the_video() -> None:
 
     _, cards = await previews.previewer.previews(url)
 
-    assert cards == [LinkCard(url, "Never Gonna Give You Up", "youtube", HQ_THUMBNAIL)]  # (no key: the thumbnail all have)
+    assert _bare(cards) == [
+        LinkCard(url, "Never Gonna Give You Up", "youtube", HQ_THUMBNAIL)
+    ]  # (no key: the thumbnail all have)
 
 
 async def test_a_youtube_link_whose_page_cannot_be_read_still_says_what_it_is() -> None:
@@ -389,7 +403,7 @@ async def test_a_youtube_link_whose_page_cannot_be_read_still_says_what_it_is() 
 
     _, cards = await previews.previewer.previews(url)
 
-    assert cards == [LinkCard(url, "YouTube", "youtube", HQ_THUMBNAIL)]
+    assert _bare(cards) == [LinkCard(url, "YouTube", "youtube", HQ_THUMBNAIL)]
 
 
 @pytest.mark.parametrize(
@@ -680,7 +694,7 @@ async def test_a_video_is_asked_for_by_its_id_with_the_key_and_nothing_else_than
         "part": "snippet",
         "id": VIDEO,
         "key": "SECRET",
-        "fields": "items(snippet(title,thumbnails))",
+        "fields": "items(snippet(title,thumbnails,channelTitle))",
     }
 
 
@@ -709,7 +723,7 @@ async def test_a_youtube_video_gets_its_title_and_thumbnail_from_the_api_and_is_
 
     await previews.previewer.step(make_message(content=YOUTUBE), CONFIG, draft)
 
-    assert draft.cards == [
+    assert _bare(draft.cards) == [
         LinkCard(YOUTUBE, "The Real Title", "youtube", "https://i.ytimg.com/vi/x/maxresdefault.jpg", True)
     ]
     assert (asked, sleeps, previews.fetched) == ([VIDEO], [], [])  # (nothing else was asked, nothing waited for)
@@ -737,7 +751,7 @@ async def test_a_youtube_video_that_the_api_cannot_tell_falls_back_to_the_page_a
 
     await previews.previewer.step(make_message(content=YOUTUBE, embeds=[embed]), CONFIG, draft)
 
-    assert draft.cards == [
+    assert _bare(draft.cards) == [
         LinkCard(YOUTUBE, "Title from Discord", "youtube", "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg")
     ]
 
@@ -805,7 +819,7 @@ async def test_a_known_site_gets_the_title_discord_found_instead_of_the_generic_
 
     draft = await _step(previews, make_message(content=f"{GITHUB} {X_POST}", embeds=embeds))
 
-    assert draft.cards == [
+    assert _bare(draft.cards) == [
         LinkCard(GITHUB, "GitHub - Rapptz/discord.py: an API wrapper", "github"),
         LinkCard(X_POST, "Alice (@alice): A post", "x"),
     ]
@@ -821,9 +835,9 @@ async def test_the_embed_of_a_known_site_is_waited_for_and_what_the_fetch_found_
     never.late = None
     stays = await _step(never, make_message(content=GITHUB))
 
-    assert arrives.cards == [LinkCard(GITHUB, "Title from Discord", "github")]
+    assert _bare(arrives.cards) == [LinkCard(GITHUB, "Title from Discord", "github")]
     assert len(previews.slept) == 2
-    assert stays.cards == [LinkCard(GITHUB, "Title of the page", "github")]  # (what the page said, after the wait)
+    assert _bare(stays.cards) == [LinkCard(GITHUB, "Title of the page", "github")]  # (what the page said, after the wait)
     assert sum(never.slept) >= LINK_EMBED_WAIT_SECONDS
 
 
@@ -840,9 +854,10 @@ async def test_a_link_the_fetch_found_nothing_for_gets_a_card_from_discord_but_a
 
     draft = await _step(previews, make_message(content=f"{nothing} {found}", embeds=embeds))
 
-    assert draft.cards == [LinkCard(nothing, "Title from Discord", "link"), LinkCard(found, "Own title", "link")]
+    assert _bare(draft.cards) == [LinkCard(nothing, "Title from Discord", "link"), LinkCard(found, "Own title", "link")]
     assert previews.slept == []  # (an unknown site is never waited for)
-    assert await previews.previewer.previews(nothing) == ([], [LinkCard(nothing, "Title from Discord", "link")])  # (an edit)
+    media, cards = await previews.previewer.previews(nothing)  # (an edit)
+    assert (media, _bare(cards)) == ([], [LinkCard(nothing, "Title from Discord", "link")])
 
 
 async def test_a_message_with_one_link_and_one_embed_pairs_them_even_if_the_addresses_differ() -> None:
@@ -854,7 +869,7 @@ async def test_a_message_with_one_link_and_one_embed_pairs_them_even_if_the_addr
     draft = await _step(previews, make_message(content=link, embeds=[embed]))
     two = await _step(Previews({}), make_message(content=f"{link} https://other.example/x", embeds=[embed]))
 
-    assert draft.cards == [LinkCard(link, "The page", "link")]
+    assert _bare(draft.cards) == [LinkCard(link, "The page", "link")]
     assert two.cards == []  # (two links: nobody tells which one the embed belongs to)
 
 
@@ -942,7 +957,7 @@ async def test_a_link_preview_built_from_components_is_read_from_the_embeds_as_d
 
     draft = await _step(previews, make_message(content=f"{WIKI} {other}", embeds=embeds))
 
-    assert draft.cards == [
+    assert _bare(draft.cards) == [
         LinkCard(WIKI, "Python (programming language)", "wikipedia"),
         LinkCard(other, "Discord", "wikipedia"),
     ]
@@ -963,7 +978,7 @@ async def test_a_link_preview_built_from_components_that_cannot_be_read_leaves_w
 
         draft = await _step(previews, make_message(content=WIKI, embeds=[_components_embed()]))
 
-        assert draft.cards == [LinkCard(WIKI, "Title of the page", "wikipedia")]
+        assert _bare(draft.cards) == [LinkCard(WIKI, "Title of the page", "wikipedia")]
 
 
 async def test_the_picture_of_a_link_preview_built_from_components_is_looked_at_by_the_link_protection() -> None:
@@ -1067,7 +1082,8 @@ async def test_an_invite_becomes_a_card_of_the_server_behind_it() -> None:
 
     (card,) = await cards.cards_for("discord.gg/abc", 5)
 
-    assert card == InviteCard("https://discord.gg/abc", "Cool Server", 1500, 120, "https://cdn/i.png")
+    made: int = 1420070400  # (the server with the ID 42 is as old as Discord)
+    assert card == InviteCard("https://discord.gg/abc", "Cool Server", 1500, 120, "https://cdn/i.png", made)
     client.fetch_invite.assert_awaited_once_with("abc", with_counts=True)
 
 
@@ -1156,3 +1172,146 @@ async def test_the_invite_cache_does_not_grow_without_end(monkeypatch: pytest.Mo
         clock.advance(10)
 
     assert len(cards._cache) == 2
+
+
+#
+#                                       THE LOOKS OF THE PREVIEWS
+#
+
+
+@pytest.mark.parametrize(
+    ("colour", "number"),
+    [("#24292F", 0x24292F), ("#fa0", 0xFFAA00), ("red", None), ("#12345", None), ("", None)],
+)
+def test_the_colour_a_page_names_for_itself(colour: str, number: int | None) -> None:
+    page = parse_page("https://example.com/", f"<head><meta name='theme-color' content='{colour}'></head>")
+
+    assert page.colour == number
+
+
+@pytest.mark.parametrize(
+    ("meta", "large"),
+    [
+        ("name='twitter:card' content='summary_large_image'", True),
+        ("property='og:type' content='video.other'", True),
+        ("name='twitter:card' content='summary'", False),
+    ],
+)
+def test_a_page_may_want_its_picture_large(meta: str, large: bool) -> None:
+    assert parse_page("https://example.com/", f"<head><meta {meta}></head>").large_image is large
+
+
+def test_the_answer_of_the_youtube_api_names_the_channel() -> None:
+    video = parse_youtube({"items": [{"snippet": {"title": "T", "channelTitle": " Rick   Astley "}}]})
+
+    assert video == YouTubeVideo("T", None, "Rick Astley")
+
+
+async def test_the_card_of_a_page_knows_how_its_preview_looks() -> None:
+    url = "https://example.com/page"
+    page = Page(url, "Title", "About", "Site", "https://example.com/i.png", colour=1, large_image=True)
+
+    _, (card,) = await Previews({url: page}).previewer.previews(url)
+
+    assert card.look == LinkLook("Site", "", "Title", "About", "https://example.com/i.png", True, 1)
+
+
+async def test_a_picture_of_a_page_from_a_bad_site_is_left_out_of_its_look() -> None:
+    url = "https://example.com/page"
+
+    _, (card,) = await Previews({url: Page(url, "Title", image="https://grabify.link/a.png")}).previewer.previews(url)
+
+    assert card.look is not None and card.look.picture is None
+
+
+async def test_the_card_of_a_video_looks_like_the_one_of_youtube() -> None:
+    async def api(_video_id: str) -> YouTubeVideo | None:
+        return YouTubeVideo("The Real Title", None, "The Channel")
+
+    _, (card,) = await Previews({}, youtube=api).previewer.previews(YOUTUBE)
+    _, (guessed,) = await Previews({}).previewer.previews(YOUTUBE)
+
+    assert card.look == LinkLook(
+        "YouTube", "The Channel", "The Real Title", picture=HQ_THUMBNAIL, large=True, colour=LINK_YOUTUBE_COLOUR
+    )
+    assert guessed.look == LinkLook("YouTube", "", "YouTube", picture=HQ_THUMBNAIL, large=True, colour=LINK_YOUTUBE_COLOUR)
+
+
+def test_what_the_embed_of_discord_shows() -> None:
+    post = Embed.from_dict(
+        {
+            "type": "rich",
+            "color": 123,
+            "author": {"name": "Alice (@alice)"},
+            "description": " A post ",
+            "footer": {"text": "X"},
+            "image": {"url": "https://cdn/i.png"},
+        }
+    )
+    video = Embed.from_dict(
+        {
+            "type": "video",
+            "provider": {"name": "YouTube"},
+            "title": "T",
+            "description": "not shown below a video",
+            "thumbnail": {"url": "https://cdn/t.png"},
+        }
+    )
+
+    assert embed_look(post) == LinkLook("X", "Alice (@alice)", "", "A post", "https://cdn/i.png", True, 123)
+    assert embed_look(video) == LinkLook("YouTube", "", "T", "", "https://cdn/t.png", True, None)
+
+
+async def test_the_preview_of_discord_is_the_original_and_the_page_fills_in() -> None:
+    page = Page(GITHUB, "Title of the page", "About", "GitHub", "https://example.com/i.png", colour=1)
+    previews = Previews({GITHUB: page, X_POST: Page(X_POST, "X", "x.com", "X (formerly Twitter)")})
+    embeds = [
+        Embed.from_dict({"type": "rich", "url": GITHUB, "title": "Title from Discord", "color": 2}),
+        Embed.from_dict({"type": "rich", "url": X_POST, "author": {"name": "Alice"}, "description": "A post"}),
+    ]
+
+    draft = await _step(previews, make_message(content=f"{GITHUB} {X_POST}", embeds=embeds))
+
+    looks = [card.look for card in draft.cards if isinstance(card, LinkCard)]
+    assert looks == [
+        LinkLook("GitHub", "", "Title from Discord", "About", "https://example.com/i.png", False, 2),
+        # (a post has an author and no title: the generic title of its page is not taken)
+        LinkLook("X (formerly Twitter)", "Alice", "", "A post"),
+    ]
+
+
+async def test_a_card_discord_alone_knows_about_looks_like_its_embed_without_a_bad_picture() -> None:
+    link = "https://blocked.example/post"
+    embed = Embed.from_dict({"type": "link", "url": link, "title": "T", "thumbnail": {"url": "https://grabify.link/a.png"}})
+
+    draft = await _step(Previews({}), make_message(content=link, embeds=[embed]))
+
+    (card,) = draft.cards
+    assert isinstance(card, LinkCard) and card.look == LinkLook(title="T")
+
+
+TENOR = "https://tenor.com/view/no-gif-27679658"
+
+
+async def test_the_page_of_a_gif_that_names_its_gif_is_shown_as_that_picture() -> None:
+    gif = "https://media1.tenor.com/m/x/no-gif.gif"
+
+    media, cards = await Previews({TENOR: Page(TENOR, "No GIF", image=gif)}).previewer.previews(TENOR)
+
+    assert (media, cards) == ([gif], [])
+
+
+@pytest.mark.parametrize(
+    ("url", "image"),
+    [
+        (TENOR, "https://media1.tenor.com/m/x/still.png"),
+        (TENOR, "https://grabify.link/a.gif"),
+        (TENOR, None),
+        ("https://example.com/page", "https://example.com/moving.gif"),
+    ],
+    ids=["no GIF", "from a bad site", "no picture", "no GIF site"],
+)
+async def test_any_other_page_with_a_picture_stays_a_card(url: str, image: str | None) -> None:
+    media, cards = await Previews({url: Page(url, "Title", image=image)}).previewer.previews(url)
+
+    assert media == [] and _bare(cards) == [LinkCard(url, "Title", "link")]

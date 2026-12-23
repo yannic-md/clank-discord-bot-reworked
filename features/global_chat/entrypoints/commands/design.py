@@ -1,4 +1,6 @@
 import logging
+import re
+from dataclasses import replace
 from logging import Logger
 from typing import Any
 
@@ -14,7 +16,9 @@ from features.global_chat.common.ids import new_message_id
 from features.global_chat.common.registry import GuildConfig
 from features.global_chat.config import AUTHOR_AVATAR_PIXELS
 from features.global_chat.delivery.outgoing import OutgoingMessage
+from features.global_chat.designs.plain import plain_text
 from features.global_chat.designs.registry import COMPONENT_DESIGNS, render_message
+from features.global_chat.designs.shared import BLANK_LINE
 from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, LinkCard, ReplyPreview
 from features.global_chat.previews.status_avatar import AuthorPicture
 from features.global_chat.runtime import GlobalChatRuntime, get_runtime
@@ -23,6 +27,7 @@ logger: Logger = logging.getLogger("discord")
 
 PREVIEW_TIMEOUT_SECONDS: int = 300
 SAMPLE_LINK: str = "https://discord.com"
+_MASKED_LINK = re.compile(r"\[([^\[\]]*)]\(<[^<>]*>\)")
 
 
 def design_name(language: SupportedLanguage, design: MessageDesign) -> str:
@@ -60,6 +65,12 @@ async def sample_message(runtime: GlobalChatRuntime, config: GuildConfig, user: 
     )
 
 
+def _as_shown(content: str) -> str:
+    """The text of a plain message as it reads in the chat, for a code block: without its formatting and without the
+    addresses behind its links (nothing of that is drawn there)."""
+    return _MASKED_LINK.sub(r"\1", content).removeprefix("-# ").replace("`", "").replace(BLANK_LINE, "")
+
+
 class DesignPreview:
     """The answer of the command: the question whether a design is to be used, below it the sample message in that design,
     and the buttons for yes and no."""
@@ -77,6 +88,8 @@ class DesignPreview:
         self._design: MessageDesign = design
         name: str = design_name(language, design)
         question: str = translate(language, "global_chat.design.question", name=name.upper())
+        if design is MessageDesign.PLAIN:  # it answers with no quote in its text: the sample is a message of its own
+            chat = replace(chat, reply=None)
 
         self.confirm: Button[Any] = Button(
             style=ButtonStyle.success, emoji="✅", label=translate(language, "global_chat.design.apply", name=name)
@@ -103,6 +116,13 @@ class DesignPreview:
             view.add_item(self.confirm)
             view.add_item(self.cancel)
             self.content = question
+            if design is MessageDesign.PLAIN:
+                # an answer to a command cannot take another name and picture, and Discord would draw large cards for the
+                # links of the message: the name and the text stand in a code block, as they read in the chat
+                note: str = translate(language, "global_chat.design.plain_note")
+                shown: str = _as_shown(plain_text(chat, config.language))
+                sample: str = "\n".join(("```", self.message.username or "", shown, "```"))
+                self.content = "\n\n".join((question, note, sample))
         self.view = view
 
     async def _apply(self, interaction: Interaction) -> None:

@@ -359,9 +359,12 @@ def test_every_design_says_who_sent_the_message_even_when_it_is_full(design: Mes
 
     outgoing = render_message(design, message, ENGLISH)
 
+    name = "alice_01"
     if outgoing.view is not None:
         texts = [child.content for child in outgoing.view.walk_children() if isinstance(child, TextDisplay)]
     else:
         texts = [outgoing.embeds[0].description or "", *(field.value or "" for field in outgoing.embeds[0].fields)]
-    sent_by = translate(ENGLISH, "global_chat.message.sent_by_beside", username="alice_01")  # (the words themselves)
+    # (in a plain message the name links to the profile)
+    texts = [text.replace(f"[`{name}`](<https://discord.com/users/5>)", f"`{name}`") for text in texts]
+    sent_by = translate(ENGLISH, "global_chat.message.sent_by_beside", username=name)  # (the words themselves)
     assert any(sent_by in text for text in texts)

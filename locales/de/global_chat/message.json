@@ -13,9 +13,16 @@
   "links": {
     "server": "[`📍` Server beitreten]({url})"
   },
+  "invite_card": {
+    "online": "`🟢` {online} online",
+    "members": "`⚫` {members} Mitglieder",
+    "created": "Gegründet: <t:{timestamp}:D>",
+    "join": "Server beitreten"
+  },
   "sent_by": "-# › Nachricht gesendet von `{username}`",
   "sent_by_beside": "Nachricht gesendet von `{username}`",
   "author_compact": "{name} 🗴 Level - {level}",
+  "plain_author": "Unbekannt",
   "share": {
     "link": "`🔗` **› Link geteilt!**",
     "youtube": "`📺` **› YouTube-Video geteilt!**",

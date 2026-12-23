@@ -6,6 +6,7 @@ from collections.abc import Callable
 from logging import Logger
 
 from discord import Client, HTTPException, Invite, Message, NotFound
+from discord.utils import snowflake_time
 
 from features.global_chat.common.registry import GuildConfig
 from features.global_chat.config import (
@@ -123,4 +124,5 @@ class InviteCards:
             members=invite.approximate_member_count,
             online=invite.approximate_presence_count,
             icon_url=icon.replace(size=128, static_format="png").url if icon is not None else None,
+            created=int(snowflake_time(guild_id).timestamp()) if guild_id is not None else None,
         )

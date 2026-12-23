@@ -38,7 +38,15 @@ from features.global_chat.delivery.engine import DeliveryQueue
 from features.global_chat.delivery.jobs import Batch, BatchResult, DeliveryAction, DeliveryJob
 from features.global_chat.delivery.outgoing import OutgoingFile, OutgoingMessage
 from features.global_chat.designs.registry import render_message
-from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, InviteCard, LinkCard, Mention, ReplyPreview
+from features.global_chat.message_flow.model import (
+    ChatAuthor,
+    ChatMessage,
+    InviteCard,
+    LinkCard,
+    Mention,
+    ReplyPreview,
+    linked_media,
+)
 from features.global_chat.message_flow.store import MessageStore
 from features.global_chat.safety.cooldown import KeyedCooldown, MessageCooldowns
 from features.global_chat.safety.duplicates import DuplicateGuard
@@ -236,6 +244,7 @@ class MessagePipeline:
             invite_url=config.invite_url,
             files=tuple(draft.files),
             media_urls=tuple(draft.media_urls),
+            link_media=linked_media(draft.attachments),
             reply=draft.reply,
             cards=tuple(draft.cards),
             avatar_file=draft.status_avatar,
@@ -399,6 +408,7 @@ class MessagePipeline:
             origin=self._stats.get(record.origin_guild_id) if record.origin_guild_id else None,
             invite_url=origin_config.invite_url if origin_config is not None else None,
             media_urls=tuple(str(item["url"]) for item in record.attachments or () if item.get("url")),
+            link_media=linked_media(record.attachments),
         )
         await self._enqueue(chat, targets, None).wait()
 

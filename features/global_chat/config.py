@@ -156,6 +156,12 @@ YOUTUBE_MAX_BYTES: int = 64 * 1024  # an answer of the API is a few hundred byte
 LINK_TITLE_MIN_CHARS: int = 10  # a title is a link only if at least this much of it fits next to the address
 
 LINK_TITLE_MAX_CHARS: int = 100  # a longer title of a page is cut (it should stay about one line)
+
+# the plain design shows a link and an invite the way Discord's own preview does
+LINK_DESCRIPTION_MAX_CHARS: int = 300  # what a page says about itself (Discord cuts it too)
+LINK_CARD_COLOUR: int = 0x4E5058  # the bar at the side of a link whose site names no colour
+LINK_YOUTUBE_COLOUR: int = 0xFF0000
+
 # A site that keeps our requests out (the GIF picker of Discord sends links to one) is looked at through Discord: it
 # unfurls every link of a message itself and puts the result into the embeds of the message - a moment after it was sent.
 LINK_EMBED_WAIT_HOSTS: frozenset[str] = frozenset({"klipy.com"})  # whose links are waited for ...

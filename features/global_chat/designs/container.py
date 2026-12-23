@@ -1,10 +1,9 @@
 import re
-from typing import Any
 
 from discord import Colour, MediaGalleryItem, SeparatorSpacing
-from discord.ui import Container, LayoutView, MediaGallery, Section, Separator, TextDisplay, Thumbnail
+from discord.ui import Container, LayoutView, MediaGallery, Section, Separator, TextDisplay
 
-from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS, MAX_V2_TOTAL_TEXT_LENGTH
+from core.discord_api.limits import MAX_V2_TOTAL_TEXT_LENGTH
 from core.enums.global_chat import MessageDesign
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
@@ -15,20 +14,21 @@ from features.global_chat.config import (
     MESSAGE_AVATAR_SIZE,
     MESSAGE_COMPACT_AVATAR_SIZE,
     MESSAGE_EMBED_COLOUR,
-    MESSAGE_THUMBNAIL_SIZE,
     RANK_PLACEHOLDER_LEVEL,
     RANK_PLACEHOLDER_NAME,
 )
 from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.designs.shared import (
+    BIG_PICTURE_KINDS,
     BLANK_LINE,
     PROFILE_URL,
+    SizedThumbnail,
+    add_galleries,
     attachment_note,
     avatar_reference,
     files_to_upload,
     has_status_avatar,
     invite_numbers,
-    is_spoiler,
     link_blocks,
     link_line,
     media_references,
@@ -43,27 +43,8 @@ from features.global_chat.designs.shared import (
 )
 from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard
 
-BIG_PICTURE_KINDS: frozenset[str] = frozenset({"youtube", "twitch", "tiktok"})
-"""Links of these kinds show their picture large below the title (it is a video); any other picture of a link stands small
-beside its title."""
 _ADDRESS: re.Pattern[str] = re.compile(r"://|www\.|discord(?:app)?\.(?:gg|com/invite)/", re.IGNORECASE)
 """What Discord makes a link of."""
-
-
-class _SizedThumbnail(Thumbnail[LayoutView]):
-    """A picture beside a text, in one of Discord's sizes."""
-
-    def __init__(self, media: str, *, picture_size: int = MESSAGE_THUMBNAIL_SIZE) -> None:
-        """A picture of `media` in the size `picture_size`."""
-        super().__init__(media)
-        self.picture_size: int = picture_size
-
-    # TODO(discord.py): discord.py does not officially support the `size` of a thumbnail yet (Discord added it to its API
-    #  in December 2026), so it is added to what is sent by hand. Once discord.py supports it, it has to be integrated
-    #  differently: remove this class and hand the size to `Thumbnail` the official way.
-    def to_component_dict(self) -> dict[str, Any]:
-        """The thumbnail as it is sent, with its size."""
-        return {**super().to_component_dict(), "size": self.picture_size}
 
 
 def _rank(language: SupportedLanguage) -> str:
@@ -128,13 +109,6 @@ def _content(message: ChatMessage, references: list[str], language: SupportedLan
     return shorten(content, MAX_V2_TOTAL_TEXT_LENGTH // 2)
 
 
-def _add_galleries(container: Container, references: list[str]) -> None:
-    """The media of a message, below what is in the container already."""
-    for start in range(0, len(references), MAX_V2_MEDIA_GALLERY_ITEMS):
-        items = references[start : start + MAX_V2_MEDIA_GALLERY_ITEMS]
-        container.add_item(MediaGallery(*(MediaGalleryItem(item, spoiler=is_spoiler(item)) for item in items)))
-
-
 def _outgoing(container: Container, message: ChatMessage, design: MessageDesign, heading: str | None) -> OutgoingMessage:
     """The container as the message that is sent, with `heading` as a line above it."""
     view: LayoutView = LayoutView(timeout=None)
@@ -176,7 +150,7 @@ def _above_the_line(
             if texts:
                 parts.append(TextDisplay("\n\n".join(texts)))
                 texts = []
-            parts.append(Section(TextDisplay(text), accessory=_SizedThumbnail(picture)))
+            parts.append(Section(TextDisplay(text), accessory=SizedThumbnail(picture)))
     if texts:
         parts.append(TextDisplay("\n\n".join([*texts, sent_by])))
     else:
@@ -205,12 +179,12 @@ def render_container(message: ChatMessage, language: SupportedLanguage, *, headi
 
     container: Container = Container(accent_colour=Colour(MESSAGE_EMBED_COLOUR))
     if avatar:
-        picture = _SizedThumbnail(avatar, picture_size=MESSAGE_AVATAR_SIZE)
+        picture = SizedThumbnail(avatar, picture_size=MESSAGE_AVATAR_SIZE)
         container.add_item(Section(TextDisplay(opening), accessory=picture))
     else:
         container.add_item(TextDisplay(opening))
 
-    _add_galleries(container, references)
+    add_galleries(container, references)
 
     cards: list[LinkCard | InviteCard] = shared_cards(message)
     # (every link or invite and who sent the message follow a blank line)
@@ -225,7 +199,7 @@ def render_container(message: ChatMessage, language: SupportedLanguage, *, headi
         container.add_item(Separator())
         origin = message.origin
         if origin is not None and origin.icon_url:
-            container.add_item(Section(TextDisplay(server), accessory=_SizedThumbnail(origin.icon_url)))
+            container.add_item(Section(TextDisplay(server), accessory=SizedThumbnail(origin.icon_url)))
         else:
             container.add_item(TextDisplay(server))
 
@@ -262,11 +236,11 @@ def render_container_compact(
     container: Container = Container(accent_colour=Colour(MESSAGE_EMBED_COLOUR))
     avatar: str | None = avatar_reference(message)
     if avatar:
-        picture = _SizedThumbnail(avatar, picture_size=MESSAGE_COMPACT_AVATAR_SIZE)
+        picture = SizedThumbnail(avatar, picture_size=MESSAGE_COMPACT_AVATAR_SIZE)
         container.add_item(Section(TextDisplay(opening), accessory=picture))
     else:
         container.add_item(TextDisplay(opening))
-    _add_galleries(container, references)
+    add_galleries(container, references)
     container.add_item(TextDisplay(sent_by))
     if footer:
         container.add_item(Separator())

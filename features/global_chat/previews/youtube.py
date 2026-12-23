@@ -25,10 +25,11 @@ def youtube_id(url: str) -> str | None:
 
 @dataclass(frozen=True, slots=True)
 class YouTubeVideo:
-    """What the YouTube API knows about a video: its title and the biggest thumbnail it has."""
+    """What the YouTube API knows about a video: its title, the biggest thumbnail it has and whose channel it is on."""
 
     title: str
     thumbnail: str | None
+    channel: str = ""
 
 
 THUMBNAIL_SIZES: tuple[str, ...] = ("maxres", "standard", "high", "medium", "default")
@@ -44,11 +45,12 @@ def parse_youtube(data: object) -> YouTubeVideo | None:
     try:
         snippet = data["items"][0]["snippet"]  # type: ignore[index]
         title: str = " ".join(str(snippet["title"]).split())
+        channel: str = " ".join(str(snippet.get("channelTitle", "")).split())
         thumbnails: dict[str, dict[str, str]] = snippet.get("thumbnails", {})
         thumbnail: str | None = next((thumbnails[size]["url"] for size in THUMBNAIL_SIZES if size in thumbnails), None)
     except KeyError, IndexError, TypeError, AttributeError:
         return None
-    return YouTubeVideo(title, thumbnail) if title else None
+    return YouTubeVideo(title, thumbnail, channel) if title else None
 
 
 async def fetch_youtube(session: aiohttp.ClientSession, video_id: str, key: str) -> YouTubeVideo | None:
@@ -58,7 +60,7 @@ async def fetch_youtube(session: aiohttp.ClientSession, video_id: str, key: str)
         "part": "snippet",
         "id": video_id,
         "key": key,
-        "fields": "items(snippet(title,thumbnails))",
+        "fields": "items(snippet(title,thumbnails,channelTitle))",
     }
     async with session.get(YOUTUBE_API_URL, params=parameters) as response:
         if response.status != 200:

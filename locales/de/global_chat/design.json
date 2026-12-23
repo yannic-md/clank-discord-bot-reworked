@@ -3,11 +3,13 @@
     "container": "Container",
     "compact": "Container (Kompakt)",
     "classic": "Klassisch",
-    "classic_compact": "Klassisch (Kompakt)"
+    "classic_compact": "Klassisch (Kompakt)",
+    "plain": "Normale Nachricht"
   },
   "question": "› `⌛` - **Bist du dir sicher?** Möchtest du wirklich das `{name}` Design nutzen? Unter dieser Nachricht kannst du sehen, wie es aussehen würde.",
   "apply": "Ja, {name} verwenden!",
   "cancel": "Nein, abbrechen",
+  "plain_note": "-# Im Chat steht die Nachricht unter Namen und Avatar des Absenders.",
   "already_used": "› `❌` - **Design bereits aktiv:** Dieser Server nutzt das Design **{name}** schon. <:loveangry:784930958084276224>",
   "cancelled": "› `✖️` - **Abgebrochen:** Das Design dieses Servers bleibt unverändert.",
   "saved": "› `✅` - **Design geändert:** Neue Nachrichten im Global-Chat erscheinen auf diesem Server nun im Design **{name}**.",

@@ -1,4 +1,6 @@
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from typing import Any
 
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.delivery.outgoing import OutgoingFile
@@ -36,6 +38,23 @@ class Mention:
 
 
 @dataclass(frozen=True, slots=True)
+class LinkLook:
+    """What Discord's own preview of a link shows - for the design that shows a link the way Discord does."""
+
+    site: str = ""
+    """The name of the site, small above everything."""
+    author: str = ""
+    title: str = ""
+    """The title of the page; empty for a preview that has none (a post of X names its author instead)."""
+    description: str = ""
+    picture: str | None = None
+    large: bool = False
+    """The picture is shown large below the text (a video, a "large card"), else small beside it."""
+    colour: int | None = None
+    """The colour of the bar at the side, `None` if the site names none."""
+
+
+@dataclass(frozen=True, slots=True)
 class LinkCard:
     """The preview of a link: the title of the page, what kind of site it is (`kind`, see `links.site_kind`) and, for a
     video, its thumbnail (`image_url`, shown as a picture of the message)."""
@@ -46,6 +65,8 @@ class LinkCard:
     image_url: str | None = None
     exact: bool = False
     """Title and picture come from the API of the site itself: there is nothing Discord's preview could tell better."""
+    look: LinkLook | None = None
+    """What else is known about the preview, `None` if nothing but the above is."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +79,17 @@ class InviteCard:
     online: int | None = None
     icon_url: str | None = None
     """The picture of the server, `None` if it has none."""
+    created: int | None = None
+    """When the server was made (Unix time)."""
+
+
+def linked_media(attachments: Iterable[Mapping[str, Any]] | None) -> tuple[str, ...]:
+    """Of what is stored about the media of a message: those that a link of its text stands for."""
+    found: list[str] = []
+    for item in attachments or ():
+        if item.get("source") == "link" and item.get("url"):
+            found.append(str(item["url"]))
+    return tuple(found)
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,9 +107,12 @@ class ChatMessage:
     """Media that were uploaded with the message; the layout refers to them as `attachment://<filename>`."""
     media_urls: tuple[str, ...] = ()
     """Media that live somewhere else (a direct link to an image or a GIF)."""
+    link_media: tuple[str, ...] = ()
+    """Those of `media_urls` that a link of the text stands for (a message that is only such a link shows no text)."""
     reply: ReplyPreview | None = None
     cards: tuple[LinkCard | InviteCard, ...] = ()
-    """Previews of the links and invites in the text (a message of a webhook does not unfurl them by itself)."""
+    """Previews of the links and invites in the text, for embeds and layouts (Discord only unfurls what stands in the text
+    of a message)."""
     avatar_file: OutgoingFile | None = None
     """The picture of the author as it is drawn for a message, uploaded with a new message (`STATUS_AVATAR_FILENAME`);
     `None` shows the plain picture."""

@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 import aiohttp
 import pytest
 from discord import Embed, Forbidden, HTTPException, NotFound
+from discord.ui import LayoutView
 from discord.utils import MISSING
 
 from core.db.repositories.global_chat.guild_repository import GuildRecord
@@ -226,6 +227,35 @@ async def test_what_discord_answers_while_sending_is_raised_translated(harness: 
         await harness.sender.deliver(_job())
 
 
+def _refused(field: str) -> HTTPException:
+    """What Discord answers to a form with a wrong value in `field`."""
+    errors = {field: {"_errors": [{"code": "INVALID", "message": "not allowed"}]}}
+    return HTTPException(_response(400), {"code": 50035, "message": "Invalid Form Body", "errors": errors})
+
+
+async def test_a_message_with_a_refused_name_is_sent_under_the_name_of_the_webhook(harness: Harness) -> None:
+    await harness.sender.deliver(_job())
+    harness.webhook.send.side_effect = [_refused("username"), SimpleNamespace(id=778)]
+    message = OutgoingMessage(content="hi", username="Odd", files=(OutgoingFile("a.png", b"data"),))
+
+    assert await harness.sender.deliver(_job(payload=message)) == 778
+
+    arguments = last_await(harness.webhook.send).kwargs
+    assert arguments["username"] is MISSING and arguments["content"] == "hi"
+    assert [file.fp.read() for file in arguments["files"]] == [b"data"]  # a fresh upload
+
+
+@pytest.mark.parametrize(
+    ("field", "username"), [("content", "Odd"), ("username", None)], ids=["something else is wrong", "no name was given"]
+)
+async def test_any_other_refusal_is_not_tried_again(harness: Harness, field: str, username: str | None) -> None:
+    await harness.sender.deliver(_job())
+    harness.webhook.send.side_effect = [_refused(field), SimpleNamespace(id=778)]
+
+    with pytest.raises(PermanentError):
+        await harness.sender.deliver(_job(payload=OutgoingMessage(content="hi", username=username)))
+
+
 async def test_an_edit_changes_the_copy_with_the_given_id_and_keeps_layouts_and_texts_apart(harness: Harness) -> None:
     view = MagicMock()
 
@@ -238,6 +268,15 @@ async def test_an_edit_changes_the_copy_with_the_given_id_and_keeps_layouts_and_
     assert (layout.kwargs["content"], layout.kwargs["view"]) == (MISSING, view)
     assert text.kwargs["allowed_mentions"].users is False
     harness.copies.webhook_message_id.assert_not_awaited()
+
+
+async def test_a_copy_that_is_edited_into_a_layout_loses_its_text_and_embeds(harness: Harness) -> None:
+    view = LayoutView()
+
+    await harness.sender.deliver(_job(DeliveryAction.EDIT, OutgoingMessage(view=view), copy_id=9))
+
+    arguments = last_await(harness.webhook.edit_message).kwargs
+    assert (arguments["content"], arguments["embeds"], arguments["view"]) == (None, [], view)
 
 
 async def test_the_copy_of_an_edit_is_looked_up_when_the_job_does_not_know_it(harness: Harness) -> None:

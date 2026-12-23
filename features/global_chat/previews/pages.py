@@ -1,4 +1,5 @@
 import ipaddress
+import re
 import socket
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -14,6 +15,7 @@ from features.global_chat.config import (
 )
 
 ALLOWED_PORTS: frozenset[int | None] = frozenset({None, 80, 443})
+_HEX_COLOUR = re.compile(r"#(?:[0-9a-fA-F]{3}){1,2}")
 
 
 class SafeResolver(AbstractResolver):
@@ -53,6 +55,10 @@ class Page:
     image: str | None = None
     media_kind: str | None = None
     """`image` or `video` if the address is the media itself, not a page."""
+    colour: int | None = None
+    """The colour the page names for itself (`theme-color`)."""
+    large_image: bool = False
+    """The page wants its picture shown large."""
 
 
 class _HeadParser(HTMLParser):
@@ -87,6 +93,16 @@ class _HeadParser(HTMLParser):
             self.title += data
 
 
+def _colour(text: str) -> int | None:
+    """A colour written as `#rgb` or `#rrggbb`, `None` for anything else."""
+    if _HEX_COLOUR.fullmatch(text) is None:
+        return None
+    digits: str = text[1:]
+    if len(digits) == 3:
+        digits = "".join(digit * 2 for digit in digits)
+    return int(digits, 16)
+
+
 def parse_page(url: str, html: str) -> Page:
     """What the head of a page (OpenGraph first, then Twitter, then the plain tags) says about it."""
     parser: _HeadParser = _HeadParser()
@@ -104,6 +120,8 @@ def parse_page(url: str, html: str) -> Page:
         description=first("og:description", "twitter:description", "description"),
         site=first("og:site_name"),
         image=absolute if absolute and absolute.startswith(("http://", "https://")) else None,
+        colour=_colour(first("theme-color")),
+        large_image=first("twitter:card") == "summary_large_image" or first("og:type").startswith("video"),
     )
 
 

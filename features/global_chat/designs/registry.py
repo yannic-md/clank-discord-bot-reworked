@@ -5,6 +5,7 @@ from core.enums.language import SupportedLanguage
 from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.designs.classic import render_classic, render_classic_compact
 from features.global_chat.designs.container import render_container, render_container_compact
+from features.global_chat.designs.plain import render_plain
 from features.global_chat.message_flow.model import ChatMessage
 
 DEFAULT_DESIGN: MessageDesign = MessageDesign.CONTAINER
@@ -15,6 +16,7 @@ DESIGNS: dict[MessageDesign, Callable[[ChatMessage, SupportedLanguage], Outgoing
     MessageDesign.CONTAINER_COMPACT: render_container_compact,
     MessageDesign.CLASSIC: render_classic,
     MessageDesign.CLASSIC_COMPACT: render_classic_compact,
+    MessageDesign.PLAIN: render_plain,
 }
 
 COMPONENT_DESIGNS: dict[MessageDesign, Callable[..., OutgoingMessage]] = {

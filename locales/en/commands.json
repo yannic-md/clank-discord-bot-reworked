@@ -141,7 +141,8 @@
         "container": "📦 - Container (default)",
         "compact": "🧩 - Container (compact)",
         "classic": "📰 - Classic (Embed)",
-        "classic_compact": "💼 - Classic (Embed - compact)"
+        "classic_compact": "💼 - Classic (Embed - compact)",
+        "plain": "💬 - Normal chat-message"
       }
     },
     "rules": {

@@ -217,7 +217,8 @@ def test_only_the_author_line_of_the_compact_classic_design_takes_the_picture_in
 
     outgoing = _draw(design, avatar_file=AVATAR, avatar_icon_file=icon)
 
-    assert outgoing.files == (icon if design is MessageDesign.CLASSIC_COMPACT else AVATAR,)
+    expected = {MessageDesign.CLASSIC_COMPACT: (icon,), MessageDesign.PLAIN: ()}  # (a plain message draws nothing)
+    assert outgoing.files == expected.get(design, (AVATAR,))
 
 
 def test_the_pictures_of_the_compact_classic_design_are_one_gallery() -> None:

@@ -3,6 +3,7 @@ from typing import Any, Protocol, TypeVar
 
 import aiohttp
 from discord import AllowedMentions, Client, File, Forbidden, HTTPException, NotFound, Object, Webhook, WebhookMessage
+from discord.ui import LayoutView
 from discord.utils import MISSING
 
 from features.global_chat.common.registry import GuildConfig, GuildRegistry
@@ -21,6 +22,7 @@ from features.global_chat.delivery.threads import ThreadWatcher
 
 UNKNOWN_CHANNEL: int = 10003
 UNKNOWN_MESSAGE: int = 10008
+INVALID_FORM_BODY: int = 50035
 UNKNOWN_WEBHOOK: int = 10015
 DEFAULT_RETRY_AFTER_SECONDS: float = 5.0
 
@@ -146,7 +148,15 @@ class WebhookSender:
             "thread": thread,
             "wait": True,
         }
-        message: WebhookMessage | None = await webhook.send(**arguments)
+        try:
+            message: WebhookMessage | None = await webhook.send(**arguments)
+        except HTTPException as error:
+            # a name Discord does not take must not cost a server the message: it is sent under the name of the webhook
+            if payload.username is None or error.code != INVALID_FORM_BODY or "username" not in error.text.lower():
+                raise
+            arguments["username"] = MISSING
+            arguments["files"] = [file.to_discord() for file in payload.files] or MISSING  # (a file is used up)
+            message = await webhook.send(**arguments)
         assert message is not None  # `wait=True`
         return message.id
 
@@ -174,4 +184,6 @@ class WebhookSender:
             "allowed_mentions": AllowedMentions.none(),
             "thread": thread,
         }
+        if isinstance(payload.view, LayoutView):  # a layout has no text and no embeds: a copy that had some loses them
+            arguments["content"], arguments["embeds"] = None, []
         await webhook.edit_message(copy_id, **arguments)
