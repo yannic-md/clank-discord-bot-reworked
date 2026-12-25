@@ -1,7 +1,9 @@
-from types import ModuleType
+from types import ModuleType, SimpleNamespace
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from discord import Member, TextChannel
 
 from features.global_chat.entrypoints.commands import after_setup, closing, cog, design, message_finder, own_messages
 
@@ -17,3 +19,27 @@ def patch_commands(monkeypatch: pytest.MonkeyPatch, name: str, value: Any) -> No
             monkeypatch.setattr(module, name, value)
             patched += 1
     assert patched, f"no command module has a name {name!r}"
+
+
+def admin_interaction(guild_id: int = 1) -> MagicMock:
+    """A command of an admin ("Alice", `alice_01`, id 5) in a text channel of the server `guild_id`: the user is a member,
+    as the builders need one."""
+    interaction = MagicMock()
+    interaction.guild_id = guild_id
+    user = MagicMock(spec=Member)
+    user.id = 5
+    user.name, user.global_name, user.status = "alice_01", "Alice", "online"
+    user.display_avatar.replace.return_value = SimpleNamespace(url="https://cdn/alice.png")
+    user.guild.id = guild_id
+    interaction.user = user
+    interaction.guild.get_member.return_value = user
+    channel = MagicMock(spec=TextChannel)
+    channel.permissions_for.return_value = MagicMock(manage_webhooks=True)
+    interaction.channel = channel
+    interaction.response.is_done = MagicMock(return_value=False)
+    for name in ("defer", "send_message", "send_modal", "edit_message"):
+        setattr(interaction.response, name, AsyncMock())
+    interaction.followup.send = AsyncMock()
+    interaction.original_response = AsyncMock()
+    interaction.delete_original_response = AsyncMock()
+    return interaction

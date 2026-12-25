@@ -142,7 +142,8 @@
         "compact": "🧩 - Container (compact)",
         "classic": "📰 - Classic (Embed)",
         "classic_compact": "💼 - Classic (Embed - compact)",
-        "plain": "💬 - Normal chat-message"
+        "plain": "💬 - Normal chat-message",
+        "custom": "🎨 - Custom template (builder)"
       }
     },
     "rules": {

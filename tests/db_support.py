@@ -35,13 +35,15 @@ class FakeSession:
         self.rowcount = rowcount
         self.statements: list[Any] = []
         self.got: list[tuple[type, object]] = []
+        self.get_options: list[dict[str, object]] = []
         self.added: list[Any] = []
         self.commits = 0
         self.next_id = 1000
 
-    async def get(self, model: type, key: object) -> object:
-        """The row `get_result`, remembering what was asked for."""
+    async def get(self, model: type, key: object, **options: object) -> object:
+        """The row `get_result`, remembering what was asked for (and how)."""
         self.got.append((model, key))
+        self.get_options.append(options)
         return self.get_result
 
     async def scalar(self, statement: object) -> object:

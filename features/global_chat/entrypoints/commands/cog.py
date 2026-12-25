@@ -36,7 +36,8 @@ from features.global_chat.config import CLOSURE_REASON_MAX_LENGTH
 from features.global_chat.delivery.queue_status import OwnMessage, queue_view
 from features.global_chat.entrypoints.commands.after_setup import after_setup
 from features.global_chat.entrypoints.commands.closing import toggle
-from features.global_chat.entrypoints.commands.design import show_design
+from features.global_chat.entrypoints.commands.custom_design import ask_custom_design
+from features.global_chat.entrypoints.commands.design import CUSTOM_CHOICE, show_design
 from features.global_chat.entrypoints.commands.message_finder import choices_for
 from features.global_chat.entrypoints.commands.own_messages import (
     ACTION_DELETE,
@@ -180,11 +181,12 @@ class GlobalChatCommands(Cog):
         design=[
             Choice(name=cmd("commands.global_chat.design.choices.container"), value=MessageDesign.CONTAINER.value),
             Choice(name=cmd("commands.global_chat.design.choices.compact"), value=MessageDesign.CONTAINER_COMPACT.value),
-            Choice(name=cmd("commands.global_chat.design.choices.plain"), value=MessageDesign.PLAIN.value),
             Choice(name=cmd("commands.global_chat.design.choices.classic"), value=MessageDesign.CLASSIC.value),
             Choice(
                 name=cmd("commands.global_chat.design.choices.classic_compact"), value=MessageDesign.CLASSIC_COMPACT.value
             ),
+            Choice(name=cmd("commands.global_chat.design.choices.plain"), value=MessageDesign.PLAIN.value),
+            Choice(name=cmd("commands.global_chat.design.choices.custom"), value=CUSTOM_CHOICE),
         ]
     )
     @allowed_installs(guilds=True, users=False)
@@ -192,12 +194,15 @@ class GlobalChatCommands(Cog):
     @checks.has_permissions(manage_guild=True)
     @guild_only()
     async def choose_design(self, interaction: Interaction, design: str) -> None:
-        """Look at a design for the messages of the chat and use it for this server.
+        """Look at a design for the messages of the chat (or build one) and use it for this server.
 
         Args:
             interaction (Interaction): The interaction of the slash command invocation.
-            design (str): The design to preview: a value of `MessageDesign`.
+            design (str): The design to preview: a value of `MessageDesign`, or `CUSTOM_CHOICE`.
         """
+        if design == CUSTOM_CHOICE:
+            await ask_custom_design(interaction)
+            return
         await show_design(interaction, design)
 
     #

@@ -4,7 +4,9 @@
     "compact": "Container (Compact)",
     "classic": "Classic",
     "classic_compact": "Classic (Compact)",
-    "plain": "Normal Message"
+    "plain": "Normal Message",
+    "custom_container": "Custom template",
+    "custom_embed": "Custom template"
   },
   "question": "› `⌛` - **Are you sure?** Do you really want to use the `{name}` design? Below this message you can see what it would look like.",
   "apply": "Yes, use {name}!",
@@ -20,5 +22,120 @@
     "reply_name": "Sample User",
     "reply_text": "Who is up for a round?",
     "link_title": "A shared link"
+  },
+  "custom": {
+    "modal": {
+      "title": "Custom template",
+      "language": {
+        "label": "🗣️ ~ Which language is the design for?"
+      },
+      "how": {
+        "label": "📚 ~ What do you want to build with?",
+        "container": "Container",
+        "container_description": "Texts, pictures & lines in Discord's new components.",
+        "embed": "Embed",
+        "embed_description": "Classic embed design for messages."
+      }
+    },
+    "set": "Use as design",
+    "back": "Back",
+    "no_channel": "› `❌` - **Not possible here:** Use the command in a text channel of your server. <:loveangry:784930958084276224>",
+    "question": "› `⌛` - **Are you sure?** Do you really want to use your `CUSTOM TEMPLATE` for **{target}**? Above this message you can see what it would look like.",
+    "question_kept": "-# Your server is set to {server}: there your template for {server} is used. This one takes effect once you change the server language.",
+    "question_default": "-# Your server is set to {server} and has no template for it yet: until then messages appear in the container design. This one takes effect once you change the server language.",
+    "apply": "Yes, use it!",
+    "edit": "Keep editing",
+    "editing": "› `✏️` - **Keep editing:** The builder is open again below.",
+    "tools": {
+      "sample_off": "Chat-Preview: off",
+      "sample_on": "Chat-Preview: active",
+      "variables": "Variables",
+      "too_large": "› `❌` - **No preview possible:** With sample data the template is too large for the builder. <:loveangry:784930958084276224>"
+    },
+    "variables": {
+      "title": "### 🔤 ~ Variables",
+      "intro": "<:arrow2:893217987396513853> Every message has the real values in their place, for example the name of the author instead of `{{user.name}}`. Just write them into the texts of your template - the bot replaces them automatically.",
+      "required": "**Required variables** (one of each line is enough):",
+      "hidden": "not visible (code, spoiler or behind link)",
+      "categories": {
+        "overview": {
+          "label": "Required variables",
+          "description": "› What your design has to contain in any case."
+        },
+        "user": {
+          "label": "Message author",
+          "description": "› Useful information about the author of a message.",
+          "info": "<:arrow2:893217987396513853> Here you see all variables that describe the author of the message. You can build one or all of them into your message design."
+        },
+        "server": {
+          "label": "Discord server",
+          "description": "› All about the server the message comes from.",
+          "info": "<:arrow2:893217987396513853> Here you can see everything about the server the original message was sent from. `{{server}}` is its invite link, you get its name with `{{server.name}}`."
+        },
+        "message": {
+          "label": "Message contents",
+          "description": "› Text, reply, links, media and sender.",
+          "info": "<:arrow2:893217987396513853> The parts of the message, which stand for the extra features the Global-Chat supports. Each value may be used only once (except `{{sent_by}}`). If some variables such as `{{reply}}` are missing, they may appear below the design you created."
+        },
+        "bot": {
+          "label": "Bot (Me)",
+          "description": "› All about me - yeah!!!",
+          "info": "<:arrow2:893217987396513853> Details about me that you can use to show other users how great you think I am. They are optional, but the team and I are happy to see them!"
+        },
+        "pictures": {
+          "label": "Pictures",
+          "description": "› Place embedded pictures in your design.",
+          "info": "<:arrow2:893217987396513853> These variables belong into the field for the picture link in the builder, not into a text - they render the avatar of the user, for example, and do not always just use a URL."
+        }
+      },
+      "required_about": {
+        "user_name": "display name",
+        "sent_by": "\"Message sent by …\"",
+        "server_name": "server name",
+        "server_invite": "invite to the server",
+        "message": "text of the message",
+        "user_avatar": "profile picture (into the field for the picture link)"
+      },
+      "about": {
+        "user": "mention (without ping)",
+        "user_name": "display name",
+        "user_username": "account name",
+        "user_id": "ID",
+        "user_rank": "rank (a placeholder so far)",
+        "user_level": "level (a placeholder so far)",
+        "user_profile": "link to the profile (also for the link field of title & author)",
+        "server": "invite link",
+        "server_join": "link \"Join server\"",
+        "server_name": "server name",
+        "server_members": "members",
+        "server_online": "members online",
+        "server_bots": "bots",
+        "server_stats": "members & bots, as the designs show them",
+        "server_description": "server description (a placeholder so far)",
+        "message": "text of the message",
+        "sent_by": "\"Message sent by …\"",
+        "reply": "quote that is answered",
+        "reply_title": "heading of the reply",
+        "reply_text": "quoted text of the reply",
+        "links": "shared links & invites",
+        "media": "pictures, GIFs & videos",
+        "bot": "invite of the bot",
+        "bot_name": "name of the bot",
+        "user_avatar": "profile picture with online status",
+        "user_avatar_original": "original profile picture",
+        "server_icon": "server icon"
+      }
+    },
+    "problem": {
+      "empty": "› `❌` - **Empty template:** Add texts with placeholders first. <:loveangry:784930958084276224>",
+      "interactive": "› `❌` - **No buttons & dropdowns:** Global-Chat messages must not have any. <:loveangry:784930958084276224>",
+      "unknown": "› `❌` - **Unknown placeholders:** {names} do not exist. <:loveangry:784930958084276224>",
+      "picture_in_text": "› `❌` - **Picture in a text:** {names} belongs into the field for the picture link. <:loveangry:784930958084276224>",
+      "duplicate": "› `❌` - **Twice:** {names} may be used only once. <:loveangry:784930958084276224>",
+      "missing": "› `❌` - **Required placeholders are missing:** {names} <:loveangry:784930958084276224>",
+      "hidden": "› `❌` - **Not visible:** {names} only stands in code, in a spoiler or behind a link. <:loveangry:784930958084276224>",
+      "too_long": "› `❌` - **Too much text:** With this template a long message does not fit any more. Shorten it and put `{{message}}` into a text with plenty of room. <:loveangry:784930958084276224>",
+      "too_many": "› `❌` - **Too many components:** Leave room for the attachments, replies and links of a message. <:loveangry:784930958084276224>"
+    }
   }
 }

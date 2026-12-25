@@ -19,7 +19,7 @@ from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.designs.plain import plain_text
 from features.global_chat.designs.registry import COMPONENT_DESIGNS, render_message
 from features.global_chat.designs.shared import BLANK_LINE
-from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, LinkCard, ReplyPreview
+from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, LinkCard, ReplyPreview, bot_identity
 from features.global_chat.previews.status_avatar import AuthorPicture
 from features.global_chat.runtime import GlobalChatRuntime, get_runtime
 
@@ -27,6 +27,8 @@ logger: Logger = logging.getLogger("discord")
 
 PREVIEW_TIMEOUT_SECONDS: int = 300
 SAMPLE_LINK: str = "https://discord.com"
+CUSTOM_CHOICE: str = "custom"
+"""The value of the choice for a design of the server's own (the others are the values of `MessageDesign`)."""
 _MASKED_LINK = re.compile(r"\[([^\[\]]*)]\(<[^<>]*>\)")
 
 
@@ -62,6 +64,7 @@ async def sample_message(runtime: GlobalChatRuntime, config: GuildConfig, user: 
         cards=(LinkCard(SAMPLE_LINK, translate(config.language, "global_chat.design.sample.link_title")),),
         avatar_file=None if picture is None else picture.beside,
         avatar_icon_file=None if picture is None else picture.icon,
+        bot=bot_identity(runtime.client.user),
     )
 
 

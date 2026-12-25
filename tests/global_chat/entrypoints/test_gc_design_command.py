@@ -12,7 +12,7 @@ from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.delivery.outgoing import OutgoingFile
-from features.global_chat.designs.registry import COMPONENT_DESIGNS
+from features.global_chat.designs.registry import COMPONENT_DESIGNS, DESIGNS
 from features.global_chat.entrypoints.commands import design as design_module
 from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
 from features.global_chat.previews.status_avatar import AuthorPicture
@@ -120,10 +120,10 @@ def _already_used(design: MessageDesign) -> str:
 
 def _other(design: MessageDesign) -> MessageDesign:
     """A design that is not `design`."""
-    return next(other for other in MessageDesign if other is not design)
+    return next(other for other in DESIGNS if other is not design)
 
 
-@pytest.mark.parametrize("design", list(MessageDesign))
+@pytest.mark.parametrize("design", list(DESIGNS))
 async def test_the_design_the_server_has_already_is_answered_with_an_error(runtime: Any, design: MessageDesign) -> None:
     connect(runtime, 1, 10, design=design)
     interaction = _interaction()
@@ -152,7 +152,7 @@ async def test_the_preview_of_the_classic_design_is_an_embed_with_the_buttons_be
     assert not confirm.disabled
 
 
-@pytest.mark.parametrize("design", [design for design in MessageDesign if design is not MessageDesign.PLAIN])
+@pytest.mark.parametrize("design", [design for design in DESIGNS if design is not MessageDesign.PLAIN])
 async def test_the_picture_with_the_status_of_the_admin_is_part_of_every_preview(
     runtime: Any, design: MessageDesign
 ) -> None:
@@ -235,7 +235,7 @@ async def test_yes_in_a_question_of_components_puts_the_note_in_its_place(
     assert _notice(press) == translate(GERMAN, "global_chat.design.saved", name=name)
 
 
-@pytest.mark.parametrize("design", list(MessageDesign))
+@pytest.mark.parametrize("design", list(DESIGNS))
 async def test_no_leaves_the_design_of_the_server_as_it_is(
     runtime: Any, monkeypatch: pytest.MonkeyPatch, design: MessageDesign
 ) -> None:
@@ -256,7 +256,7 @@ async def test_no_leaves_the_design_of_the_server_as_it_is(
         press.response.edit_message.assert_awaited_once_with(content=cancelled, embeds=[], attachments=[], view=None)
 
 
-@pytest.mark.parametrize("design", list(MessageDesign))
+@pytest.mark.parametrize("design", list(DESIGNS))
 async def test_yes_for_a_design_that_was_chosen_meanwhile_is_answered_with_an_error(
     runtime: Any, monkeypatch: pytest.MonkeyPatch, design: MessageDesign
 ) -> None:
@@ -297,4 +297,5 @@ def test_only_admins_of_the_server_can_choose_the_design() -> None:
     assert command.default_permissions is not None and command.default_permissions.manage_guild
     assert command.checks and command.guild_only
     offered = [choice.value for choice in command.parameters[0].choices]
-    assert sorted(offered) == sorted(design.value for design in MessageDesign)  # every design, in any order
+    # every design that is drawn by the bot, and the one a server builds itself - in any order
+    assert sorted(offered) == sorted([*(design.value for design in DESIGNS), "custom"])

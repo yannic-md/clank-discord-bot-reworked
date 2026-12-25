@@ -164,6 +164,11 @@ LINK_DESCRIPTION_MAX_CHARS: int = 300  # what a page says about itself (Discord 
 LINK_CARD_COLOUR: int = 0x4E5058  # the bar at the side of a link whose site names no colour
 LINK_YOUTUBE_COLOUR: int = 0xFF0000
 
+# the custom design (a template of the container or embed builder)
+CUSTOM_MIN_MESSAGE_CHARS: int = 1000  # a template must leave the text of a message at least this much room
+CUSTOM_LINKS_MAX_CHARS: int = 900  # what the links and invites of a message take at most
+CUSTOM_LINKS_MIN_CHARS: int = 80  # with less room they are left out
+
 # A site that keeps our requests out (the GIF picker of Discord sends links to one) is looked at through Discord: it
 # unfurls every link of a message itself and puts the result into the embeds of the message - a moment after it was sent.
 LINK_EMBED_WAIT_HOSTS: frozenset[str] = frozenset({"klipy.com"})  # whose links are waited for ...

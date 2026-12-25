@@ -15,6 +15,7 @@ from features.misc.builder.embed.validation import (
     convert_to_role_mentions,
     text_over_limit,
 )
+from features.misc.builder.session import with_stand_ins
 from features.misc.builder.validation import convert_to_colour, is_valid_url
 
 MAX_EMBED_DESCRIPTION_INPUT: int = min(MAX_EMBED_DESCRIPTION, MAX_MODAL_TEXTINPUT)
@@ -98,7 +99,7 @@ class EmbedTitleDescModal(Modal):
 
         name: str = self.name_input.value.strip()
         description: str = self.description_input.value.strip()
-        url: str = self.url_input.value.strip()
+        url: str = with_stand_ins(self.session.hand_over, self.url_input.value.strip())
 
         if url and not is_valid_url(url):
             await reject(interaction, self.session, translate(self.session.language, "builder.embed.errors.invalid_url"))

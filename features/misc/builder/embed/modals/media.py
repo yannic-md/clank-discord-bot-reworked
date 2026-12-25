@@ -16,6 +16,7 @@ from features.misc.builder.media_check import (
     upload_hint,
     verify_media,
 )
+from features.misc.builder.session import with_stand_ins
 from features.misc.builder.validation import is_valid_url
 
 
@@ -61,12 +62,12 @@ class EmbedImagesModal(Modal):
         try:
             thumbnail: MediaPick = screen_media(
                 self.thumbnail_input.values,
-                self.thumbnail_link_input.value,
+                with_stand_ins(self.session.hand_over, self.thumbnail_link_input.value),
                 slot=translate(language, "builder.media_check.slots.thumbnail"),
             )
             image: MediaPick = screen_media(
                 self.image_input.values,
-                self.image_link_input.value,
+                with_stand_ins(self.session.hand_over, self.image_link_input.value),
                 slot=translate(language, "builder.media_check.slots.banner"),
             )
             thumbnail_urls: list[str] = await verify_media(interaction, thumbnail)
@@ -129,7 +130,7 @@ class EmbedAuthorModal(Modal):
         language = self.session.language
         embed: Embed = self.session.active_embed
         name: str = self.name_input.value.strip()
-        url: str = self.url_input.value.strip()
+        url: str = with_stand_ins(self.session.hand_over, self.url_input.value.strip())
         icon_link: str = self.icon_link_input.value
         icon_given: bool = bool(self.icon_input.values or icon_link.strip())
 

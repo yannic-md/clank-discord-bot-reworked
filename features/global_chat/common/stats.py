@@ -3,7 +3,7 @@ import random
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
-from discord import Client, Guild, Member
+from discord import Client, Guild, Member, Status
 
 from features.global_chat.config import STATS_REFRESH_SPREAD_SECONDS
 
@@ -18,6 +18,8 @@ class ServerStats:
     member_count: int
     bot_count: int | None
     description: str | None
+    online_count: int | None = None
+    """How many members are online (bots included, as Discord counts them), `None` while the members are not known."""
 
 
 class StatsService:
@@ -54,6 +56,12 @@ class StatsService:
             else (previous.bot_count if previous is not None else None)
         )
 
+        online_count: int | None = (
+            sum(1 for member in guild.members if member.status is not Status.offline)
+            if guild.chunked
+            else (previous.online_count if previous is not None else None)
+        )
+
         icon = guild.icon
         stats = ServerStats(
             guild_id=guild.id,
@@ -62,6 +70,7 @@ class StatsService:
             member_count=guild.member_count or len(guild.members),
             bot_count=bot_count,
             description=guild.description,
+            online_count=online_count,
         )
         self._stats[guild.id] = stats
         return stats

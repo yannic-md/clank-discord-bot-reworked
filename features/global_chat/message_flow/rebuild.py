@@ -12,6 +12,7 @@ from features.global_chat.message_flow.model import (
     InviteCard,
     LinkCard,
     ReplyPreview,
+    bot_identity,
     linked_media,
 )
 
@@ -107,4 +108,5 @@ class Rebuilder:
             link_media=linked_media(record.attachments) + extra_media,
             reply=reply,
             cards=cards,
+            bot=bot_identity(self._client.user),
         )

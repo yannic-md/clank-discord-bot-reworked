@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 
@@ -5,6 +6,7 @@ from core.db.repositories.global_chat.guild_repository import GuildRecord, list_
 from core.db.repositories.language.guild_language_repository import list_guild_languages
 from core.enums.global_chat import GuildStatus, MessageDesign
 from core.enums.language import DEFAULT_LANGUAGE, SupportedLanguage
+from features.global_chat.common.custom_template import DESIGN_OF_KIND, CustomTemplate, templates_from_data
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,6 +39,22 @@ class GuildConfig:
     """While the chat is closed: the pinned message in its channel that says so."""
     design: MessageDesign = MessageDesign.CONTAINER
     """How the messages of the chat look on this server (`/global-chat design`)."""
+    customs: Mapping[SupportedLanguage, CustomTemplate] = field(default_factory=dict, hash=False)
+    """The templates of the server's own design, one for every language it has built one for."""
+
+    @property
+    def custom(self) -> CustomTemplate | None:
+        """The template for the language of the server, `None` while it has built none for it."""
+        return self.customs.get(self.language)
+
+    @property
+    def shown_design(self) -> MessageDesign:
+        """The design the messages of the server are made in. With a design of its own that is the one of the template for
+        its language - the container design while it has none for it."""
+        if self.design not in DESIGN_OF_KIND.values():
+            return self.design
+        custom: CustomTemplate | None = self.custom
+        return custom.design if custom is not None else MessageDesign.CONTAINER
 
     @property
     def is_active(self) -> bool:
@@ -75,6 +93,7 @@ def _config(record: GuildRecord, language: SupportedLanguage) -> GuildConfig:
         closed_reason=record.closed_reason,
         closed_message_id=record.closed_message_id,
         design=record.design,
+        customs=templates_from_data(record.custom_template),
     )
 
 
@@ -248,6 +267,17 @@ class GuildRegistry:
             return None
 
         changed: GuildConfig = replace(config, design=design)
+        self._guilds[guild_id] = changed
+        self._active = None
+        return changed
+
+    def set_custom_design(self, guild_id: int, language: SupportedLanguage, custom: CustomTemplate) -> GuildConfig | None:
+        """The server built a design of its own for `language` and uses its own design; `None` if it is not connected."""
+        config: GuildConfig | None = self._guilds.get(guild_id)
+        if config is None:
+            return None
+
+        changed: GuildConfig = replace(config, design=custom.design, customs={**config.customs, language: custom})
         self._guilds[guild_id] = changed
         self._active = None
         return changed

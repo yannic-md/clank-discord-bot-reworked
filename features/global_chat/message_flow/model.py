@@ -2,8 +2,23 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from discord import ClientUser
+
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.delivery.outgoing import OutgoingFile
+
+
+@dataclass(frozen=True, slots=True)
+class BotIdentity:
+    """The bot itself, as a custom design can name it."""
+
+    user_id: int
+    name: str
+
+
+def bot_identity(user: ClientUser | None) -> BotIdentity | None:
+    """Who the bot is (`None` before it has logged in)."""
+    return None if user is None else BotIdentity(user.id, user.name)
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,3 +138,5 @@ class ChatMessage:
     """`avatar_file` in the shape for a small round icon; a message is sent with one of the two."""
     avatar_attached: bool = False
     """The copy that is edited carries that picture already: it is referred to, not uploaded again."""
+    bot: BotIdentity | None = None
+    """The bot, for the designs that name it."""

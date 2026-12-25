@@ -21,6 +21,7 @@ from features.misc.builder.media_check import (
     upload_hint,
     verify_media,
 )
+from features.misc.builder.session import with_stand_ins
 
 
 class ThumbnailModal(Modal):
@@ -76,7 +77,8 @@ class ThumbnailModal(Modal):
         spoiler = self.spoiler_input.value == "yes"
 
         try:
-            pick: MediaPick = screen_media(self.media_input.values, self.link_input.value)
+            links: str = with_stand_ins(session.hand_over, self.link_input.value)
+            pick: MediaPick = screen_media(self.media_input.values, links)
         except MediaCheckError as failure:
             await back(failure.text(session.language))
             return
@@ -197,7 +199,7 @@ class MediaGalleryItemModal(Modal):
         try:
             pick: MediaPick = screen_media(
                 self.media_input.values,
-                self.link_input.value,
+                with_stand_ins(session.hand_over, self.link_input.value),
                 allow_video=True,
                 limit=MAX_V2_MEDIA_GALLERY_ITEMS if self.item_index is None else 1,
             )

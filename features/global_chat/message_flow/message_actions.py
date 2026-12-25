@@ -19,6 +19,7 @@ from core.enums.global_chat import (
     QueuePriority,
 )
 from core.enums.language import SupportedLanguage
+from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.ids import utc_now
 from features.global_chat.common.registry import GuildConfig, GuildRegistry
 from features.global_chat.common.sanitize import safe_text
@@ -26,7 +27,7 @@ from features.global_chat.config import AUTOCOMPLETE_MESSAGES, EDIT_WINDOW_SECON
 from features.global_chat.delivery.engine import DeliveryQueue
 from features.global_chat.delivery.jobs import Batch, DeliveryAction, DeliveryJob
 from features.global_chat.delivery.outgoing import OutgoingMessage
-from features.global_chat.designs.registry import render_message
+from features.global_chat.designs.registry import CUSTOM_DESIGNS, DEFAULT_DESIGN, render_message
 from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard
 from features.global_chat.message_flow.rebuild import Rebuilder
 from features.global_chat.message_flow.store import MessageStore, continues
@@ -181,15 +182,24 @@ class MessageActions:
         """Edit the copies of a message on every server that has one, each in the language of the server and in the design
         the copy was sent in (a message cannot switch from an embed to components)."""
         copies: dict[int, DeliveryRecord | None] = await self._copies(record.id)
-        outgoing: dict[tuple[MessageDesign, SupportedLanguage, bool], OutgoingMessage] = {}
+        outgoing: dict[tuple[MessageDesign, SupportedLanguage, bool, CustomTemplate | None], OutgoingMessage] = {}
         jobs: list[DeliveryJob] = []
         for guild_id, delivery in copies.items():
             config = self._registry.get(guild_id)
             assert config is not None  # `_copies` only gives servers that are connected
             design, attached = self._sent_as(record.id, config, delivery)
-            key: tuple[MessageDesign, SupportedLanguage, bool] = (design, config.language, attached)
+            template: CustomTemplate | None = config.custom if design in CUSTOM_DESIGNS else None
+            key: tuple[MessageDesign, SupportedLanguage, bool, CustomTemplate | None] = (
+                design,
+                config.language,
+                attached,
+                template,
+            )
             if key not in outgoing:
-                outgoing[key] = render_message(design, replace(chat, avatar_attached=attached), config.language)
+                # (a copy that is a message of embeds stays one, should the template not fit it any more)
+                fallback = MessageDesign.CLASSIC if design is MessageDesign.CUSTOM_EMBED else DEFAULT_DESIGN
+                shown: ChatMessage = replace(chat, avatar_attached=attached)
+                outgoing[key] = render_message(design, shown, config.language, template, fallback=fallback)
             copy_id: int | None = delivery.webhook_message_id if delivery is not None else None
             jobs.append(
                 DeliveryJob(guild_id, record.id, DeliveryAction.EDIT, QueuePriority.OWN_EDIT_DELETE, outgoing[key], copy_id)

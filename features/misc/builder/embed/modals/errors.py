@@ -12,6 +12,7 @@ from features.misc.builder.media_check import (
     screen_media,
     verify_media,
 )
+from features.misc.builder.session import with_stand_ins
 
 
 async def reject(interaction: Interaction, session: BuilderSession, message: str) -> None:
@@ -66,7 +67,7 @@ async def apply_with_icon(
         return
 
     try:
-        icon: MediaPick = screen_media(uploads, link)
+        icon: MediaPick = screen_media(uploads, with_stand_ins(session.hand_over, link))
         icon_urls: list[str] = await verify_media(interaction, icon)
     except MediaCheckError as failure:
         await reject(interaction, session, failure.text(session.language))

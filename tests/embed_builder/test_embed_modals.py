@@ -19,6 +19,7 @@ from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.validation import text_limit_problem
 from features.misc.builder.embed.views.gui import EmbedBuilderGUI
 from features.misc.builder.media_check import MediaCheckError, MediaHead
+from features.misc.builder.session import HandOver
 from tests.interactive.screen_support import LANGUAGE, make_interaction, shown_view
 from tests.media_support import DOCUMENT, an_upload, discord_refusal
 from tests.shared_support import reread
@@ -332,6 +333,15 @@ async def test_an_author_with_a_name_only_has_no_link_and_no_icon(session: Build
 
     author = session.active_embed.author
     assert (author.name, author.url, author.icon_url) == ("Name", None, None)
+
+
+async def test_the_link_fields_take_the_placeholders_a_builder_knows(session: BuilderSession) -> None:
+    session.hand_over = HandOver("Use", "Back", AsyncMock(), AsyncMock(), {"{user.profile}": "https://example.com/me"})
+
+    await _title_modal(session, name="Title", url="{user.profile}").on_submit(make_interaction())
+    await _author_modal(session, name="Name", url=" {user.profile} ").on_submit(make_interaction())
+
+    assert session.active_embed.url == session.active_embed.author.url == "https://example.com/me"
 
 
 async def test_without_a_name_the_author_is_removed(session: BuilderSession) -> None:

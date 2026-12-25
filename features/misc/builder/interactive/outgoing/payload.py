@@ -10,6 +10,7 @@ from discord.abc import GuildChannel, Messageable
 from discord.ui import LayoutView
 
 from core.discord_api.limits import MAX_EMBED_COUNT, MAX_MESSAGE_CONTENT
+from features.misc.builder.container.models import ComponentNode
 from features.misc.builder.interactive.draft import InteractiveLibrary
 from features.misc.builder.interactive.models import MessagePayload, PayloadKind
 from features.misc.builder.interactive.outgoing.template_text import fill_embeds, fill_nodes
@@ -48,22 +49,30 @@ class _PayloadContext:
         return node_id
 
 
-def container_view(data: list[dict[str, object]], render: Callable[[str], str]) -> LayoutView | None:
-    """The Components V2 message a snapshot of a container template describes - its texts with the variables filled in by
-    `render`; `None` if nothing usable is left."""
+def template_nodes(data: list[dict[str, object]]) -> tuple[list[ComponentNode], InteractiveLibrary]:
+    """The components a container template stores - without interactive buttons and dropdowns - and the library their
+    link buttons are kept in (see `container.util.render.build_item`)."""
     # Imported here because the container builder itself depends on this package.
-    from features.misc.builder.container.util.render import StaticLayoutView, build_item
     from features.misc.builder.container.util.templates import nodes_from_data
     from features.misc.builder.container.util.tree import non_empty_nodes
 
     context = _PayloadContext()
     nodes, _ = nodes_from_data(context, data)
-    nodes = non_empty_nodes(nodes)
+    return non_empty_nodes(nodes), context.library
+
+
+def container_view(data: list[dict[str, object]], render: Callable[[str], str]) -> LayoutView | None:
+    """The Components V2 message a snapshot of a container template describes - its texts with the variables filled in by
+    `render`; `None` if nothing usable is left."""
+    # Imported here because the container builder itself depends on this package.
+    from features.misc.builder.container.util.render import StaticLayoutView, build_item
+
+    nodes, library = template_nodes(data)
     if not nodes:
         return None
 
     fill_nodes(nodes, render)
-    return StaticLayoutView([build_item(node, context.library, final=True) for node in nodes])
+    return StaticLayoutView([build_item(node, library, final=True) for node in nodes])
 
 
 def rebuilt_embeds(data: list[dict[str, object]], render: Callable[[str], str]) -> list[Embed]:

@@ -1,5 +1,3 @@
-import re
-
 from discord import Colour, MediaGalleryItem, SeparatorSpacing
 from discord.ui import Container, LayoutView, MediaGallery, Section, Separator, TextDisplay
 
@@ -8,9 +6,7 @@ from core.enums.global_chat import MessageDesign
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.common.sanitize import neutralise_mentions, present, shorten
-from features.global_chat.common.stats import ServerStats
 from features.global_chat.config import (
-    EMBED_FOOTER_NAME_LIMIT,
     MESSAGE_AVATAR_SIZE,
     MESSAGE_COMPACT_AVATAR_SIZE,
     MESSAGE_EMBED_COLOUR,
@@ -38,13 +34,11 @@ from features.global_chat.designs.shared import (
     sender_line,
     server_description,
     server_footer,
+    server_label,
     share_header,
     shared_cards,
 )
 from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard
-
-_ADDRESS: re.Pattern[str] = re.compile(r"://|www\.|discord(?:app)?\.(?:gg|com/invite)/", re.IGNORECASE)
-"""What Discord makes a link of."""
 
 
 def _rank(language: SupportedLanguage) -> str:
@@ -64,16 +58,6 @@ def _header(message: ChatMessage, language: SupportedLanguage) -> str:
     return f"-# {_rank(language)}\n### {_name_link(message, language)}"
 
 
-def _server_label(stats: ServerStats) -> str:
-    """The name of a server as it stands in a text: without anything that formats the text or pings. A name with an address
-    in it is shown as code, so that it is no link."""
-    name: str = neutralise_mentions(shorten(stats.name, EMBED_FOOTER_NAME_LIMIT))
-    if _ADDRESS.search(name):
-        shown: str = name.replace("`", "'")
-        return f"`{shown}`"
-    return plain_title(name)
-
-
 def _server_block(message: ChatMessage, language: SupportedLanguage) -> str:
     """Below the line: the link to join the server, which server the message comes from and what that server is about -
     empty if neither link nor server is known."""
@@ -82,7 +66,7 @@ def _server_block(message: ChatMessage, language: SupportedLanguage) -> str:
         lines.append(translate(language, "global_chat.message.links.server", url=message.invite_url) + "\n")
     origin = message.origin
     if origin is not None:
-        line: str = server_footer(origin, language, name=_server_label(origin), section="server_line")
+        line: str = server_footer(origin, language, name=server_label(origin), section="server_line")
         lines.append(f"-# {line}")
         lines.append(f"-# {server_description(language)}")
     return "\n".join(lines)
@@ -96,7 +80,7 @@ def _compact_footer(message: ChatMessage, language: SupportedLanguage) -> str:
     origin = message.origin
     server: str | None = None
     if origin is not None:
-        server = server_footer(origin, language, name=_server_label(origin), section="server_line")
+        server = server_footer(origin, language, name=server_label(origin), section="server_line")
     return " · ".join(present((join, server)))
 
 
@@ -129,7 +113,7 @@ def _card_text(card: LinkCard | InviteCard, language: SupportedLanguage, room: i
     return f"{header}\n**{link_line(card, room - len(header) - len(numbers) - 5)}**{numbers}"
 
 
-def _above_the_line(
+def above_the_line(
     reply: str | None, cards: list[LinkCard | InviteCard], sent_by: str, language: SupportedLanguage, room: int
 ) -> list[Section | TextDisplay | MediaGallery]:
     """What stands between the message and the line: whom it answers, its links and invites (`room` characters for each)
@@ -192,7 +176,7 @@ def render_container(message: ChatMessage, language: SupportedLanguage, *, headi
     room: int = (MAX_V2_TOTAL_TEXT_LENGTH - used) // max(len(cards), 1)
     if reply is not None or cards:
         container.add_item(Separator(visible=False, spacing=SeparatorSpacing.small))
-    for part in _above_the_line(reply, cards, sent_by, language, room):
+    for part in above_the_line(reply, cards, sent_by, language, room):
         container.add_item(part)
 
     if server:

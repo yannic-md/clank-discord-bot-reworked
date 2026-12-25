@@ -16,7 +16,7 @@ def make_runtime() -> Any:
     """A runtime on a fake bot: nothing is loaded or started, the parts that talk to Discord are mocks (so it is typed
     `Any`: tests read `runtime.queue.revive.assert_called...`)."""
     client = MagicMock()
-    client.user = SimpleNamespace(id=1)
+    client.user = SimpleNamespace(id=1, name="Clank")
     runtime = GlobalChatRuntime(client)
     runtime.queue = MagicMock()
     runtime.stats = MagicMock()

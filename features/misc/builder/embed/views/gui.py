@@ -1,8 +1,8 @@
 from collections.abc import Callable, Mapping
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from discord import ButtonStyle, Embed, Interaction, SelectOption
-from discord.ui import Button, Modal, Select, button, select
+from discord.ui import Button, Item, Modal, Select, button, select
 
 from core.i18n.translator import translate
 from features.misc.builder.embed.modals import (
@@ -33,6 +33,7 @@ from features.misc.builder.embed.views.webhook import WebhookView
 from features.misc.builder.interactive.editor.overview import owned_counts, owned_text
 from features.misc.builder.interactive.models import INTERACTIVE_EMOJI, MessagePayload, PayloadKind
 from features.misc.builder.library.ui.template_screens import reload_catalog
+from features.misc.builder.session import Sample
 
 _SELECT_OPTION_VALUES: list[tuple[str, str]] = [
     ("embed_list", "🗂️"),
@@ -70,16 +71,18 @@ class EmbedBuilderGUI(BuilderScreenView):
         "embed_timestamp": lambda session: EmbedTimestampModal(session),
     }
 
-    def __init__(self, session: BuilderSession) -> None:
-        """Build the preview from the non-empty embeds and enable the controls that apply."""
+    def __init__(self, session: BuilderSession, *, sample: Sample | None = None) -> None:
+        """Build the preview from the non-empty embeds (or show `sample` in their place) and enable the controls that
+        apply."""
         super().__init__()
         self.session: BuilderSession = session
-        self.content: str | None = session.message_content
+        self.sample = sample
+        self.content: str | None = session.message_content if sample is None else sample.content or None
 
         # Discord rejects a completely empty embed outright, so the live preview only ever
         # shows embeds that actually have some content - `session.embeds` itself keeps every
         # embed (including blank ones being edited) for the editing screens to index into.
-        self.embeds: list[Embed] = non_empty_embeds(session.embeds)
+        self.embeds: list[Embed] = non_empty_embeds(session.embeds) if sample is None else list(sample.embeds)
 
         if session.hand_over is not None:
             # The message is handed over, not sent: no webhook and no channel to choose, nothing to save.
@@ -97,6 +100,29 @@ class EmbedBuilderGUI(BuilderScreenView):
             self.add_item(back_button)
             self.add_item(self.send_button)
             self.add_item(self.manage_template)
+            tools = session.hand_over.placeholders
+            if tools is not None:
+                # (the buttons for the placeholders take the second row: the dropdown and the embed controls move down)
+                lower: list[Item[Any]] = [item for item in self.children if item.row]  # (everything below row 0)
+                for item in lower:  # (all of them out first: a row takes no more than it has room for)
+                    self.remove_item(item)
+                for item in lower:
+                    item.row = 2 if isinstance(item, Select) else 3
+                    self.add_item(item)
+                sample_label: str = tools.off_label if sample is None else tools.on_label
+                sample_style: ButtonStyle = ButtonStyle.gray if sample is None else ButtonStyle.blurple
+                sample_button: Button = Button(label=sample_label, emoji="👁️", style=sample_style, row=1)
+                sample_button.callback = self._on_sample  # type: ignore[method-assign]
+                done: bool = tools.complete(self._built())
+                variables_button: Button = Button(
+                    label=tools.variables_label,
+                    emoji="✅" if done else "🔤",
+                    style=ButtonStyle.blurple if done else ButtonStyle.gray,
+                    row=1,
+                )
+                variables_button.callback = self._on_variables  # type: ignore[method-assign]
+                self.add_item(sample_button)
+                self.add_item(variables_button)
         elif session.edit_mode:
             self.remove_item(self.send_button)
             self.remove_item(self.webhook_button)
@@ -195,15 +221,35 @@ class EmbedBuilderGUI(BuilderScreenView):
             await show(interaction, SendConfirmView(self.session))
             return
 
-        embeds: list[dict[str, object]] = [dict(embed.to_dict()) for embed in non_empty_embeds(self.session.embeds)]
-        problem: str | None = await hand_over.on_set(
-            interaction,
-            MessagePayload(self.session.content, PayloadKind.EMBED, None, embeds),
-        )
+        problem: str | None = await hand_over.on_set(interaction, self._built())
         if problem is not None:
             await append_error(interaction, self.embeds, self, problem)
             return
         self.stop()
+
+    def _built(self) -> MessagePayload:
+        """What was built, as it is handed over."""
+        embeds: list[dict[str, object]] = [dict(embed.to_dict()) for embed in non_empty_embeds(self.session.embeds)]
+        return MessagePayload(self.session.content, PayloadKind.EMBED, None, embeds)
+
+    async def _on_sample(self, interaction: Interaction) -> None:
+        """Switch between the placeholders and sample data in their place."""
+        assert self.session.hand_over is not None and self.session.hand_over.placeholders is not None
+        if self.sample is not None:
+            await show(interaction, EmbedBuilderGUI(self.session))
+            return
+
+        await interaction.response.defer()
+        shown: Sample | str = await self.session.hand_over.placeholders.sample(interaction, self._built())
+        if isinstance(shown, str):
+            await append_error(interaction, self.embeds, self, shown)
+            return
+        await show(interaction, EmbedBuilderGUI(self.session, sample=shown))
+
+    async def _on_variables(self, interaction: Interaction) -> None:
+        """List the placeholders."""
+        assert self.session.hand_over is not None and self.session.hand_over.placeholders is not None
+        await self.session.hand_over.placeholders.variables(interaction, self._built())
 
     async def _on_back(self, interaction: Interaction) -> None:
         """Leave the builder without handing anything over."""

@@ -1,7 +1,9 @@
 import contextlib
+from collections.abc import Sequence
 
-from discord import Colour, Embed, HTTPException, Interaction, Message, NotFound
+from discord import Colour, Embed, File, HTTPException, Interaction, Message, NotFound
 from discord.ui import Button, Item, View
+from discord.utils import MISSING
 
 from core.i18n.translator import translate
 from core.setup.errors import error_handler
@@ -9,7 +11,7 @@ from features.misc.builder.embed.session import BuilderSession
 from features.misc.builder.embed.util.embed_ops import embed_snippet, non_empty_embeds
 from features.misc.builder.embed.validation import append_error
 from features.misc.builder.responses import edit_screen
-from features.misc.builder.session import BUILDER_VIEW_TIMEOUT, AnySelect
+from features.misc.builder.session import BUILDER_VIEW_TIMEOUT, AnySelect, Sample
 
 
 class BuilderScreenView(View):
@@ -19,6 +21,8 @@ class BuilderScreenView(View):
     """
 
     session: BuilderSession
+    sample: Sample | None = None
+    """Set while the screen shows sample data in place of the placeholders of the message."""
 
     def __init__(self) -> None:
         """Create the view with the shared builder timeout."""
@@ -49,8 +53,13 @@ class BuilderScreenView(View):
 
 async def show(interaction: Interaction, view: BuilderScreenView) -> None:
     """Re-render the builder onto `view`, replacing whatever screen is currently shown."""
+    attachments: Sequence[File] = MISSING
+    if view.sample is not None:
+        attachments = view.sample.files
+    elif getattr(view.session.active_view, "sample", None) is not None:
+        attachments = []  # (the pictures of the sample data go with it)
     track_active_view(view)
-    await edit_screen(interaction, content=view.content, embeds=view.embeds, view=view)
+    await edit_screen(interaction, content=view.content, embeds=view.embeds, attachments=attachments, view=view)
     view.message = await interaction.original_response()
 
 

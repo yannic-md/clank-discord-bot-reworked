@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 from typing import Any
 
-from discord import Embed, Interaction, InteractionResponseType
+from discord import Embed, File, Interaction, InteractionResponseType
 from discord.ui import LayoutView, View
 from discord.utils import MISSING
 
@@ -18,6 +18,7 @@ async def edit_screen(
     view: View | LayoutView,
     content: str | None = MISSING,
     embeds: Sequence[Embed] = MISSING,
+    attachments: Sequence[File] = MISSING,
 ) -> None:
     """Replace the screen of the builder (the message the interaction came from) with `view` - by answering the interaction,
     or, if it was deferred, by editing the response. What is not given stays as it is."""
@@ -26,6 +27,8 @@ async def edit_screen(
         changes["content"] = content
     if embeds is not MISSING:
         changes["embeds"] = embeds
+    if attachments is not MISSING:
+        changes["attachments"] = attachments
 
     if was_deferred(interaction):
         await interaction.edit_original_response(**changes)

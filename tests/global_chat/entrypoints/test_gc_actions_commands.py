@@ -21,6 +21,7 @@ from core.enums.global_chat import (
 )
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import lookup, translate
+from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.ids import utc_now
 from features.global_chat.config import (
     AUTOCOMPLETE_MESSAGES,
@@ -50,6 +51,7 @@ from features.global_chat.message_flow.message_actions import ActionResult, Acti
 from features.global_chat.message_flow.model import ChatAuthor, ChatMessage, LinkCard, ReplyPreview
 from features.global_chat.message_flow.store import MessageStore
 from features.global_chat.safety.guards import Verdict
+from features.misc.builder.interactive.models import PayloadKind
 from tests.global_chat.command_support import patch_commands
 from tests.global_chat.queue_support import ScriptedSender, last_await, make_queue, settle
 from tests.global_chat.runtime_support import NOW, connect, make_runtime
@@ -140,7 +142,7 @@ class Harness:
         monkeypatch.setattr(
             actions_module,
             "render_message",
-            lambda design, chat, language: f"{design.value} in {language.value}, avatar {chat.avatar_attached}",
+            lambda design, chat, language, *_, **__: f"{design.value} in {language.value}, avatar {chat.avatar_attached}",
         )
         self.queue.start()
 
@@ -247,7 +249,7 @@ async def test_an_edit_keeps_the_line_of_a_message_that_goes_on_after_one_of_its
     harness: Harness, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     drawn: list[bool] = []
-    monkeypatch.setattr(actions_module, "render_message", lambda _, chat, __: drawn.append(chat.follows_author))
+    monkeypatch.setattr(actions_module, "render_message", lambda _, chat, *__, **___: drawn.append(chat.follows_author))
     harness.add(_record(), (1, 900, SENT))
     harness.store.message_before.return_value = _record(99, age=timedelta(seconds=30))
 
@@ -1028,3 +1030,27 @@ async def test_an_edit_shows_the_previews_of_the_links_of_the_new_text(harness: 
     card_builder.assert_awaited_once_with("see https://example.com/p", 5)
     kwargs = last_await(harness.rebuilder.chat).kwargs
     assert (kwargs["extra_media"], kwargs["cards"]) == (("https://cdn.example/a.png",), (card,))
+
+
+@pytest.mark.parametrize(
+    ("sent_as", "fallback"),
+    [(MessageDesign.CUSTOM_EMBED, MessageDesign.CLASSIC), (MessageDesign.CUSTOM_CONTAINER, MessageDesign.CONTAINER)],
+)
+async def test_an_edit_of_a_copy_in_an_own_design_uses_its_template_and_keeps_its_kind_of_message(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch, sent_as: MessageDesign, fallback: MessageDesign
+) -> None:
+    template = CustomTemplate.of(PayloadKind.EMBED, "{message}", [])
+    harness.runtime.registry.set_custom_design(1, harness.runtime.registry.get(1).language, template)
+    drawn: list[tuple[object, ...]] = []
+    monkeypatch.setattr(
+        actions_module,
+        "render_message",
+        lambda design, _, __, shown, **kwargs: drawn.append((design, shown, kwargs["fallback"])),
+    )
+    harness.add(_record(), (1, 900, SENT))
+    harness.copies = [replace(harness.copies[0], design=sent_as)]
+
+    await harness.actions.edit_own(5, 100, "new")
+    await settle()
+
+    assert drawn == [(sent_as, template, fallback)]

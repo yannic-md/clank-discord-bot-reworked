@@ -4,7 +4,9 @@
     "compact": "Container (Kompakt)",
     "classic": "Klassisch",
     "classic_compact": "Klassisch (Kompakt)",
-    "plain": "Normale Nachricht"
+    "plain": "Normale Nachricht",
+    "custom_container": "Eigene Vorlage",
+    "custom_embed": "Eigene Vorlage"
   },
   "question": "› `⌛` - **Bist du dir sicher?** Möchtest du wirklich das `{name}` Design nutzen? Unter dieser Nachricht kannst du sehen, wie es aussehen würde.",
   "apply": "Ja, {name} verwenden!",
@@ -20,5 +22,120 @@
     "reply_name": "Beispielnutzer",
     "reply_text": "Wer hat Lust auf eine Runde?",
     "link_title": "Ein geteilter Link"
+  },
+  "custom": {
+    "modal": {
+      "title": "Eigene Vorlage",
+      "language": {
+        "label": "🗣️ ~ Für welche Sprache ist das Design?"
+      },
+      "how": {
+        "label": "📚 ~ Womit möchtest du bauen?",
+        "container": "Container",
+        "container_description": "Texte, Bilder & Linien in Discord's neuen Komponenten.",
+        "embed": "Embed",
+        "embed_description": "Klassisches Embed-Design für Nachrichten."
+      }
+    },
+    "set": "Als Design verwenden",
+    "back": "Zurück",
+    "no_channel": "› `❌` - **Hier nicht möglich:** Öffne den Befehl in einem Textkanal deines Servers. <:loveangry:784930958084276224>",
+    "question": "› `⌛` - **Bist du dir sicher?** Möchtest du wirklich deine `EIGENE VORLAGE` für **{target}** nutzen? Über dieser Nachricht kannst du sehen, wie sie aussehen würde.",
+    "question_kept": "-# Dein Server ist auf {server} gestellt: Dort wird deine Vorlage für {server} verwendet. Diese hier greift, sobald du die Server-Sprache wechselst.",
+    "question_default": "-# Dein Server ist auf {server} gestellt und hat dafür noch keine Vorlage: Bis dahin erscheinen Nachrichten im Container-Design. Diese hier greift, sobald du die Server-Sprache wechselst.",
+    "apply": "Ja, verwenden!",
+    "edit": "Weiter bearbeiten",
+    "editing": "› `✏️` - **Weiter bearbeiten:** Der Builder ist unten wieder geöffnet.",
+    "tools": {
+      "sample_off": "Chat-Vorschau: Aus",
+      "sample_on": "Chat-Vorschau: Aktiv",
+      "variables": "Variablen",
+      "too_large": "› `❌` - **Keine Vorschau möglich:** Die Vorlage ist mit Beispieldaten zu groß für den Builder. <:loveangry:784930958084276224>"
+    },
+    "variables": {
+      "title": "### 🔤 ~ Variablen",
+      "intro": "<:arrow2:893217987396513853> In jeder Nachricht stehen an ihrer Stelle die echten Werte, zum Beispiel statt `{{user.name}}` der Name des Verfassers. Schreib sie einfach in die Texte deiner Vorlage - sie werden automatisch vom Bot ersetzt.",
+      "required": "**Pflicht-Variablen** (je Zeile genügt eine):",
+      "hidden": "nicht sichtbar (Code, Spoiler oder hinter Link)",
+      "categories": {
+        "overview": {
+          "label": "Pflicht-Variablen",
+          "description": "› Was dein Design auf jeden Fall enthalten muss."
+        },
+        "user": {
+          "label": "Nachrichten-Verfasser",
+          "description": "› Nützliche Informationen zum Author einer Nachricht.",
+          "info": "<:arrow2:893217987396513853> Hier siehst du alle Variablen, die den Verfasser der Nachricht selbst beschreiben. Du kannst eine, oder alle von ihnen in dein Nachrichten-Design einbauen."
+        },
+        "server": {
+          "label": "Discord-Server",
+          "description": "› Alles über den Server, von dem die Nachricht kommt.",
+          "info": "<:arrow2:893217987396513853> Alles über den Server, von dem die ursprüngliche Nachricht gesendet wurde, kannst du hier einsehen. `{{server}}` ist sein Einladungs-Link, den Namen bekommst du mit `{{server.name}}`."
+        },
+        "message": {
+          "label": "Nachrichten-Inhalte",
+          "description": "› Text, Antwort, Links, Medien und Absender.",
+          "info": "<:arrow2:893217987396513853> Die Teile der Nachricht, die zusätzliche Features darstellen, die der Global-Chat unterstützt. Alle Werte darfst du nur einmal verwenden (außer `{{sent_by}}`). Fehlen einige Variablen wie `{{reply}}`, erscheinen diese ggf. unter deinem erstellten Design."
+        },
+        "bot": {
+          "label": "Bot (Ich)",
+          "description": "› Alles über mich - yeah!!!",
+          "info": "<:arrow2:893217987396513853> Angaben über mich, die du nutzen kannst, um anderen Usern zu zeigen, wie toll du mich findest. Sie sind freiwillig, aber ich und das Team freuen sich darüber!"
+        },
+        "pictures": {
+          "label": "Bilder",
+          "description": "› Platziere eingebettete Bilder im Design.",
+          "info": "<:arrow2:893217987396513853> Diese Variablen gehören im Builder in das Feld für den Bild-Link, nicht in einem Text - Sie rendern z.b. den User-Avatar und nutzen nicht immer nur eine URL. "
+        }
+      },
+      "required_about": {
+        "user_name": "Anzeigename",
+        "sent_by": "„Nachricht gesendet von …“",
+        "server_name": "Server-Name",
+        "server_invite": "Einladung zum Server",
+        "message": "Text der Nachricht",
+        "user_avatar": "Profilbild (ins Feld für den Bild-Link)"
+      },
+      "about": {
+        "user": "Erwähnung (ohne Ping)",
+        "user_name": "Anzeigename",
+        "user_username": "Account-Name",
+        "user_id": "ID",
+        "user_rank": "Rang (noch Platzhalter)",
+        "user_level": "Level (noch Platzhalter)",
+        "user_profile": "Link zum Profil (auch für das Link-Feld von Titel & Autor)",
+        "server": "Einladungs-Link",
+        "server_join": "Link „Server beitreten“",
+        "server_name": "Server-Name",
+        "server_members": "Mitglieder",
+        "server_online": "Mitglieder online",
+        "server_bots": "Bots",
+        "server_stats": "Mitglieder & Bots, wie in den Designs",
+        "server_description": "Server-Beschreibung (noch Platzhalter)",
+        "message": "Text der Nachricht",
+        "sent_by": "„Nachricht gesendet von …“",
+        "reply": "Zitat, auf das geantwortet wird",
+        "reply_title": "Überschrift der Antwort",
+        "reply_text": "zitierter Text der Antwort",
+        "links": "geteilte Links & Einladungen",
+        "media": "Bilder, GIFs & Videos",
+        "bot": "Einladung des Bots",
+        "bot_name": "Name des Bots",
+        "user_avatar": "Profilbild mit Online-Status",
+        "user_avatar_original": "Profilbild im Original",
+        "server_icon": "Server-Icon"
+      }
+    },
+    "problem": {
+      "empty": "› `❌` - **Leere Vorlage:** Füge zuerst Texte mit Platzhaltern hinzu. <:loveangry:784930958084276224>",
+      "interactive": "› `❌` - **Keine Buttons & Dropdowns:** Nachrichten im Global-Chat dürfen keine haben. <:loveangry:784930958084276224>",
+      "unknown": "› `❌` - **Unbekannte Platzhalter:** {names} gibt es nicht. <:loveangry:784930958084276224>",
+      "picture_in_text": "› `❌` - **Bild im Text:** {names} gehört in das Feld für den Bild-Link, nicht in einen Text. <:loveangry:784930958084276224>",
+      "duplicate": "› `❌` - **Doppelt:** {names} darf nur einmal vorkommen. <:loveangry:784930958084276224>",
+      "missing": "› `❌` - **Pflicht-Platzhalter fehlen:** {names} <:loveangry:784930958084276224>",
+      "hidden": "› `❌` - **Nicht sichtbar:** {names} steht nur in Code, in einem Spoiler oder hinter einem Link. <:loveangry:784930958084276224>",
+      "too_long": "› `❌` - **Zu viel Text:** Mit dieser Vorlage passt eine lange Nachricht nicht mehr. Kürze sie und setze `{{message}}` in ein Textfeld mit viel Platz. <:loveangry:784930958084276224>",
+      "too_many": "› `❌` - **Zu viele Komponenten:** Lass Platz für Anhänge, Antworten und Links einer Nachricht. <:loveangry:784930958084276224>"
+    }
   }
 }

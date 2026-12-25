@@ -1,11 +1,10 @@
-"""Common base of every screen of the container builder, plus its small UI helpers."""
-
 import contextlib
 from collections.abc import Callable, Coroutine, Sequence
 from typing import Any
 
-from discord import ButtonStyle, Colour, HTTPException, Interaction, Message, NotFound, SelectOption, SeparatorSpacing
+from discord import ButtonStyle, Colour, File, HTTPException, Interaction, Message, NotFound, SelectOption, SeparatorSpacing
 from discord.ui import ActionRow, Button, Container, Item, LayoutView, Select, Separator, TextDisplay
+from discord.utils import MISSING
 
 from core.discord_api.limits import MAX_V2_TOTAL_COMPONENTS, MAX_V2_TOTAL_TEXT_LENGTH
 from core.setup.errors import error_handler
@@ -14,7 +13,7 @@ from features.misc.builder.container.session import ContainerBuilderSession
 from features.misc.builder.container.util.tree import find_parent
 from features.misc.builder.interactive.editor.describe import Section, section_blocks, sections_text
 from features.misc.builder.responses import edit_screen
-from features.misc.builder.session import BUILDER_VIEW_TIMEOUT, AnyView
+from features.misc.builder.session import BUILDER_VIEW_TIMEOUT, AnyView, Sample
 
 ItemCallback = Callable[[Interaction], Coroutine[Any, Any, Any]]
 
@@ -41,6 +40,8 @@ class BuilderLayoutView(LayoutView):
 
     message: Message | None = None
     session: ContainerBuilderSession
+    sample: Sample | None = None
+    """Set while the screen shows sample data in place of the placeholders of the message."""
 
     def __init__(self) -> None:
         """Create the view with the shared builder timeout."""
@@ -148,8 +149,13 @@ class BuilderLayoutView(LayoutView):
 
 async def show(interaction: Interaction, view: BuilderLayoutView) -> None:
     """Re-render the builder onto `view`, replacing whatever screen is currently shown."""
+    attachments: Sequence[File] = MISSING
+    if view.sample is not None:
+        attachments = view.sample.files
+    elif getattr(view.session.active_view, "sample", None) is not None:
+        attachments = []  # (the pictures of the sample data go with it)
     track_active_view(view)
-    await edit_screen(interaction, view=view)
+    await edit_screen(interaction, view=view, attachments=attachments)
     view.message = await interaction.original_response()
     await send_overflow_notes(interaction, view)
 

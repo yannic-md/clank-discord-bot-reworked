@@ -273,7 +273,7 @@ class Welcoming:
     # noinspection PyUnresolvedReferences
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.runtime = make_runtime()
-        self.runtime.client.user = SimpleNamespace(id=999)
+        self.runtime.client.user = SimpleNamespace(id=999, name="Clank")
         self.new = connect(self.runtime, 1, 10, language=ENGLISH)
         connect(self.runtime, 2, 20, language=GERMAN)
         connect(self.runtime, 3, 30, language=ENGLISH, status=GuildStatus.CLOSED)

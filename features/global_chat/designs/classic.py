@@ -7,7 +7,6 @@ from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.common.sanitize import neutralise_mentions, present, shorten
 from features.global_chat.config import (
-    EMBED_GALLERY_MAX,
     MESSAGE_EMBED_COLOUR,
     RANK_ICON_URL,
     RANK_PLACEHOLDER_LEVEL,
@@ -21,7 +20,6 @@ from features.global_chat.designs.shared import (
     avatar_reference,
     files_to_upload,
     has_status_avatar,
-    is_picture,
     link_blocks,
     media_references,
     reply_field,
@@ -30,22 +28,12 @@ from features.global_chat.designs.shared import (
     server_description,
     server_footer,
     shared_cards,
+    with_pictures,
 )
 from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard
 
 LINKS_FIELD_NAME: str = "\u2800\u2800"
 """A field needs a name: two characters that are drawn as nothing make the gap above the links."""
-
-
-def _with_pictures(main: Embed, references: list[str], profile: str) -> list[Embed]:
-    """`main` with the pictures among `references` inside: embeds that share its address (`profile`) are drawn by Discord
-    as one gallery."""
-    pictures: list[str] = [reference for reference in references if is_picture(reference)][:EMBED_GALLERY_MAX]
-    if pictures:
-        main.set_image(url=pictures[0])
-    embeds: list[Embed] = [main]
-    embeds.extend(Embed(url=profile).set_image(url=picture) for picture in pictures[1:])
-    return embeds
 
 
 def _room_for_text(embeds: list[Embed]) -> int:
@@ -99,7 +87,7 @@ def render_classic(message: ChatMessage, language: SupportedLanguage) -> Outgoin
 
     thumbnails: list[str] = present(card.image_url for card in shared if isinstance(card, LinkCard))  # (a banner)
     references: list[str] = [*media_references(message), *thumbnails]
-    embeds: list[Embed] = _with_pictures(main, references, profile)
+    embeds: list[Embed] = with_pictures(main, references, profile)
 
     room: int = _room_for_text(embeds)
     parts: list[str] = []
@@ -141,7 +129,7 @@ def render_classic_compact(message: ChatMessage, language: SupportedLanguage) ->
         main.set_footer(text=server_footer(origin, language), icon_url=origin.icon_url)
 
     references: list[str] = media_references(message)
-    embeds: list[Embed] = _with_pictures(main, references, profile)
+    embeds: list[Embed] = with_pictures(main, references, profile)
     reply: str = reply_line(message.reply, language) if message.reply is not None else ""
     links: str = "\n".join(link_blocks(shared_cards(message), language, MAX_EMBED_FIELD_VALUE, between=" "))
     closing: str = sender_line(message, language)

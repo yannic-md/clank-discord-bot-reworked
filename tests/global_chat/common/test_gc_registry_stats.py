@@ -5,14 +5,17 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from discord import Status
 
 from core.db.repositories.global_chat.guild_repository import GuildRecord
 from core.db.repositories.language import guild_language_repository
 from core.enums.global_chat import GuildStatus, MessageDesign
 from core.enums.language import DEFAULT_LANGUAGE, SupportedLanguage
 from features.global_chat.common import registry, stats
+from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.registry import GuildRegistry
 from features.global_chat.common.stats import StatsService
+from features.misc.builder.interactive.models import PayloadKind
 from tests.db_support import FakeSession, sql, use_session
 
 NOW = datetime(2026, 12, 7, 12, 0, 0)
@@ -215,14 +218,17 @@ def _guild(
         name="Cool Server",
         icon=SimpleNamespace(url="https://cdn/icon.png") if icon else None,
         member_count=member_count,
-        members=[SimpleNamespace(bot=is_bot) for is_bot in (members if members is not None else [True, False, False])],
+        members=[
+            SimpleNamespace(bot=is_bot, status=Status.online if number else Status.offline)
+            for number, is_bot in enumerate(members if members is not None else [True, False, False])
+        ],
         chunked=chunked,
         description="About us",
     )
 
 
 def _member(guild: SimpleNamespace, *, bot: bool) -> SimpleNamespace:
-    return SimpleNamespace(guild=guild, bot=bot)
+    return SimpleNamespace(guild=guild, bot=bot, status=Status.online)
 
 
 def test_a_server_is_counted_with_its_members_and_its_bots() -> None:
@@ -232,7 +238,7 @@ def test_a_server_is_counted_with_its_members_and_its_bots() -> None:
 
     counted = service.refresh(_guild())  # type: ignore[arg-type]
 
-    assert counted == stats.ServerStats(1, "Cool Server", "https://cdn/icon.png", 5, 1, "About us")
+    assert counted == stats.ServerStats(1, "Cool Server", "https://cdn/icon.png", 5, 1, "About us", 2)
     assert service.get(1) == counted
     assert service.tracks(1) is True
 
@@ -358,3 +364,43 @@ async def test_a_server_can_choose_its_design_and_has_the_container_until_then(m
     assert changed is not None and changed.design is MessageDesign.CLASSIC
     assert [config.design for config in guilds.active() if config.guild_id == 1] == [MessageDesign.CLASSIC]
     assert guilds.set_design(99, MessageDesign.CLASSIC) is None
+
+
+async def test_a_server_can_build_a_design_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
+    guilds = await _loaded(monkeypatch)
+    template = CustomTemplate.of(PayloadKind.EMBED, "{message}", [])
+    assert guilds.active()
+
+    changed = guilds.set_custom_design(1, GERMAN, template)
+
+    assert changed is not None and (changed.design, changed.custom) == (MessageDesign.CUSTOM_EMBED, template)
+    assert changed.shown_design is MessageDesign.CUSTOM_EMBED
+    assert [config.custom for config in guilds.active() if config.guild_id == 1] == [template]
+    # it is kept while another design is used
+    other = guilds.set_design(1, MessageDesign.PLAIN)
+    assert other is not None and (other.custom, other.shown_design) == (template, MessageDesign.PLAIN)
+    assert guilds.set_custom_design(99, GERMAN, template) is None
+
+
+async def test_every_language_has_a_design_of_its_own(monkeypatch: pytest.MonkeyPatch) -> None:
+    guilds = await _loaded(monkeypatch)
+    german = CustomTemplate.of(PayloadKind.EMBED, "{message}", [])
+    english = CustomTemplate.of(PayloadKind.CONTAINER, "", [])
+
+    guilds.set_custom_design(1, GERMAN, german)
+    both = guilds.set_custom_design(1, SupportedLanguage.ENGLISH, english)
+
+    assert both is not None and both.customs == {GERMAN: german, SupportedLanguage.ENGLISH: english}
+    # (the design that is shown follows the language of the server, not the template that was built last)
+    assert (both.custom, both.shown_design) == (german, MessageDesign.CUSTOM_EMBED)
+    guilds.set_language(1, SupportedLanguage.ENGLISH)
+    now = guilds.get(1)
+    assert now is not None and (now.custom, now.shown_design) == (english, MessageDesign.CUSTOM_CONTAINER)
+
+
+async def test_a_language_without_a_design_of_its_own_gets_the_container(monkeypatch: pytest.MonkeyPatch) -> None:
+    guilds = await _loaded(monkeypatch)
+
+    changed = guilds.set_custom_design(1, SupportedLanguage.ENGLISH, CustomTemplate.of(PayloadKind.EMBED, "", []))
+
+    assert changed is not None and (changed.custom, changed.shown_design) == (None, MessageDesign.CONTAINER)

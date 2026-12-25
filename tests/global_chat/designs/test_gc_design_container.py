@@ -17,7 +17,7 @@ from features.global_chat.config import (
 )
 from features.global_chat.delivery.outgoing import OutgoingFile
 from features.global_chat.designs.container import render_container
-from features.global_chat.designs.registry import DEFAULT_DESIGN, DESIGNS, render_message
+from features.global_chat.designs.registry import CUSTOM_DESIGNS, DEFAULT_DESIGN, DESIGNS, render_message
 from features.global_chat.message_flow.model import ChatAuthor, InviteCard, LinkCard, ReplyPreview
 from tests.global_chat.design_support import (
     chat_message as _message,
@@ -321,10 +321,11 @@ def test_every_combination_stays_within_the_limits_of_components(
 
 
 def test_every_design_that_can_be_chosen_can_be_rendered_and_says_which_it_is() -> None:
-    assert set(DESIGNS) == set(MessageDesign)
+    assert set(DESIGNS) | CUSTOM_DESIGNS == set(MessageDesign)
+    assert not set(DESIGNS) & CUSTOM_DESIGNS
     assert DEFAULT_DESIGN is MessageDesign.CONTAINER
 
-    for design in MessageDesign:
+    for design in DESIGNS:
         assert render_message(design, _message(), ENGLISH).design is design
 
 
@@ -347,7 +348,7 @@ def test_the_classic_design_is_an_embed_with_the_same_picture_of_the_author(
     assert outgoing.embeds[0].thumbnail.url == picture
 
 
-@pytest.mark.parametrize("design", list(MessageDesign))
+@pytest.mark.parametrize("design", list(DESIGNS))
 def test_every_design_says_who_sent_the_message_even_when_it_is_full(design: MessageDesign) -> None:
     long = "x" * 300
     message = _message(

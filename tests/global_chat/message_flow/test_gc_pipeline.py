@@ -15,6 +15,7 @@ from core.db.repositories.global_chat.message_repository import DeliveryRecord, 
 from core.enums.global_chat import DeliveryStatus, GuildStatus, MessageDesign, MessageStatus, MessageType
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
+from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.ids import utc_now
 from features.global_chat.common.registry import GuildRegistry
 from features.global_chat.common.stats import ServerStats
@@ -36,6 +37,7 @@ from features.global_chat.safety.guards import (
     Verdict,
     prefix_command_guard,
 )
+from features.misc.builder.interactive.models import PayloadKind
 from tests.global_chat.message_support import make_message
 from tests.global_chat.queue_support import ManualClock, ScriptedSender, last_await, make_queue, pinged, settle
 from tests.global_chat.runtime_support import NOW, connect
@@ -61,7 +63,7 @@ class World:
         self.stats.get.return_value = ServerStats(1, "Home", None, 100, 2, None)
         self.store = MessageStore()
         self.client = MagicMock()
-        self.client.user = SimpleNamespace(id=4242)
+        self.client.user = SimpleNamespace(id=4242, name="Clank")
         self.pipeline = MessagePipeline(
             self.client,
             self.registry,
@@ -751,3 +753,27 @@ async def test_every_server_gets_its_design_and_the_picture_with_the_status_of_t
     assert by_guild[2] is by_guild[3]  # one message for everybody with the same design and language
     for payload in by_guild.values():  # both designs show the picture with the status
         assert payload.status_avatar and [file.filename for file in payload.files] == ["avatar.webp"]
+
+
+async def test_servers_with_the_same_template_get_the_same_message_in_it(world: World) -> None:
+    mine = CustomTemplate.of(PayloadKind.CONTAINER, "", [{"kind": "text_display", "content": "A {bot.name} {message}"}])
+    other = CustomTemplate.of(PayloadKind.CONTAINER, "", [{"kind": "text_display", "content": "B {message}"}])
+    one, three = world.registry.get(1), world.registry.get(3)
+    assert one is not None and three is not None
+    world.registry.set_custom_design(1, one.language, mine)
+    world.registry.set_custom_design(3, three.language, mine)
+
+    await _handle(world, make_message(content="hello"))
+
+    by_guild = {job.guild_id: job.payload for job in world.sender.delivered}
+    assert by_guild[1] is by_guild[3] and by_guild[1].design is MessageDesign.CUSTOM_CONTAINER
+    assert [item.content for item in by_guild[1].view.walk_children()][0] == "A Clank hello"
+    assert by_guild[2].design is MessageDesign.CLASSIC
+
+    world.sender.delivered.clear()
+    world.registry.set_custom_design(3, three.language, other)
+    world.clock.advance(100)
+    await _handle(world, make_message(content="again"))
+
+    by_guild = {job.guild_id: job.payload for job in world.sender.delivered}
+    assert by_guild[1] is not by_guild[3]

@@ -21,6 +21,7 @@ from core.enums.global_chat import MessageDesign, MessageStatus, MessageType, Qu
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.common.channels import partial_message
+from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.ids import new_message_id, utc_now
 from features.global_chat.common.registry import GuildConfig, GuildRegistry
 from features.global_chat.common.sanitize import message_text, ping_only
@@ -37,7 +38,7 @@ from features.global_chat.config import (
 from features.global_chat.delivery.engine import DeliveryQueue
 from features.global_chat.delivery.jobs import Batch, BatchResult, DeliveryAction, DeliveryJob
 from features.global_chat.delivery.outgoing import OutgoingFile, OutgoingMessage
-from features.global_chat.designs.registry import render_message
+from features.global_chat.designs.registry import CUSTOM_DESIGNS, render_message
 from features.global_chat.message_flow.model import (
     ChatAuthor,
     ChatMessage,
@@ -45,6 +46,7 @@ from features.global_chat.message_flow.model import (
     LinkCard,
     Mention,
     ReplyPreview,
+    bot_identity,
     linked_media,
 )
 from features.global_chat.message_flow.store import MessageStore, continues
@@ -249,6 +251,7 @@ class MessagePipeline:
             cards=tuple(draft.cards),
             avatar_file=draft.status_avatar,
             avatar_icon_file=draft.status_icon,
+            bot=bot_identity(self._client.user),
         )
         record: MessageRecord = MessageRecord(
             id=message_id,
@@ -271,20 +274,18 @@ class MessagePipeline:
 
     def _enqueue(self, chat: ChatMessage, targets: Sequence[GuildConfig], received_at: float | None) -> Batch:
         """Make what every server gets (once per design and language) and put one job per server into the queue."""
-        outgoing: dict[tuple[MessageDesign, SupportedLanguage], OutgoingMessage] = {
-            (design, language): render_message(design, chat, language)
-            for design, language in {(target.design, target.language) for target in targets}
-        }
-        jobs: list[DeliveryJob] = [
-            DeliveryJob(
-                target.guild_id,
-                chat.message_id,
-                DeliveryAction.SEND,
-                QueuePriority.USER_MESSAGE,
-                outgoing[target.design, target.language],
+        outgoing: dict[tuple[MessageDesign, SupportedLanguage, CustomTemplate | None], OutgoingMessage] = {}
+        jobs: list[DeliveryJob] = []
+        for target in targets:
+            # (only the custom designs differ from server to server; servers with the same template share a message)
+            design: MessageDesign = target.shown_design
+            template: CustomTemplate | None = target.custom if design in CUSTOM_DESIGNS else None
+            key = (design, target.language, template)
+            if key not in outgoing:
+                outgoing[key] = render_message(design, chat, target.language, template)
+            jobs.append(
+                DeliveryJob(target.guild_id, chat.message_id, DeliveryAction.SEND, QueuePriority.USER_MESSAGE, outgoing[key])
             )
-            for target in targets
-        ]
         return self._queue.enqueue_batch(chat.message_id, jobs, received_at=received_at)
 
     @staticmethod
@@ -411,6 +412,7 @@ class MessagePipeline:
             media_urls=tuple(str(item["url"]) for item in record.attachments or () if item.get("url")),
             link_media=linked_media(record.attachments),
             follows_author=continues(await self._store.message_before(record.id), record),
+            bot=bot_identity(self._client.user),
         )
         await self._enqueue(chat, targets, None).wait()
 

@@ -51,6 +51,10 @@ class MessageDesign(StrEnum):
     """The embed with fewer details."""
     PLAIN = "plain"
     """A normal message: plain text under the name and the picture of its author."""
+    CUSTOM_CONTAINER = "custom_container"
+    """A template the server built with the container builder."""
+    CUSTOM_EMBED = "custom_embed"
+    """A template the server built with the embed builder."""
 
 
 class GuildStatus(StrEnum):

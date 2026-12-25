@@ -2,7 +2,7 @@ import re
 from typing import Any
 from urllib.parse import urlsplit
 
-from discord import MediaGalleryItem
+from discord import Embed, MediaGalleryItem
 from discord.ui import Container, LayoutView, MediaGallery, Thumbnail
 
 from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS
@@ -12,6 +12,7 @@ from features.global_chat.common.sanitize import neutralise_everyone, neutralise
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.config import (
     EMBED_FOOTER_NAME_LIMIT,
+    EMBED_GALLERY_MAX,
     IMAGE_EXTENSIONS,
     LINK_MAX_CARDS,
     LINK_TITLE_MAX_CHARS,
@@ -35,6 +36,10 @@ BIG_PICTURE_KINDS: frozenset[str] = frozenset({"youtube", "twitch", "tiktok"})
 beside its title."""
 BLANK_LINE: str = "\u2800"
 """A character that is drawn as nothing and is no space (Discord cuts those off): a line of it is a blank line that stays."""
+
+
+_ADDRESS: re.Pattern[str] = re.compile(r"://|www\.|discord(?:app)?\.(?:gg|com/invite)/", re.IGNORECASE)
+"""What Discord makes a link of."""
 
 
 class SizedThumbnail(Thumbnail[LayoutView]):
@@ -111,6 +116,16 @@ def server_description(language: SupportedLanguage) -> str:
 def server_name(stats: ServerStats) -> str:
     """The name of a server as other servers may show it: not too long and without a ping."""
     return neutralise_mentions(shorten(stats.name, EMBED_FOOTER_NAME_LIMIT))
+
+
+def server_label(stats: ServerStats) -> str:
+    """The name of a server as it stands in a text: without anything that formats the text or pings. A name with an address
+    in it is shown as code, so that it is no link."""
+    name: str = server_name(stats)
+    if _ADDRESS.search(name):
+        shown: str = name.replace("`", "'")
+        return f"`{shown}`"
+    return plain_title(name)
 
 
 def reply_field(reply: ReplyPreview, language: SupportedLanguage, *, bold: bool = False) -> tuple[str, str]:
@@ -279,6 +294,17 @@ def is_picture(reference: str) -> bool:
         name: str = reference.removeprefix(ATTACHMENT_SCHEME)
         return not name.startswith(SPOILER_PREFIX) and name.lower().endswith(tuple(IMAGE_EXTENSIONS))
     return not urlsplit(reference).path.lower().endswith(tuple(VIDEO_EXTENSIONS))
+
+
+def with_pictures(main: Embed, references: list[str], address: str) -> list[Embed]:
+    """`main` with the pictures among `references` inside: embeds that share its address (`address`, which `main` has to
+    have) are drawn by Discord as one gallery."""
+    pictures: list[str] = [reference for reference in references if is_picture(reference)][:EMBED_GALLERY_MAX]
+    if pictures:
+        main.set_image(url=pictures[0])
+    embeds: list[Embed] = [main]
+    embeds.extend(Embed(url=address).set_image(url=picture) for picture in pictures[1:])
+    return embeds
 
 
 def is_video(reference: str) -> bool:

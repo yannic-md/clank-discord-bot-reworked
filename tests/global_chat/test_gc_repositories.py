@@ -12,6 +12,7 @@ from core.db.repositories.global_chat.departure_repository import Departure
 from core.db.repositories.global_chat.guild_repository import GuildRecord
 from core.db.repositories.global_chat.message_repository import DeliveryRecord, MessageRecord
 from core.enums.global_chat import DeliveryStatus, GuildStatus, MessageDesign, MessageStatus, MessageType
+from core.enums.language import SupportedLanguage
 from tests.db_support import FakeSession, compiled, sql, use_session
 
 NOW = datetime(2026, 12, 7, 12, 0, 0)
@@ -522,3 +523,24 @@ async def test_the_users_without_an_online_status_on_their_picture_are_listed(mo
 
     assert await user_repository.list_status_avatar_opt_outs() == [7, 8]
     assert "status_avatar IS false" in sql(session.statements[0])
+
+
+async def test_the_own_design_of_a_server_is_stored_with_its_template(monkeypatch: pytest.MonkeyPatch) -> None:
+    german = {"kind": "container", "content": "", "data": []}
+    english = {"kind": "embed", "content": "hi", "data": []}
+    row = _guild_row(custom_template={"de": german})
+    session = use_session(monkeypatch, guild_repository, FakeSession(get_result=row))
+
+    await guild_repository.set_guild_custom_design(1, MessageDesign.CUSTOM_EMBED, SupportedLanguage.ENGLISH, english)
+
+    assert row.custom_template == {"de": german, "en": english}  # (the other language stays)
+    assert row.design is MessageDesign.CUSTOM_EMBED
+    assert session.get_options == [{"with_for_update": True}] and session.commits == 1
+
+
+async def test_the_own_design_of_a_server_that_is_gone_is_not_stored(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = use_session(monkeypatch, guild_repository, FakeSession(get_result=None))
+
+    await guild_repository.set_guild_custom_design(1, MessageDesign.CUSTOM_EMBED, SupportedLanguage.ENGLISH, {})
+
+    assert session.commits == 0

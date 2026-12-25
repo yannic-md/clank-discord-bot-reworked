@@ -1,6 +1,7 @@
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import BigInteger, DateTime, String, func
+from sqlalchemy import JSON, BigInteger, DateTime, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.db.base import Base
@@ -45,3 +46,6 @@ class GlobalChatGuild(Base):
         nullable=False,
     )
     """How the messages of the chat look on this server."""
+    custom_template: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    """The templates of the server's own design (copies of what it built), one per language (`{"de": {...}}`), `NULL`
+    while it has built none."""

@@ -9,6 +9,7 @@ from sqlalchemy.dialects.mysql.dml import Insert as MySQLInsert
 from core.db.base import async_session
 from core.db.models.global_chat.guild import GlobalChatGuild
 from core.enums.global_chat import GuildStatus, MessageDesign
+from core.enums.language import SupportedLanguage
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +30,7 @@ class GuildRecord:
     closed_reason: str | None = None
     closed_message_id: int | None = None
     design: MessageDesign = MessageDesign.CONTAINER
+    custom_template: dict[str, Any] | None = None
 
 
 def _record(row: GlobalChatGuild) -> GuildRecord:
@@ -47,6 +49,7 @@ def _record(row: GlobalChatGuild) -> GuildRecord:
         row.closed_reason,
         row.closed_message_id,
         row.design,
+        row.custom_template,
     )
 
 
@@ -146,6 +149,21 @@ async def set_guild_design(guild_id: int, design: MessageDesign) -> None:
     """Store the design the server gets the messages of the chat in."""
     async with async_session() as session:
         await session.execute(update(GlobalChatGuild).where(GlobalChatGuild.guild_id == guild_id).values(design=design))
+        await session.commit()
+
+
+async def set_guild_custom_design(
+    guild_id: int, design: MessageDesign, language: SupportedLanguage, template: dict[str, Any]
+) -> None:
+    """Store the server's own design for `language`: its template (those of the other languages stay) and the design that
+    shows it."""
+    async with async_session() as session:
+        # (locked, so that two templates stored at the same time do not undo each other)
+        row: GlobalChatGuild | None = await session.get(GlobalChatGuild, guild_id, with_for_update=True)
+        if row is None:
+            return
+        row.custom_template = {**(row.custom_template or {}), language.value: template}
+        row.design = design
         await session.commit()
 
 

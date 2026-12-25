@@ -209,7 +209,7 @@ def test_the_author_line_of_the_compact_classic_design_has_the_drawn_picture(
     assert [embed.image.url for embed in outgoing.embeds] == ["attachment://cat.png"]  # it is not one of the pictures
 
 
-@pytest.mark.parametrize("design", list(MessageDesign))
+@pytest.mark.parametrize("design", list(DESIGNS))
 def test_only_the_author_line_of_the_compact_classic_design_takes_the_picture_in_its_shape_for_an_icon(
     design: MessageDesign,
 ) -> None:
