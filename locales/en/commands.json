@@ -146,6 +146,10 @@
         "custom": "🎨 - Custom template (builder)"
       }
     },
+    "settings": {
+      "name": "settings",
+      "description": "› Choose how you appear in the Global-Chat. 🔧"
+    },
     "rules": {
       "name": "rules",
       "description": "› Shows you the rulebook of the Global-Chat. 📛"

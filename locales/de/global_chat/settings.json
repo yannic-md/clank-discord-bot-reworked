@@ -1,0 +1,45 @@
+{
+  "title": "### `⚙️` 🗴 Deine Global-Chat-Einstellungen\n<:arrow2:893217987396513853> Hiermit kannst du deine Privatsphäre etwas schützen und Sichtbarkeitseinstellungen verwalten - sie gelten auf allen Servern des Global-Chats.",
+  "name": "**Dein Name im Chat:** `{name}`",
+  "name_discord": "-# Das ist dein Discord-Accountname.",
+  "name_nickname": "-# Das ist dein Nickname. Dein Account-Name steht trotzdem bei jeder Nachricht.",
+  "name_locked": "-# `🔒` Das Global-Team hat deinen Nickname festgelegt - du kannst ihn nicht ändern.",
+  "name_wait": "-# `⏳` Du kannst deinen Nickname {time} wieder ändern.",
+  "change": "Nickname ändern",
+  "reset": "Zurücksetzen",
+  "on": "Aktiviert",
+  "off": "Deaktiviert",
+  "profile_link": {
+    "title": "**`🔗` - Profil-Link**",
+    "description": "› Ein Klick auf deinen Namen öffnet dein Discord-Profil."
+  },
+  "status_avatar": {
+    "title": "**`🌙` - Status am Profilbild**",
+    "description": "› Auf deinem Avatar ist zu sehen, ob du online bist."
+  },
+  "mention_dm": {
+    "title": "**`📬` - Erwähnungs-Nachricht**",
+    "description": "› Du bekommst eine private Nachricht, wenn dich jemand erwähnt."
+  },
+  "modal": {
+    "title": "Nickname ändern",
+    "label": "👤 - Wie möchtest du genannt werden?",
+    "description": "› Buchstaben, Zahlen, Leerzeichen und . _ - ' sind erlaubt."
+  },
+  "saved": "› `✅` - **Nicknamen gespeichert:** Ab deiner nächsten Nachricht im Global-Chat erscheinst du mit deinem neuen Nicknamen.",
+  "reset_done": "› `✅` - **Nickname zurückgesetzt:** Du erscheinst wieder mit deinem normalen Discord-Namen im Global-Chat.",
+  "failed": "› `⚠️` - **Speichern fehlgeschlagen:** Ich konnte deine Einstellung nicht speichern. Bitte versuche es erneut.",
+  "problem": {
+    "too_short": "› `❌` - **Zu kurz:** Ein Nickname braucht mindestens {min} Zeichen.",
+    "too_long": "› `❌` - **Zu lang:** Ein Nickname darf höchstens {max} Zeichen haben.",
+    "characters": "› `❌` - **Unerlaubte Zeichen:** Erlaubt sind Buchstaben, Zahlen, Leerzeichen und . _ - '",
+    "no_letter": "› `❌` - **Kein Name:** Ein Nickname braucht mindestens einen Buchstaben oder eine Zahl.",
+    "forbidden": "› `❌` - **Nicht möglich:** Discord erlaubt diesen Namen nicht.",
+    "address": "› `❌` - **Keine Adressen:** Ein Nickname darf keine Internetadresse sein.",
+    "reserved": "› `❌` - **Reserviert:** Dieser Name ist dem Bot und dem Global-Team vorbehalten.",
+    "taken": "› `❌` - **Vergeben:** Diesen Nickname hat schon jemand anderes.",
+    "blocked": "› `❌` - **Nicht erlaubt:** Dieser Nickname ist im Global-Chat nicht zulässig.",
+    "locked": "› `🔒` - **Gesperrt:** Das Global-Team hat deinen Nickname festgelegt.",
+    "wait": "› `⏳` - **Noch zu früh:** Du kannst deinen Nickname {time} wieder ändern."
+  }
+}

@@ -15,13 +15,13 @@ from features.global_chat.config import (
 from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.designs.shared import (
     BLANK_LINE,
-    PROFILE_URL,
     attachment_note,
     avatar_reference,
     files_to_upload,
     has_status_avatar,
     link_blocks,
     media_references,
+    profile_url,
     reply_field,
     reply_line,
     sender_line,
@@ -50,7 +50,7 @@ def render_classic(message: ChatMessage, language: SupportedLanguage) -> Outgoin
     The webhook keeps its own name and picture; everybody sees the same message, only the texts around it follow the
     language of the server that receives it.
     """
-    profile: str = PROFILE_URL.format(user_id=message.author.user_id)
+    profile: str | None = profile_url(message)
     main: Embed = Embed(
         title=translate(
             language, "global_chat.message.title", name=escape_markdown(neutralise_mentions(message.author.name))
@@ -114,7 +114,7 @@ def render_classic_compact(message: ChatMessage, language: SupportedLanguage) ->
     there is one), the name and the level of the author (it links to the profile); the text holds whom they answer, the
     message, a line per shared link or invite and, in one line, the link to join the server and who sent the message - a
     blank line between these parts. The footer tells the server, without what it is about."""
-    profile: str = PROFILE_URL.format(user_id=message.author.user_id)
+    profile: str | None = profile_url(message)
     main: Embed = Embed(url=profile, colour=Colour(MESSAGE_EMBED_COLOUR))
     # TODO(rank system): there is none yet, so every user gets the same placeholder level (see `config`).
     author: str = translate(

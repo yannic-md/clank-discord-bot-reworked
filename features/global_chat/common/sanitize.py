@@ -1,11 +1,12 @@
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
-from discord import AllowedMentions, Message, Object
+from discord import AllowedMentions, Guild, Message, Object, utils
 
 _USER_MENTION = re.compile(r"<@!?\d+>")
 _ROLE_MENTION = re.compile(r"<@&\d+>")
 _CHANNEL_MENTION = re.compile(r"<#\d+>")
+_ANY_MENTION = re.compile(r"<(@[!&]?|#)([0-9]{15,20})>")  # (what `Message.clean_content` resolves)
 # (Discord only pings the exact spelling, but nobody should have to rely on that)
 _EVERYONE = re.compile(r"@(everyone|here)", re.IGNORECASE)
 
@@ -52,12 +53,36 @@ def safe_text(text: str) -> str:
     return break_masked_links(neutralise_mentions(text)).strip()
 
 
-def message_text(message: Message) -> str:
+def message_text(message: Message, nicknames: Mapping[int, str] | None = None) -> str:
     """The text of a message of a user, safe to be shown on other servers.
 
-    Mentions are resolved to names where the bot knows them (`Message.clean_content`) and made harmless otherwise.
+    Mentions are resolved to names where the bot knows them (`Message.clean_content`) and made harmless otherwise; a user
+    in `nicknames` (by ID) is named by their nickname.
     """
-    return safe_text(message.clean_content)
+    return safe_text(_with_nicknames(message, nicknames) if nicknames else message.clean_content)
+
+
+def _with_nicknames(message: Message, nicknames: Mapping[int, str]) -> str:
+    """`Message.clean_content` with `nicknames` for the users that have one (discord.py takes no names of its own)."""
+    server = message.guild
+    assert server is not None
+    guild: Guild = server  # (PyCharm does not carry the `assert` into the function below)
+
+    def resolve(match: re.Match[str]) -> str:
+        kind: str = match[1]
+        number: int = int(match[2])
+        if kind == "#":
+            channel = guild.get_channel_or_thread(number)
+            return "#deleted-channel" if channel is None else f"#{channel.name}"
+        if kind == "@&":
+            role = guild.get_role(number) or utils.get(message.role_mentions, id=number)
+            return "@deleted-role" if role is None else f"@{role.name}"
+        if number in nicknames:
+            return f"@{nicknames[number]}"
+        member = guild.get_member(number) or utils.get(message.mentions, id=number)
+        return "@deleted-user" if member is None else f"@{member.display_name}"
+
+    return utils.escape_mentions(_ANY_MENTION.sub(resolve, message.content))
 
 
 def shorten(text: str, limit: int, mark: str = "…") -> str:

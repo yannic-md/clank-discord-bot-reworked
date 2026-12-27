@@ -1,6 +1,9 @@
 from datetime import datetime
+from typing import Any
 
 import pytest
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.sql.dml import Update
 
 from core.db.models.global_chat.delivery import GlobalChatDelivery
 from core.db.models.global_chat.departure import GlobalChatDeparture
@@ -518,11 +521,87 @@ async def test_the_design_of_a_server_is_stored(monkeypatch: pytest.MonkeyPatch)
     assert session.commits == 1
 
 
-async def test_the_users_without_an_online_status_on_their_picture_are_listed(monkeypatch: pytest.MonkeyPatch) -> None:
-    session = use_session(monkeypatch, user_repository, FakeSession(scalars_result=[7, 8]))
+async def test_the_users_who_changed_a_setting_are_listed_with_their_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    row = GlobalChatUser(
+        user_id=7,
+        nickname="Anna",
+        nickname_locked=True,
+        nickname_changed_at=NOW,
+        profile_link=False,
+        status_avatar=False,
+        mention_dm=False,
+    )
+    session = use_session(monkeypatch, user_repository, FakeSession(scalars_result=[row]))
 
-    assert await user_repository.list_status_avatar_opt_outs() == [7, 8]
-    assert "status_avatar IS false" in sql(session.statements[0])
+    assert await user_repository.list_user_settings() == [
+        user_repository.UserSettings(7, "Anna", True, NOW, False, False, False)
+    ]
+    statement = sql(session.statements[0])
+    for condition in (
+        "nickname IS NOT NULL",
+        "nickname_locked IS true",
+        "nickname_changed_at IS NOT NULL",
+        "profile_link IS false",
+        "status_avatar IS false",
+        "mention_dm IS false",
+    ):
+        assert condition in statement
+
+
+@pytest.mark.parametrize("toggle", list(user_repository.UserToggle))
+async def test_a_setting_is_switched_without_touching_the_others(
+    monkeypatch: pytest.MonkeyPatch, toggle: user_repository.UserToggle
+) -> None:
+    session = use_session(monkeypatch, user_repository, FakeSession())
+
+    await user_repository.set_user_toggle(7, toggle, False)
+
+    statement = sql(session.statements[0])
+    assert statement.startswith("INSERT INTO global_chat_user")
+    assert statement.endswith(f"ON DUPLICATE KEY UPDATE {toggle.value} = VALUES({toggle.value})")
+    assert compiled(session.statements[0]).params[toggle.value] is False
+    assert session.commits == 1
+
+
+async def test_a_nickname_is_written_into_the_row_of_the_user_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = use_session(monkeypatch, user_repository, FakeSession())
+
+    assert await user_repository.set_user_nickname(7, "Anna", "anna", NOW)
+
+    insert, change = (sql(statement) for statement in session.statements)
+    # (the row first, without the name: a duplicate name must never update the row of somebody else)
+    assert insert.startswith("INSERT INTO global_chat_user") and "nickname_key" not in insert
+    assert change.startswith("UPDATE global_chat_user SET nickname=") and "WHERE global_chat_user.user_id" in change
+    assert compiled(session.statements[1]).params["nickname_key"] == "anna"
+    assert session.commits == 1
+
+
+class _TakenSession(FakeSession):
+    """A database in which every nickname is somebody else's already."""
+
+    async def execute(self, statement: object) -> Any:
+        if isinstance(statement, Update):
+            raise IntegrityError("UPDATE", {}, Exception("Duplicate entry"))
+        return await super().execute(statement)
+
+
+async def test_a_nickname_somebody_else_has_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = _TakenSession()
+    use_session(monkeypatch, user_repository, session)
+
+    assert not await user_repository.set_user_nickname(7, "Anna", "anna", NOW)
+    assert session.commits == 0
+
+
+async def test_a_nickname_is_taken_away_and_the_wait_stays(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = use_session(monkeypatch, user_repository, FakeSession())
+
+    await user_repository.reset_user_nickname(7)
+
+    statement = sql(session.statements[0])
+    assert statement.startswith("UPDATE global_chat_user SET nickname=") and "nickname_changed_at" not in statement
+    assert compiled(session.statements[0]).params["nickname_key"] is None
+    assert session.commits == 1
 
 
 async def test_the_own_design_of_a_server_is_stored_with_its_template(monkeypatch: pytest.MonkeyPatch) -> None:

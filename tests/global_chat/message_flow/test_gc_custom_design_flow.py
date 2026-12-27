@@ -1,12 +1,10 @@
-import asyncio
 import logging
-from types import SimpleNamespace
 from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from discord.app_commands import Command
-from discord.ui import Button, TextDisplay
+from discord.ui import Button
 
 from core.db.repositories.global_chat.message_repository import MessageRecord
 from core.enums.global_chat import MessageDesign, MessageStatus, MessageType
@@ -14,27 +12,17 @@ from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.ids import utc_now
-from features.global_chat.common.stats import ServerStats
-from features.global_chat.delivery.engine import DeliveryQueue
 from features.global_chat.delivery.jobs import DeliveryAction, DeliveryJob
 from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.entrypoints.commands import custom_design as command_module
 from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
-from features.global_chat.message_flow import message_actions as actions_module
 from features.global_chat.message_flow import pipeline as pipeline_module
-from features.global_chat.message_flow import store as store_module
-from features.global_chat.message_flow.message_actions import ActionStatus, MessageActions
-from features.global_chat.message_flow.pipeline import MessagePipeline
-from features.global_chat.message_flow.rebuild import Rebuilder
-from features.global_chat.safety.cooldown import MessageCooldowns
 from features.misc.builder.interactive.models import PayloadKind
 from tests.global_chat.command_support import admin_interaction, patch_commands
-from tests.global_chat.message_support import make_message
-from tests.global_chat.queue_support import ManualClock, ScriptedSender, last_await, settle
-from tests.global_chat.runtime_support import connect, make_runtime
+from tests.global_chat.flow_support import World, shown_text
+from tests.global_chat.queue_support import last_await, settle
 
 GERMAN, ENGLISH = SupportedLanguage.GERMAN, SupportedLanguage.ENGLISH
-CUSTOM = MessageDesign.CUSTOM_EMBED  # (which of the two is stored says nothing: the template of the language decides)
 
 
 def _embed(mark: str) -> CustomTemplate:
@@ -55,102 +43,6 @@ def _container(mark: str) -> CustomTemplate:
         "thumbnail_url": "{user.avatar}",
     }
     return CustomTemplate.of(PayloadKind.CONTAINER, "", [text])
-
-
-def _shown(payload: object) -> str:
-    """Every text of a message that is sent."""
-    assert isinstance(payload, OutgoingMessage)
-    texts: list[str] = [payload.content or ""]
-    for embed in payload.embeds:
-        texts.extend((embed.author.name or "", embed.title or "", embed.description or "", embed.footer.text or ""))
-        texts.extend(f"{field.name}\n{field.value}" for field in embed.fields)
-    if payload.view is not None:
-        texts.extend(item.content for item in payload.view.walk_children() if isinstance(item, TextDisplay))
-    return "\n".join(texts)
-
-
-class World:
-    """A Global-Chat with the parts a message passes on its way; the database is not there, what was stored stays in the
-    buffer of the message store. Server 1 is the one the messages are written on."""
-
-    # noinspection PyProtectedMember
-    def __init__(self) -> None:
-        self.clock = ManualClock()
-        self.sender = ScriptedSender()
-        self.runtime = make_runtime()
-        self.runtime.stats.get.return_value = ServerStats(1, "Home", None, 100, 2, None)
-        self.runtime.avatars.picture_of = AsyncMock(return_value=None)
-        self.queue = DeliveryQueue(
-            self.sender, on_result=self.runtime._store_result, clock=self.clock, call_later=self.clock.call_later
-        )
-        self.runtime.queue = self.queue
-        self.client = MagicMock()
-        self.client.user = SimpleNamespace(id=4242, name="Clank")
-        avatar = SimpleNamespace(url="https://cdn/alice.png")
-        avatar.replace = lambda **_: avatar
-        self.client.get_user.return_value = SimpleNamespace(id=5, name="alice", global_name="Alice", display_avatar=avatar)
-        store, registry = self.runtime.store, self.runtime.registry
-        self.pipeline = MessagePipeline(
-            self.client,
-            registry,
-            self.runtime.stats,
-            store,
-            self.queue,
-            cooldowns=MessageCooldowns(0.0, 0.0, self.clock),
-            clock=self.clock,
-        )
-        self.actions = MessageActions(registry, store, self.queue, Rebuilder(self.client, registry, self.runtime.stats))
-        self.runtime.pipeline, self.runtime.actions = self.pipeline, self.actions
-        self.sent: int = 0
-        self.queue.start()
-
-    def server(
-        self,
-        guild_id: int,
-        language: SupportedLanguage,
-        design: MessageDesign = CUSTOM,
-        **templates: CustomTemplate,
-    ) -> None:
-        """Connect a server; `templates` are those of its own design by language (`de=...`, `en=...`)."""
-        connect(self.runtime, guild_id, guild_id * 10, language=language, design=design)
-        for code, template in templates.items():
-            self.runtime.registry.set_custom_design(guild_id, SupportedLanguage(code), template)
-        if templates:  # (a stored template switches to the own design: a test may want a server to have another one since)
-            self.runtime.registry.set_design(guild_id, design)
-
-    async def say(self, content: str = "hello world") -> dict[int, DeliveryJob]:
-        """A user writes on server 1; returns what every server was sent, by server."""
-        self.sent += 1
-        before = len(self.sender.delivered)
-        task = asyncio.create_task(self.pipeline.handle(make_message(message_id=self.sent, content=content)))
-        await settle()
-        await asyncio.wait_for(task, 1)
-        return {job.guild_id: job for job in self.sender.delivered[before:]}
-
-    def last_message_id(self) -> int:
-        return self.sender.delivered[-1].message_id
-
-    async def change(self, action: str, *arguments: object) -> dict[int, DeliveryJob]:
-        """The author edits or deletes their last message; returns what every server is told."""
-        message_id = self.last_message_id()
-        before = len(self.sender.delivered)
-        result = await getattr(self.actions, action)(5, message_id, *arguments)
-        assert result.status is ActionStatus.DONE, result
-        await settle()
-        return {job.guild_id: job for job in self.sender.delivered[before:]}
-
-
-# noinspection PyUnresolvedReferences
-@pytest.fixture
-async def world(monkeypatch: pytest.MonkeyPatch) -> Any:
-    monkeypatch.setattr(store_module, "previous_message", AsyncMock(return_value=None))
-    monkeypatch.setattr(store_module, "get_message", AsyncMock(return_value=None))
-    monkeypatch.setattr(store_module, "get_deliveries", AsyncMock(return_value=[]))
-    monkeypatch.setattr(actions_module, "record_edit", AsyncMock())
-    monkeypatch.setattr(actions_module, "record_deletion", AsyncMock())
-    world = World()
-    yield world
-    await world.queue.stop()
 
 
 def _designs(jobs: dict[int, DeliveryJob]) -> dict[int, MessageDesign | None]:
@@ -176,7 +68,7 @@ async def test_every_server_gets_the_message_in_the_design_it_chose_for_its_lang
         3: MessageDesign.CLASSIC,
         4: MessageDesign.CONTAINER,
     }
-    marks = {guild_id: _shown(job.payload) for guild_id, job in jobs.items()}
+    marks = {guild_id: shown_text(job.payload) for guild_id, job in jobs.items()}
     assert "EMBED-ONE Alice" in marks[1] and "BOX-TWO Alice" in marks[2]
     assert "UNUSED" not in marks[3] and "ENGLISH-FOUR" not in marks[4]
     assert all("a message for everybody" in shown for shown in marks.values())
@@ -194,7 +86,7 @@ async def test_servers_with_the_same_template_share_one_message_and_the_others_g
 
     assert jobs[1].payload is jobs[2].payload
     assert jobs[3].payload is not jobs[1].payload and jobs[4].payload is not jobs[1].payload
-    assert "OTHER" in _shown(jobs[3].payload) and "Nachricht gesendet von" in _shown(jobs[4].payload)
+    assert "OTHER" in shown_text(jobs[3].payload) and "Nachricht gesendet von" in shown_text(jobs[4].payload)
 
 
 @pytest.mark.parametrize(
@@ -216,7 +108,7 @@ async def test_a_template_a_message_cannot_be_shown_in_gives_way_on_its_server_o
         jobs = await world.say("still arrives")
 
     assert _designs(jobs) == {1: MessageDesign.CONTAINER, 2: MessageDesign.CUSTOM_CONTAINER}
-    assert "still arrives" in _shown(jobs[1].payload) and "FINE" in _shown(jobs[2].payload)
+    assert "still arrives" in shown_text(jobs[1].payload) and "FINE" in shown_text(jobs[2].payload)
     assert "custom design" in caplog.text
 
 
@@ -227,8 +119,8 @@ async def test_the_language_of_a_server_decides_which_of_its_templates_is_used(w
     world.runtime.registry.set_language(1, GERMAN)
     german = await world.say("two")
 
-    assert "ENGLISH" in _shown(english[1].payload) and _designs(english)[1] is MessageDesign.CUSTOM_EMBED
-    assert "GERMAN" in _shown(german[1].payload) and _designs(german)[1] is MessageDesign.CUSTOM_CONTAINER
+    assert "ENGLISH" in shown_text(english[1].payload) and _designs(english)[1] is MessageDesign.CUSTOM_EMBED
+    assert "GERMAN" in shown_text(german[1].payload) and _designs(german)[1] is MessageDesign.CUSTOM_CONTAINER
 
 
 #
@@ -246,9 +138,9 @@ async def test_an_edit_reaches_every_copy_in_the_template_the_server_has_now(wor
 
     assert {job.action for job in jobs.values()} == {DeliveryAction.EDIT}
     assert all(job.copy_id is not None for job in jobs.values())
-    assert "AFTER" in _shown(jobs[1].payload) and "the second text" in _shown(jobs[1].payload)
-    assert "BOX" in _shown(jobs[2].payload) and "the second text" in _shown(jobs[2].payload)
-    assert "the first text" not in _shown(jobs[1].payload) + _shown(jobs[2].payload)
+    assert "AFTER" in shown_text(jobs[1].payload) and "the second text" in shown_text(jobs[1].payload)
+    assert "BOX" in shown_text(jobs[2].payload) and "the second text" in shown_text(jobs[2].payload)
+    assert "the first text" not in shown_text(jobs[1].payload) + shown_text(jobs[2].payload)
 
 
 async def test_a_copy_keeps_its_own_design_after_the_server_chose_a_built_in_one(world: World) -> None:
@@ -258,7 +150,7 @@ async def test_a_copy_keeps_its_own_design_after_the_server_chose_a_built_in_one
 
     jobs = await world.change("edit_own", "edited")
 
-    assert _designs(jobs)[1] is MessageDesign.CUSTOM_EMBED and "MINE" in _shown(jobs[1].payload)
+    assert _designs(jobs)[1] is MessageDesign.CUSTOM_EMBED and "MINE" in shown_text(jobs[1].payload)
 
 
 @pytest.mark.parametrize(
@@ -278,7 +170,7 @@ async def test_a_copy_keeps_its_kind_of_message_when_the_template_changes_the_bu
 
     jobs = await world.change("edit_own", "edited")
 
-    assert _designs(jobs)[1] is fallback and "edited" in _shown(jobs[1].payload)
+    assert _designs(jobs)[1] is fallback and "edited" in shown_text(jobs[1].payload)
 
 
 async def test_a_copy_from_before_the_server_built_its_design_stays_as_it_was(world: World) -> None:
@@ -289,8 +181,8 @@ async def test_a_copy_from_before_the_server_built_its_design_stays_as_it_was(wo
     edited = await world.change("edit_own", "edited")
     after = await world.say("a new one")
 
-    assert _designs(edited)[1] is MessageDesign.CLASSIC and "NEW" not in _shown(edited[1].payload)
-    assert "NEW" in _shown(after[1].payload)
+    assert _designs(edited)[1] is MessageDesign.CLASSIC and "NEW" not in shown_text(edited[1].payload)
+    assert "NEW" in shown_text(after[1].payload)
 
 
 async def test_a_message_is_deleted_on_the_servers_with_their_own_designs(world: World) -> None:
@@ -320,7 +212,7 @@ async def test_a_message_that_was_not_finished_is_sent_on_in_the_templates(
 
     jobs = {job.guild_id: job for job in world.sender.delivered}
     assert _designs(jobs) == {1: MessageDesign.CUSTOM_EMBED, 2: MessageDesign.CUSTOM_CONTAINER}
-    assert all("from before" in _shown(job.payload) for job in jobs.values())
+    assert all("from before" in shown_text(job.payload) for job in jobs.values())
 
 
 #
@@ -372,6 +264,6 @@ async def test_what_an_admin_builds_is_what_the_server_is_sent(
     _, design, stored_language, template = stored.await_args.args
     assert stored_language is language and "OWN WORD" in str(template)
     assert _designs(jobs)[1] is design
-    shown = _shown(jobs[1].payload)
+    shown = shown_text(jobs[1].payload)
     assert "OWN WORD" in shown and "the first message in it" in shown and "`alice`" in shown.replace("\\", "")
     assert "{" not in shown

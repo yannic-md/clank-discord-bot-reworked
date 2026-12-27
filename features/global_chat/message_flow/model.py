@@ -30,6 +30,10 @@ class ChatAuthor:
     avatar_url: str | None
     username: str | None = None
     """The name of the account (`name` is the name that is shown - the display name); `None` if it is not known."""
+    nicknamed: bool = False
+    """`name` is a nickname the user chose: a mention of them would show another one."""
+    profile_link: bool = True
+    """Whether the name may link to the profile of the user (they can switch that off)."""
 
 
 @dataclass(frozen=True, slots=True)

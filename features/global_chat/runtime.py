@@ -63,14 +63,17 @@ class GlobalChatRuntime:
         self.registry: GuildRegistry = GuildRegistry()
         self.stats: StatsService = StatsService(client)
         self.store: MessageStore = MessageStore()
+        self.preferences: UserPreferences = UserPreferences()
         self.threads: ThreadWatcher = ThreadWatcher(client, self.registry)
         self.queue: DeliveryQueue = DeliveryQueue(
             WebhookSender(client, self.registry, self.store, self.threads),
             on_result=self._store_result,
             on_target_gone=self._target_gone,
         )
-        self.pipeline: MessagePipeline = MessagePipeline(client, self.registry, self.stats, self.store, self.queue)
-        self.rebuilder: Rebuilder = Rebuilder(client, self.registry, self.stats)
+        self.pipeline: MessagePipeline = MessagePipeline(
+            client, self.registry, self.stats, self.store, self.queue, preferences=self.preferences
+        )
+        self.rebuilder: Rebuilder = Rebuilder(client, self.registry, self.stats, preferences=self.preferences)
         self.actions: MessageActions = MessageActions(self.registry, self.store, self.queue, self.rebuilder)
         self.replies: ReplyResolver = ReplyResolver(self.store, self.rebuilder)
         self.notifier: MentionNotifier = MentionNotifier(client, self.registry, self.store)
@@ -78,7 +81,6 @@ class GlobalChatRuntime:
         self.media: MediaCollector = MediaCollector()
         self.links: LinkPreviewer = LinkPreviewer(self.safety, youtube_key=YOUTUBE_API_KEY, raw_embeds=raw_embeds_of(client))
         self.invites: InviteCards = InviteCards(client)
-        self.preferences: UserPreferences = UserPreferences()
         self.avatars: StatusAvatars = StatusAvatars(client, self.preferences)
         self.pipeline.steps.extend(
             [self.replies.step, self.media.step, self.links.step, self.invites.step, self.avatars.step]
@@ -87,6 +89,7 @@ class GlobalChatRuntime:
         self.actions.text_checks.append(self.safety.check_text)
         self.actions.card_builder = self._cards_for
         self.pipeline.mention_hook = self.notifier.schedule
+        self.notifier.filters.append(lambda recipient, _: self.preferences.wants_mention_dm(recipient))
         self.rules: RulesBook = RulesBook()
         self.verification: VerificationService = VerificationService(self.pipeline.handle, self.rules)
         self.pipeline.add_guard(PRIORITY_VERIFICATION, self.verification.guard)

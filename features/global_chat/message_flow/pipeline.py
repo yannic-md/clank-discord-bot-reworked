@@ -23,6 +23,7 @@ from core.i18n.translator import translate
 from features.global_chat.common.channels import partial_message
 from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.ids import new_message_id, utc_now
+from features.global_chat.common.preferences import UserPreferences
 from features.global_chat.common.registry import GuildConfig, GuildRegistry
 from features.global_chat.common.sanitize import message_text, ping_only
 from features.global_chat.common.stats import StatsService
@@ -124,6 +125,7 @@ class MessagePipeline:
         store: MessageStore,
         queue: DeliveryQueue,
         *,
+        preferences: UserPreferences | None = None,
         cooldowns: MessageCooldowns | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -133,6 +135,7 @@ class MessagePipeline:
         self._stats: StatsService = stats
         self._store: MessageStore = store
         self._queue: DeliveryQueue = queue
+        self._preferences: UserPreferences = preferences or UserPreferences()
         self._clock: Callable[[], float] = clock
         self._hints: KeyedCooldown = KeyedCooldown(HINT_COOLDOWN_SECONDS, clock)
         self.cooldown_guard: CooldownGuard = CooldownGuard(cooldowns or MessageCooldowns(clock=clock))
@@ -212,7 +215,8 @@ class MessagePipeline:
 
     async def _build(self, message: Message, config: GuildConfig) -> Draft:
         """Prepare the message: its text, its stickers and what the build steps add (all of them at the same time)."""
-        draft: Draft = Draft(content=message_text(message))
+        nicknames: dict[int, str] = self._preferences.nicknames(user.id for user in message.mentions)
+        draft: Draft = Draft(content=message_text(message, nicknames))
         for sticker in message.stickers:
             if sticker.format is StickerFormatType.lottie:
                 draft.rejection = Verdict("sticker")
@@ -232,11 +236,13 @@ class MessagePipeline:
     ) -> tuple[ChatMessage, MessageRecord, Batch]:
         """Store the message, make what every server gets (once per language) and put one job per server into the queue."""
         message_id: int = new_message_id()
-        author: ChatAuthor = ChatAuthor(
-            message.author.id,
-            message.author.global_name or message.author.name,
-            message.author.display_avatar.replace(size=AUTHOR_AVATAR_PIXELS, static_format="png").url,
-            message.author.name,
+        author: ChatAuthor = self._preferences.as_shown(
+            ChatAuthor(
+                message.author.id,
+                message.author.global_name or message.author.name,
+                message.author.display_avatar.replace(size=AUTHOR_AVATAR_PIXELS, static_format="png").url,
+                message.author.name,
+            )
         )
         chat: ChatMessage = ChatMessage(
             message_id=message_id,
@@ -396,11 +402,13 @@ class MessagePipeline:
         targets: list[GuildConfig] = [config for config in self._registry.active() if config.guild_id not in done]
 
         user = self._client.get_user(author_id)
-        author: ChatAuthor = ChatAuthor(
-            author_id,
-            (user.global_name or user.name) if user is not None else "?",
-            user.display_avatar.url if user is not None else None,
-            user.name if user is not None else None,
+        author: ChatAuthor = self._preferences.as_shown(
+            ChatAuthor(
+                author_id,
+                (user.global_name or user.name) if user is not None else "?",
+                user.display_avatar.url if user is not None else None,
+                user.name if user is not None else None,
+            )
         )
         origin_config: GuildConfig | None = self._registry.get(record.origin_guild_id) if record.origin_guild_id else None
         chat: ChatMessage = ChatMessage(

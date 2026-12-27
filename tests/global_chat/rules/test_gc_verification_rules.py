@@ -337,7 +337,8 @@ async def test_the_prompt_is_one_container_built_as_the_template_says_with_the_b
         "auch den Global-Chat aktiviert haben. Andere Server können dein Profilbild, deinen Account und deine Nachricht "
         "sehen.\n\n"
         "Mithilfe von dem Slashbefehl `/global-chat nachricht` kannst du deine eigenen Nachrichten in diesem Chat "
-        "bearbeiten oder löschen."
+        "bearbeiten oder löschen. Mit `/global-chat einstellungen` wählst du einen Nickname und bestimmst, was "
+        "andere von dir sehen."
     )
     assert [(sep.visible, sep.spacing) for sep in (first, second)] == [(True, SeparatorSpacing.large)] * 2  # type: ignore[attr-defined]
     assert [(item.media.url, item.description) for item in banner.items] == [  # type: ignore[attr-defined]

@@ -5,9 +5,17 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from discord import Member, TextChannel
 
-from features.global_chat.entrypoints.commands import after_setup, closing, cog, design, message_finder, own_messages
+from features.global_chat.entrypoints.commands import (
+    after_setup,
+    closing,
+    cog,
+    design,
+    message_finder,
+    own_messages,
+    user_settings,
+)
 
-COMMAND_MODULES: tuple[ModuleType, ...] = (cog, closing, design, message_finder, own_messages, after_setup)
+COMMAND_MODULES: tuple[ModuleType, ...] = (cog, closing, design, message_finder, own_messages, after_setup, user_settings)
 """The modules that make up the slash commands of the Global-Chat (the cog and what it hands the work to)."""
 
 

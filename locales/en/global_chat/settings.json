@@ -1,0 +1,45 @@
+{
+  "title": "### `⚙️` 🗴 Your Global-Chat settings\n<:arrow2:893217987396513853> You can use this to help protect your privacy and manage visibility settings – these apply across all servers in the global chat.",
+  "name": "**Your name in the chat:** `{name}`",
+  "name_discord": "-# This is your Discord account name.",
+  "name_nickname": "-# This is your nickname. Your account name still stands with every message.",
+  "name_locked": "-# `🔒` - The Global-Team set your nickname - you cannot change it.",
+  "name_wait": "-# `⏳` - You can change your nickname again {time}.",
+  "change": "Change nickname",
+  "reset": "Reset",
+  "on": "Enabled",
+  "off": "Disabled",
+  "profile_link": {
+    "title": "**`🔗` - Profile link**",
+    "description": "› A click on your name opens your Discord profile."
+  },
+  "status_avatar": {
+    "title": "**`🌙` - Status on your picture**",
+    "description": "› Your avatar shows whether you are online."
+  },
+  "mention_dm": {
+    "title": "**`📬` - Mention message**",
+    "description": "› You get a direct message when somebody mentions you."
+  },
+  "modal": {
+    "title": "Change nickname",
+    "label": "👤 - What would you like to be called?",
+    "description": "› Letters, numbers, spaces and . _ - ' are allowed."
+  },
+  "saved": "› `✅` - **Nickname saved:** From your next message in the Global-Chat on, you appear with your new nickname.",
+  "reset_done": "› `✅` - **Nickname reset:** You appear with your normal Discord name in the Global-Chat again.",
+  "failed": "› `⚠️` - **Saving failed:** I could not save your setting. Please try again.",
+  "problem": {
+    "too_short": "› `❌` - **Too short:** A nickname needs at least {min} characters.",
+    "too_long": "› `❌` - **Too long:** A nickname may have {max} characters at most.",
+    "characters": "› `❌` - **Characters not allowed:** Letters, numbers, spaces and . _ - ' are allowed.",
+    "no_letter": "› `❌` - **No name:** A nickname needs at least one letter or number.",
+    "forbidden": "› `❌` - **Not possible:** Discord does not allow this name.",
+    "address": "› `❌` - **No addresses:** A nickname must not be a web address.",
+    "reserved": "› `❌` - **Reserved:** This name is kept for the bot and the Global-Team.",
+    "taken": "› `❌` - **Taken:** Somebody else has this nickname already.",
+    "blocked": "› `❌` - **Not allowed:** This nickname is not permitted in the Global-Chat.",
+    "locked": "› `🔒` - **Locked:** The Global-Team set your nickname.",
+    "wait": "› `⏳` - **Too early:** You can change your nickname again {time}."
+  }
+}

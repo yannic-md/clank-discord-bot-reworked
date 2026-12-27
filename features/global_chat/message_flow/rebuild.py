@@ -2,6 +2,7 @@ from discord import Client, HTTPException, NotFound
 
 from core.db.repositories.global_chat.message_repository import MessageRecord, get_message
 from core.enums.global_chat import MessageStatus
+from features.global_chat.common.preferences import UserPreferences
 from features.global_chat.common.registry import GuildRegistry
 from features.global_chat.common.sanitize import excerpt
 from features.global_chat.common.stats import StatsService
@@ -21,9 +22,17 @@ class Rebuilder:
     """Makes a `ChatMessage` out of what is stored about a message again - for an edit (the message is shown anew), for a
     message that was not finished before a restart, and for the preview of a reply."""
 
-    def __init__(self, client: Client, registry: GuildRegistry, stats: StatsService) -> None:
-        """Create it with the parts that know the servers and their statistics."""
+    def __init__(
+        self,
+        client: Client,
+        registry: GuildRegistry,
+        stats: StatsService,
+        *,
+        preferences: UserPreferences | None = None,
+    ) -> None:
+        """Create it with the parts that know the servers, their statistics and what users chose."""
         self._client: Client = client
+        self._preferences: UserPreferences = preferences or UserPreferences()
         self._registry: GuildRegistry = registry
         self._stats: StatsService = stats
 
@@ -37,12 +46,14 @@ class Rebuilder:
                 user = None
 
         if user is None:
-            return ChatAuthor(user_id, "?", None)
-        return ChatAuthor(
-            user.id,
-            user.global_name or user.name,
-            user.display_avatar.replace(size=AUTHOR_AVATAR_PIXELS, static_format="png").url,
-            user.name,
+            return self._preferences.as_shown(ChatAuthor(user_id, "?", None))
+        return self._preferences.as_shown(
+            ChatAuthor(
+                user.id,
+                user.global_name or user.name,
+                user.display_avatar.replace(size=AUTHOR_AVATAR_PIXELS, static_format="png").url,
+                user.name,
+            )
         )
 
     @staticmethod

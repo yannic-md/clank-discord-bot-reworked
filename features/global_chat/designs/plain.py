@@ -24,12 +24,12 @@ from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.designs.shared import (
     BIG_PICTURE_KINDS,
     BLANK_LINE,
-    PROFILE_URL,
     SizedThumbnail,
     add_galleries,
     fit_title,
     link_line,
     media_references,
+    profile_url,
     reply_field,
     sender_line,
 )
@@ -39,8 +39,7 @@ from features.global_chat.previews.youtube import youtube_id, youtube_thumbnail
 from features.global_chat.safety.link_safety import host_of, registered_domain
 from features.misc.builder.formatting import format_number
 
-# what Discord does not take in the name a webhook message is sent under (the nickname system has to refuse it too, see the
-# TODO in `common.preferences`)
+# what Discord does not take in the name a webhook message is sent under (no nickname may hold it either, see `nicknames`)
 _REFUSED_IN_NAMES = re.compile(r"discord|clyde|```", re.IGNORECASE)
 _REFUSED_NAMES: frozenset[str] = frozenset({"everyone", "here"})
 _LONE_LINK = re.compile(r"https?://[^\s<>]+")
@@ -106,8 +105,8 @@ def _header(message: ChatMessage, language: SupportedLanguage) -> str:
     join: str | None = None
     if message.invite_url:
         join = translate(language, "global_chat.message.links.server", url=f"<{message.invite_url}>")
-    profile: str = PROFILE_URL.format(user_id=message.author.user_id)
-    return "-# " + " · ".join(present((join, sender_line(message, language, beside=True, profile=profile))))
+    sent_by: str = sender_line(message, language, beside=True, profile=profile_url(message))
+    return "-# " + " · ".join(present((join, sent_by)))
 
 
 def _hidden(address: str, message: ChatMessage) -> bool:

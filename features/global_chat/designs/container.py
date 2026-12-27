@@ -17,7 +17,6 @@ from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.designs.shared import (
     BIG_PICTURE_KINDS,
     BLANK_LINE,
-    PROFILE_URL,
     SizedThumbnail,
     add_galleries,
     attachment_note,
@@ -29,6 +28,7 @@ from features.global_chat.designs.shared import (
     link_line,
     media_references,
     plain_title,
+    profile_url,
     reply_field,
     reply_line,
     sender_line,
@@ -48,9 +48,10 @@ def _rank(language: SupportedLanguage) -> str:
 
 
 def _name_link(message: ChatMessage, language: SupportedLanguage) -> str:
-    """The name of the author as a link to their profile."""
+    """The name of the author as a link to their profile - or without it, if they switched that off."""
     title: str = translate(language, "global_chat.message.title", name=plain_title(neutralise_mentions(message.author.name)))
-    return f"[{title}]({PROFILE_URL.format(user_id=message.author.user_id)})"
+    profile: str | None = profile_url(message)
+    return title if profile is None else f"[{title}]({profile})"
 
 
 def _header(message: ChatMessage, language: SupportedLanguage) -> str:

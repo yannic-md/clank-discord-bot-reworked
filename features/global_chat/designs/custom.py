@@ -1,4 +1,5 @@
 import logging
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from logging import Logger
@@ -61,6 +62,7 @@ from features.global_chat.designs.shared import (
     link_blocks,
     media_references,
     plain_title,
+    profile_url,
     reply_field,
     sender_line,
     server_description,
@@ -87,6 +89,12 @@ _REPLY_HALVES: frozenset[str] = frozenset({"reply.title", "reply.text"})
 _REPLY_PLACES: frozenset[str] = _REPLY_HALVES | {"reply"}
 _NAMES: frozenset[str] = frozenset({"user.name", "user.username", "server.name", "bot.name"})
 """The placeholders for names that others chose: where an embed formats them, they are escaped."""
+# the address of the author's profile as a template writes it, and a link to it
+_PROFILE_ADDRESS: str = r"https://discord(?:app)?\.com/users/\{user\.id}"
+_LINK_WORDS: str = r"\[((?:[^\[\]]|\[[^\[\]]*])*)]"  # (the words may hold brackets of their own)
+_PROFILE_LINK: re.Pattern[str] = re.compile(_LINK_WORDS + r"\(<?(?:\{user\.profile}|" + _PROFILE_ADDRESS + r")>?\)")
+# (the placeholder alone becomes empty when it is filled in - between angle brackets it would leave those behind)
+_BARE_PROFILE: re.Pattern[str] = re.compile(r"<\{user\.profile}>|<?" + _PROFILE_ADDRESS + ">?")
 
 type ValueOf = Callable[[str], str | None]
 
@@ -143,7 +151,12 @@ def _value(name: str, message: ChatMessage, language: SupportedLanguage, *, plai
     account: str = neutralise_mentions(author.username or author.name)
     match name:
         case "user" | "user.mention":
-            return f"@{shown}" if plain else f"<@{author.user_id}>"
+            if plain:
+                return f"@{shown}"
+            # (a mention shows the Discord name and leads to the profile: not for a nickname or a switched off link)
+            if author.nicknamed or not author.profile_link:
+                return f"@{plain_title(shown)}"
+            return f"<@{author.user_id}>"
         case "user.name":
             return shown if plain else plain_title(shown)
         case "user.username":
@@ -151,7 +164,7 @@ def _value(name: str, message: ChatMessage, language: SupportedLanguage, *, plai
         case "user.id":
             return str(author.user_id)
         case "user.profile":
-            return PROFILE_URL.format(user_id=author.user_id)
+            return profile_url(message) or ""
         case "reply.title" | "reply.text":
             if message.reply is None:
                 return ""
@@ -213,6 +226,12 @@ def _values(message: ChatMessage, language: SupportedLanguage, blocks: dict[str,
         return _value(name, message, language, plain=plain)
 
     return value_of
+
+
+def _without_profile_links(text: str) -> str:
+    """A text of a template without its links to the profile of the author (they switched that off): the words of a link
+    stay."""
+    return _BARE_PROFILE.sub("", _PROFILE_LINK.sub(r"\1", text))
 
 
 def _reply_block(message: ChatMessage, language: SupportedLanguage) -> str:
@@ -460,6 +479,9 @@ def _container_message(message: ChatMessage, language: SupportedLanguage, templa
     nodes, library = template_nodes(template.data)
     if not nodes:
         raise DesignEmpty
+    if not message.author.profile_link:
+        for node in _walk(nodes):
+            node.content = _without_profile_links(node.content)
 
     counter: list[int] = [max((node.id for node in _walk(nodes)), default=0)]
 
@@ -632,14 +654,15 @@ def _embed_pictures(entry: dict[str, Any], pictures: _Pictures) -> None:
             owner.pop(key)
 
 
-def _embed_links(entry: dict[str, Any], value_of: ValueOf) -> None:
-    """Fill the addresses the title and the author of a stored embed link to; a link without one goes."""
+def _embed_links(entry: dict[str, Any], value_of: ValueOf, forbidden: str | None) -> None:
+    """Fill the addresses the title and the author of a stored embed link to; a link without one goes, and so does one to
+    `forbidden` (the profile of an author who does not want it linked)."""
     for owner in (entry, entry.get("author")):
         if not isinstance(owner, dict) or not owner.get("url"):
             continue
         written: str = str(owner["url"])
         address: str = fill("{user.profile}" if written == PROFILE_STAND_IN else written, value_of)
-        if address:
+        if address and address != forbidden:
             owner["url"] = address
         else:
             owner.pop("url")
@@ -672,6 +695,9 @@ def _embed_message(message: ChatMessage, language: SupportedLanguage, template: 
     slots: list[EmbedSlot] = embed_slots(entries)
     if template.content:
         slots.append(EmbedSlot(above, "content", MAX_MESSAGE_CONTENT))
+    if not message.author.profile_link:
+        for place in slots:
+            place.owner[place.key] = _without_profile_links(place.text)
 
     references: list[str] = _references(message, every_page=True)
     reply: str = _reply_block(message, language)
@@ -738,8 +764,9 @@ def _embed_message(message: ChatMessage, language: SupportedLanguage, template: 
         if len(text) > place.limit:
             raise DesignTooLong
         place.owner[place.key] = text
+    hidden: str | None = None if message.author.profile_link else PROFILE_URL.format(user_id=message.author.user_id)
     for number, entry in enumerate(entries):
-        _embed_links(entry, _values(message, language, finished, plain=True))
+        _embed_links(entry, _values(message, language, finished, plain=True), hidden)
         if number in quoting and str(entry.get("description") or "").strip():
             entry["description"] = f"{entry['description']}{gap}"
 
@@ -759,7 +786,7 @@ def _embed_message(message: ChatMessage, language: SupportedLanguage, template: 
     if missing:
         _append_text(embeds, missing)
     shown: list[str] = [item for item in references if is_picture(item)][:EMBED_GALLERY_MAX]
-    _add_pictures(embeds, media_target, shown, PROFILE_URL.format(user_id=message.author.user_id))
+    _add_pictures(embeds, media_target, shown, profile_url(message))
 
     content: str = str(above["content"]).strip()
     if not content and not embeds:
@@ -789,10 +816,10 @@ def _append_text(embeds: list[Embed], text: str) -> None:
     embeds.append(Embed(description=text, colour=None if last is None else last.colour))
 
 
-def _add_pictures(embeds: list[Embed], target: Embed | None, pictures: list[str], profile: str) -> None:
+def _add_pictures(embeds: list[Embed], target: Embed | None, pictures: list[str], profile: str | None) -> None:
     """Show the pictures of a message: in the embed the template put `{media}` in, else in the last one - or in an embed of
     their own if that one has a picture already. Several pictures make a gallery, which needs an address (`profile`, the
-    author's, if the embed has none)."""
+    author's, if the embed has none - `None` if that is not to be linked, see `with_pictures`)."""
     if not pictures:
         return
 
@@ -801,7 +828,8 @@ def _add_pictures(embeds: list[Embed], target: Embed | None, pictures: list[str]
     if target is None or target.image.url:
         target = Embed(colour=None if target is None else target.colour)
         embeds.append(target)
-    if len(pictures) > 1 and not target.url:
-        target.url = profile
+    address: str | None = str(target.url) if target.url else profile
+    if len(pictures) > 1 and address and not target.url:
+        target.url = address
     position: int = next(number for number, embed in enumerate(embeds) if embed is target)
-    embeds[position : position + 1] = with_pictures(target, pictures, str(target.url or ""))
+    embeds[position : position + 1] = with_pictures(target, pictures, address)

@@ -1,12 +1,35 @@
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 from sqlalchemy.dialects.mysql.dml import Insert as MySQLInsert
+from sqlalchemy.exc import IntegrityError
 
 from core.db.base import async_session
 from core.db.models.global_chat.user import GlobalChatUser
+
+
+class UserToggle(StrEnum):
+    """The settings of a user that are on or off; the values are the names of the columns."""
+
+    PROFILE_LINK = "profile_link"
+    STATUS_AVATAR = "status_avatar"
+    MENTION_DM = "mention_dm"
+
+
+@dataclass(frozen=True, slots=True)
+class UserSettings:
+    """The settings of a user; without any argument but the ID those of somebody who never changed one."""
+
+    user_id: int
+    nickname: str | None = None
+    nickname_locked: bool = False
+    nickname_changed_at: datetime | None = None
+    profile_link: bool = True
+    status_avatar: bool = True
+    mention_dm: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,11 +48,66 @@ async def list_verified_users() -> list[UserRecord]:
         return [UserRecord(row.user_id, row.verified_at, row.rules_version) for row in rows if row.verified_at is not None]
 
 
-async def list_status_avatar_opt_outs() -> list[int]:
-    """The users who do not want their online status on their picture - the Global-Chat keeps them in memory."""
+async def list_user_settings() -> list[UserSettings]:
+    """The users who changed one of their settings - the Global-Chat keeps them in memory."""
+    changed = or_(
+        GlobalChatUser.nickname.is_not(None),
+        GlobalChatUser.nickname_locked.is_(True),
+        GlobalChatUser.nickname_changed_at.is_not(None),
+        GlobalChatUser.profile_link.is_(False),
+        GlobalChatUser.status_avatar.is_(False),
+        GlobalChatUser.mention_dm.is_(False),
+    )
     async with async_session() as session:
-        rows = await session.scalars(select(GlobalChatUser.user_id).where(GlobalChatUser.status_avatar.is_(False)))
-        return list(rows)
+        rows = await session.scalars(select(GlobalChatUser).where(changed))
+        return [
+            UserSettings(
+                row.user_id,
+                row.nickname,
+                row.nickname_locked,
+                row.nickname_changed_at,
+                row.profile_link,
+                row.status_avatar,
+                row.mention_dm,
+            )
+            for row in rows
+        ]
+
+
+async def set_user_toggle(user_id: int, toggle: UserToggle, enabled: bool) -> None:
+    """Switch one of the settings of a user on or off."""
+    async with async_session() as session:
+        stmt: MySQLInsert = mysql_insert(GlobalChatUser).values({"user_id": user_id, toggle.value: enabled})
+        await session.execute(stmt.on_duplicate_key_update({toggle.value: stmt.inserted[toggle.value]}))
+        await session.commit()
+
+
+async def set_user_nickname(user_id: int, nickname: str, key: str, changed_at: datetime) -> bool:
+    """Give a user the nickname `nickname`; `False` if `key` is the one of somebody else."""
+    async with async_session() as session:
+        # the row first, without the name: an insert that updates on a duplicate would also update on a duplicate *name*,
+        # and that would be the row of somebody else
+        stmt: MySQLInsert = mysql_insert(GlobalChatUser).values(user_id=user_id)
+        await session.execute(stmt.on_duplicate_key_update(user_id=stmt.inserted.user_id))
+        try:
+            await session.execute(
+                update(GlobalChatUser)
+                .where(GlobalChatUser.user_id == user_id)
+                .values(nickname=nickname, nickname_key=key, nickname_changed_at=changed_at)
+            )
+            await session.commit()
+        except IntegrityError:
+            return False
+    return True
+
+
+async def reset_user_nickname(user_id: int) -> None:
+    """Take the nickname of a user away (when they may choose the next one stays as it was)."""
+    async with async_session() as session:
+        await session.execute(
+            update(GlobalChatUser).where(GlobalChatUser.user_id == user_id).values(nickname=None, nickname_key=None)
+        )
+        await session.commit()
 
 
 async def verify_user(user_id: int, rules_version: int, verified_at: datetime) -> None:

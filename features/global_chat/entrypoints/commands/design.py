@@ -25,7 +25,8 @@ from features.global_chat.runtime import GlobalChatRuntime, get_runtime
 
 logger: Logger = logging.getLogger("discord")
 
-PREVIEW_TIMEOUT_SECONDS: int = 300
+PREVIEW_TIMEOUT_SECONDS: int = 900
+"""How long the buttons below a preview of a design keep working (as long as in the builders)."""
 SAMPLE_LINK: str = "https://discord.com"
 CUSTOM_CHOICE: str = "custom"
 """The value of the choice for a design of the server's own (the others are the values of `MessageDesign`)."""
@@ -46,14 +47,15 @@ async def sample_message(runtime: GlobalChatRuntime, config: GuildConfig, user: 
     """A message of `user` as it would arrive from this server, in the language of the server: with a quote and a shared
     link, so that all parts of a design can be seen."""
     picture: AuthorPicture | None = await runtime.avatars.picture_of(user)
+    author: ChatAuthor = ChatAuthor(
+        user.id,
+        user.global_name or user.name,
+        user.display_avatar.replace(size=AUTHOR_AVATAR_PIXELS, static_format="png").url,
+        user.name,
+    )
     return ChatMessage(
         message_id=new_message_id(),
-        author=ChatAuthor(
-            user.id,
-            user.global_name or user.name,
-            user.display_avatar.replace(size=AUTHOR_AVATAR_PIXELS, static_format="png").url,
-            user.name,
-        ),
+        author=runtime.preferences.as_shown(author),
         content=translate(config.language, "global_chat.design.sample.text"),
         origin=runtime.stats.get(config.guild_id),
         invite_url=config.invite_url,

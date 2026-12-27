@@ -146,6 +146,10 @@
         "custom": "🎨 - Eigene Vorlage (Builder)"
       }
     },
+    "settings": {
+      "name": "einstellungen",
+      "description": "› Lege fest, wie du im Global-Chat erscheinst. 🔧"
+    },
     "rules": {
       "name": "regeln",
       "description": "› Zeigt dir das Regelwerk des Global-Chats an. 📛"

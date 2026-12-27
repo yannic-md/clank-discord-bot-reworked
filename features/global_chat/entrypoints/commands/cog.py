@@ -46,6 +46,7 @@ from features.global_chat.entrypoints.commands.own_messages import (
     delete_message,
     edit_message,
 )
+from features.global_chat.entrypoints.commands.user_settings import show_settings
 from features.global_chat.rules.rules_editor import rules_reply
 from features.global_chat.runtime import GlobalChatRuntime, get_runtime
 from features.global_chat.setup import setup_service
@@ -204,6 +205,25 @@ class GlobalChatCommands(Cog):
             await ask_custom_design(interaction)
             return
         await show_design(interaction, design)
+
+    #
+    #
+    ##                                          USER SETTINGS
+    #
+    #
+
+    @global_chat.command(
+        name=cmd("commands.global_chat.settings.name"), description=cmd("commands.global_chat.settings.description")
+    )
+    @allowed_installs(guilds=True, users=False)
+    @guild_only()
+    async def user_settings(self, interaction: Interaction) -> None:
+        """Choose how you appear in the Global-Chat: nickname, profile link, online status and mention messages.
+
+        Args:
+            interaction (Interaction): The interaction of the slash command invocation.
+        """
+        await show_settings(interaction)
 
     #
     #

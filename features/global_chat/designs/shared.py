@@ -29,7 +29,10 @@ from features.global_chat.message_flow.model import ChatMessage, InviteCard, Lin
 from features.misc.builder.formatting import format_number
 
 PROFILE_URL: str = "https://discord.com/users/{user_id}"
-"""The name of the author links to their profile."""
+"""The name of the author links to their profile (unless they switched that off, see `profile_url`)."""
+GALLERY_URL: str = "https://clank.dev"
+"""The website of the bot: the address that embeds share to be one gallery, where the profile of the author is not to be
+linked (the title of an embed that has one links there then)."""
 ATTACHMENT_SCHEME: str = "attachment://"
 BIG_PICTURE_KINDS: frozenset[str] = frozenset({"youtube", "twitch", "tiktok"})
 """Links of these kinds show their picture large below the title (it is a video); any other picture of a link stands small
@@ -40,6 +43,13 @@ BLANK_LINE: str = "\u2800"
 
 _ADDRESS: re.Pattern[str] = re.compile(r"://|www\.|discord(?:app)?\.(?:gg|com/invite)/", re.IGNORECASE)
 """What Discord makes a link of."""
+
+
+def profile_url(message: ChatMessage) -> str | None:
+    """The address the name of the author links to, `None` if they switched that off."""
+    if not message.author.profile_link:
+        return None
+    return PROFILE_URL.format(user_id=message.author.user_id)
 
 
 class SizedThumbnail(Thumbnail[LayoutView]):
@@ -296,10 +306,13 @@ def is_picture(reference: str) -> bool:
     return not urlsplit(reference).path.lower().endswith(tuple(VIDEO_EXTENSIONS))
 
 
-def with_pictures(main: Embed, references: list[str], address: str) -> list[Embed]:
+def with_pictures(main: Embed, references: list[str], address: str | None) -> list[Embed]:
     """`main` with the pictures among `references` inside: embeds that share its address (`address`, which `main` has to
-    have) are drawn by Discord as one gallery."""
+    have) are drawn by Discord as one gallery. Without an address, several pictures and `main` share `GALLERY_URL`.
+    """
     pictures: list[str] = [reference for reference in references if is_picture(reference)][:EMBED_GALLERY_MAX]
+    if address is None and len(pictures) > 1:
+        address = main.url = GALLERY_URL
     if pictures:
         main.set_image(url=pictures[0])
     embeds: list[Embed] = [main]

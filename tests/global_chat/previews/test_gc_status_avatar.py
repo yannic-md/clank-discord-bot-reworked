@@ -9,6 +9,7 @@ import pytest
 from discord import DiscordException, Status
 from PIL import Image
 
+from core.db.repositories.global_chat.user_repository import UserSettings
 from features.global_chat.common import preferences as preferences_module
 from features.global_chat.common.preferences import UserPreferences
 from features.global_chat.config import AUTHOR_AVATAR_PIXELS, STATUS_BADGE_SIZE
@@ -215,7 +216,7 @@ async def test_without_presence_or_wish_the_picture_has_no_status_on_it(reason: 
     avatars = _avatars(presences=reason != "no_intent")
     author = _author(None if reason == "no_presence" else Status.online)
     if reason == "opted_out":
-        avatars._preferences.without_status_avatar = {5}
+        avatars._preferences.settings = {5: UserSettings(5, status_avatar=False)}
 
     picture = await avatars.picture_of(author)
 
@@ -257,7 +258,8 @@ async def test_the_step_puts_the_picture_of_the_author_into_the_draft() -> None:
 
 
 async def test_who_switched_the_status_off_is_read_from_the_database(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(preferences_module, "list_status_avatar_opt_outs", AsyncMock(return_value=[7, 8]))
+    opted_out = [UserSettings(7, status_avatar=False), UserSettings(8, status_avatar=False)]
+    monkeypatch.setattr(preferences_module, "list_user_settings", AsyncMock(return_value=opted_out))
     preferences = UserPreferences()
     assert preferences.wants_status_avatar(7)  # (nothing loaded: everybody has it)
 

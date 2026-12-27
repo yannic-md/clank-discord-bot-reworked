@@ -124,6 +124,14 @@ RULES_EMBED_MAX_COUNT: int = 7  # embeds rules made of embeds may have (a messag
 RULES_EDITOR_TIMEOUT_SECONDS: float = 900.0  # how long the buttons that replace the rules keep working
 VERIFICATION_TIMEOUT_SECONDS: float = 600.0  # how long the prompt for the first message waits for an answer
 
+# The settings of a user (`/global-chat settings`)
+NICKNAME_MIN_LENGTH: int = 2
+NICKNAME_CHANGE_WAIT_DAYS: int = 7  # between two nicknames of a user (ranks will shorten it, see `UserPreferences`)
+NICKNAME_RESERVED_PARTS: tuple[str, ...] = ("clank", "globalchat", "globalteam")  # names that make a user look like staff
+# ... and those none of its words may be
+NICKNAME_RESERVED_WORDS: frozenset[str] = frozenset({"system", "admin", "administrator", "moderator"})
+SETTINGS_TIMEOUT_SECONDS: float = 900.0  # how long the buttons of the settings keep working (as long as in the builders)
+
 # Mentions, replies, edits and deletes
 MENTION_DM_COOLDOWN_SECONDS: float = (
     30.0  # a user is told about a mention at most this often (so nobody can be flooded with DMs)
