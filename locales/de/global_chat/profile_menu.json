@@ -1,0 +1,58 @@
+{
+  "title": "## `✨` - Server-Profil\n<:arrow2:893217987396513853> Hier kannst du deinen Server im Global-Chat etwas personalisieren, in dem du kleine Design-Elemente änderst oder Privatsphäreeinstellungen bearbeitest.",
+  "change": "Ändern",
+  "reset": "Zurücksetzen",
+  "description": {
+    "title": "### `📝` - Server-Beschreibung",
+    "shown": "<:arrow1:893218080090640455>**Angezeigt wird:** `{text}`",
+    "own": "-# › Deine eigene Beschreibung - sie steht unter dem Servernamen in euren Nachrichten.",
+    "discord": "-# › Die Beschreibung, die du über Discord in den Einstellungen festgelegt hast.",
+    "none": "› Es wird keine Beschreibung angezeigt.",
+    "saved": "› `✅` - **Beschreibung wurde gespeichert:** Die Beschreibung ist ab sofort zu sehen.",
+    "removed": "› `🗑️` - **Beschreibung wurde gelöscht:** Die Beschreibung wurde entfernt und ist nicht mehr zu sehen.",
+    "delete": "Löschen",
+    "problems": {
+      "too_long": "› `❌` - **Beschreibung ist zu lang:** Höchstens {limit} Zeichen sind möglich.",
+      "special": "› `❌` - **Beschreibung ist nicht erlaubt:** Keine Erwähnungen, Server-Emojis oder Zeitangaben.",
+      "link": "› `❌` - **Beschreibung ist nicht erlaubt:** Links und Einladungen haben in der Beschreibung nichts zu suchen.",
+      "blocked": "› `❌` - **Beschreibung wurde abgelehnt:** Dieser Text darf im Global-Chat nicht stehen."
+    },
+    "modal": {
+      "title": "Beschreibung ändern",
+      "label": "📝 ~ Worum geht es auf eurem Server?",
+      "description": "› Eine Zeile und ohne Links oder Erwähnungen.",
+      "placeholder": "Bei uns gibt es.."
+    }
+  },
+  "identity": {
+    "title": "### `🤖` - Webhook Name & Avatar",
+    "name": "<:arrow1:893218080090640455>**Name im Global-Chat:** `{name}`",
+    "local": "-# › So erscheinen die Nachrichten der anderen Server bei euch. Nicht wirksam für das Nachrichten-Design \"Chat-Nachricht\".",
+    "saved": "› `✅` - **Webhook wurde gespeichert:** Name und Avatar deiner Webhook sind nach der nächsten Global-Chat Nachricht überarbeitet.",
+    "removed": "› `↩️` - **Webhook wurde zurückgesetzt:** Es gelten wieder der Standard-Name und Avatar des Bots.",
+    "problems": {
+      "name_too_long": "› `❌` - **Webhook Name ist zu lang:** Höchstens {limit} Zeichen sind möglich.",
+      "name_forbidden": "› `❌` - **Webhook Name ist nicht erlaubt:** Discord lässt diesen Namen nicht zu (z.B. mit „discord“ oder „clyde“).",
+      "not_a_picture": "› `❌` - **Kein Bild:** Lade ein PNG, JPG, GIF oder WEBP hoch.",
+      "picture_too_large": "› `❌` - **Zu groß:** Das Bild darf höchstens 10 MB haben.",
+      "refused": "› `❌` - **Nicht geändert:** Discord hat die Änderung abgelehnt. Ist der Chat defekt, verbinde den Kanal neu."
+    },
+    "modal": {
+      "title": "Name & Avatar ändern",
+      "name": {
+        "label": "🤖 ~ Wie lautet der Name?"
+      },
+      "picture": {
+        "label": "🖼️ ~ Lade den neuen Avatar hoch..",
+        "description": "› PNG, JPG, GIF oder WEBP."
+      }
+    }
+  },
+  "invite": {
+    "title": "**`📍` - Server beitreten**",
+    "shown": "› User können über den Beitreten-Link auf diesen Server kommen.",
+    "hidden": "› Andere Server bekommen keinen Beitreten-Link zu euch.",
+    "on": "Aktiviert",
+    "off": "Deaktiviert"
+  }
+}

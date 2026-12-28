@@ -26,7 +26,8 @@ from features.global_chat.common.ids import new_message_id, utc_now
 from features.global_chat.common.preferences import UserPreferences
 from features.global_chat.common.registry import GuildConfig, GuildRegistry
 from features.global_chat.common.sanitize import message_text, ping_only
-from features.global_chat.common.stats import StatsService
+from features.global_chat.common.server_profile import shown_invite, shown_server
+from features.global_chat.common.stats import ServerStats, StatsService
 from features.global_chat.config import (
     AUTHOR_AVATAR_PIXELS,
     HINT_COOLDOWN_SECONDS,
@@ -248,8 +249,8 @@ class MessagePipeline:
             message_id=message_id,
             author=author,
             content=draft.content,
-            origin=self._stats.get(config.guild_id),
-            invite_url=config.invite_url,
+            origin=shown_server(config, self._stats.get(config.guild_id)),
+            invite_url=shown_invite(config, self._stats.get(config.guild_id)),
             files=tuple(draft.files),
             media_urls=tuple(draft.media_urls),
             link_media=linked_media(draft.attachments),
@@ -411,12 +412,13 @@ class MessagePipeline:
             )
         )
         origin_config: GuildConfig | None = self._registry.get(record.origin_guild_id) if record.origin_guild_id else None
+        origin_stats: ServerStats | None = self._stats.get(record.origin_guild_id) if record.origin_guild_id else None
         chat: ChatMessage = ChatMessage(
             message_id=record.id,
             author=author,
             content=record.content,
-            origin=self._stats.get(record.origin_guild_id) if record.origin_guild_id else None,
-            invite_url=origin_config.invite_url if origin_config is not None else None,
+            origin=shown_server(origin_config, origin_stats),
+            invite_url=shown_invite(origin_config, origin_stats),
             media_urls=tuple(str(item["url"]) for item in record.attachments or () if item.get("url")),
             link_media=linked_media(record.attachments),
             follows_author=continues(await self._store.message_before(record.id), record),

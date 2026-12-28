@@ -17,6 +17,7 @@ from features.global_chat.designs.shared import (
     BLANK_LINE,
     attachment_note,
     avatar_reference,
+    description_line,
     files_to_upload,
     has_status_avatar,
     link_blocks,
@@ -25,7 +26,6 @@ from features.global_chat.designs.shared import (
     reply_field,
     reply_line,
     sender_line,
-    server_description,
     server_footer,
     shared_cards,
     with_pictures,
@@ -63,7 +63,7 @@ def render_classic(message: ChatMessage, language: SupportedLanguage) -> Outgoin
         main.set_thumbnail(url=avatar)
     origin = message.origin
     if origin is not None:
-        footer: str = f"{server_footer(origin, language)}\n{server_description(language)}"
+        footer: str = "\n".join(present((server_footer(origin, language), description_line(origin, language))))
         main.set_footer(text=footer, icon_url=origin.icon_url)
 
     links: list[str] = []

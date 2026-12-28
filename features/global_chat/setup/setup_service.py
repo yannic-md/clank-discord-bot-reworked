@@ -12,6 +12,7 @@ from core.db.repositories.global_chat.guild_repository import (
     GuildRecord,
     delete_guild,
     get_guild,
+    get_guild_webhook_avatar,
     save_guild,
     set_guild_status,
 )
@@ -26,6 +27,7 @@ from features.global_chat.common.permissions import SETUP_PERMISSIONS, missing_p
 from features.global_chat.common.registry import GuildConfig
 from features.global_chat.setup.chat_webhook import find_or_create_chat_webhook
 from features.global_chat.setup.invites import ensure_invite
+from features.global_chat.setup.webhook_identity import WebhookIdentity
 from features.misc.builder.webhook import WEBHOOK_LIMIT_ERROR_CODE
 
 if TYPE_CHECKING:  # pragma: no cover  (the runtime imports this module: the import is only for the types)
@@ -139,8 +141,17 @@ async def set_up(runtime: GlobalChatRuntime, guild: Guild, channel: object) -> S
 
     bot_user = runtime.client.user
     assert bot_user is not None
+    previous: GuildConfig | None = runtime.registry.get(guild.id)
+    identity: WebhookIdentity = WebhookIdentity()
+    if previous is not None:
+        identity = WebhookIdentity(previous.webhook_name, await get_guild_webhook_avatar(guild.id))
     try:
-        webhook: Webhook = await find_or_create_chat_webhook(webhook_channel, bot_user)
+        webhook: Webhook = await find_or_create_chat_webhook(
+            webhook_channel,
+            bot_user,
+            known_id=previous.webhook_id if previous is not None else None,
+            identity=identity,
+        )
     except Forbidden:
         return SetupResult(SetupOutcome.WEBHOOK_FORBIDDEN)
     except HTTPException as error:
@@ -148,7 +159,6 @@ async def set_up(runtime: GlobalChatRuntime, guild: Guild, channel: object) -> S
             return SetupResult(SetupOutcome.WEBHOOK_LIMIT)
         raise
 
-    previous: GuildConfig | None = runtime.registry.get(guild.id)
     if previous is not None:
         await unpin_lock_message(runtime.client, previous)  # (setting the chat up opens it)
     invite_code: str | None = await ensure_invite(
@@ -169,6 +179,7 @@ async def set_up(runtime: GlobalChatRuntime, guild: Guild, channel: object) -> S
     runtime.threads.track(config, thread)
     config = runtime.registry.get(guild.id) or config  # (the lock of the thread is part of it now)
     runtime.server_connected(guild)
+    await runtime.stats.load_description(guild.id)  # (before the announcement, which shows it)
 
     # The old webhook goes last: Discord reports its deletion (`on_webhooks_update`), and by then the chat must be where it
     # is now - else that report would find the old channel still connected and break the server (a thread of the same

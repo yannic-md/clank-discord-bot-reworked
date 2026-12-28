@@ -32,7 +32,7 @@ AVATAR_URL = "https://cdn/alice.png"
 ICON_URL = "https://cdn/icon.png"
 MESSAGE: ChatMessage = chat_message(
     author=ChatAuthor(5, "Alice", AVATAR_URL, "alice.01"),
-    origin=ServerStats(1, "Cool Server", ICON_URL, 1234, 3, None, 55),
+    origin=ServerStats(1, "Cool Server", ICON_URL, 1234, 3, "All about games", 55),
     reply=ReplyPreview("Bob", "Who is in?"),
     cards=(LinkCard("https://example.com/p", "A page", "link"),),
     bot=BotIdentity(99, "Clank"),
@@ -69,7 +69,7 @@ def _expected(name: str, language: SupportedLanguage, plain: bool) -> str:
         "server.members": _number(language, 1234),
         "server.online": "55",
         "server.bots": "3",
-        "server.description": t("server_description_placeholder"),
+        "server.description": "› All about games",
         "message": "Hello world",
         "sent_by": sent_by.replace("`", "") if plain else sent_by,
         "reply.title": reply_title,

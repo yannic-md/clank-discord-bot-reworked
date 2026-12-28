@@ -1,8 +1,8 @@
 import contextlib
 from typing import Any
 
-from discord import ButtonStyle, HTTPException, Interaction
-from discord.ui import Button
+from discord import ButtonStyle, Colour, HTTPException, Interaction
+from discord.ui import Button, Container, TextDisplay
 
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
@@ -21,6 +21,11 @@ def screen_button(
 def back_button(language: SupportedLanguage, callback: Callback) -> Button[Any]:
     """The button that leads back to the overview of a menu."""
     return screen_button(translate(language, "global_chat.menu.back"), callback, emoji="◀️")
+
+
+def notice_box(text: str, *, done: bool) -> Container:
+    """What just happened: green if it was carried out, else orange."""
+    return Container(TextDisplay(text), accent_colour=Colour.green() if done else Colour.orange())
 
 
 async def replace_screen(interaction: Interaction, reply: dict[str, Any], *, fresh: bool = False) -> None:

@@ -1,0 +1,58 @@
+{
+  "title": "## `✨` - Server profile\n<:arrow2:893217987396513853> Here you can personalise your server in the Global-Chat a little, by changing small design elements or editing privacy settings.",
+  "change": "Change",
+  "reset": "Reset",
+  "description": {
+    "title": "### `📝` - Server description",
+    "shown": "<:arrow1:893218080090640455>**Shown:** `{text}`",
+    "own": "-# › Your own description - it stands below the server name in your messages.",
+    "discord": "-# › The description you set in the settings of Discord.",
+    "none": "› No description is shown.",
+    "saved": "› `✅` - **Description saved:** The description is shown from now on.",
+    "removed": "› `🗑️` - **Description deleted:** The description was removed and is not shown any more.",
+    "delete": "Delete",
+    "problems": {
+      "too_long": "› `❌` - **Description too long:** At most {limit} characters are possible.",
+      "special": "› `❌` - **Description not allowed:** No mentions, server emojis or timestamps.",
+      "link": "› `❌` - **Description not allowed:** Links and invites do not belong in the description.",
+      "blocked": "› `❌` - **Description refused:** This text may not stand in the Global-Chat."
+    },
+    "modal": {
+      "title": "Change the description",
+      "label": "📝 ~ What is your server about?",
+      "description": "› One line, without links or mentions.",
+      "placeholder": "Here you find.."
+    }
+  },
+  "identity": {
+    "title": "### `🤖` - Webhook name & avatar",
+    "name": "<:arrow1:893218080090640455>**Name in the Global-Chat:** `{name}`",
+    "local": "-# › This is how the messages of other servers appear on yours. No effect on the message design \"Normal chat-message\".",
+    "saved": "› `✅` - **Webhook saved:** The name and avatar of your webhook are updated with the next Global-Chat message.",
+    "removed": "› `↩️` - **Webhook reset:** The default name and the avatar of the bot apply again.",
+    "problems": {
+      "name_too_long": "› `❌` - **Webhook name too long:** At most {limit} characters are possible.",
+      "name_forbidden": "› `❌` - **Webhook name not allowed:** Discord does not allow this name (e.g. with “discord” or “clyde”).",
+      "not_a_picture": "› `❌` - **No picture:** Upload a PNG, JPG, GIF or WEBP.",
+      "picture_too_large": "› `❌` - **Too large:** The picture may have at most 10 MB.",
+      "refused": "› `❌` - **Not changed:** Discord refused the change. If the chat is broken, connect the channel again."
+    },
+    "modal": {
+      "title": "Change name & avatar",
+      "name": {
+        "label": "🤖 ~ What is the name?"
+      },
+      "picture": {
+        "label": "🖼️ ~ Upload the new avatar..",
+        "description": "› PNG, JPG, GIF or WEBP."
+      }
+    }
+  },
+  "invite": {
+    "title": "**`📍` - Join server**",
+    "shown": "› Users can join this server through the join link.",
+    "hidden": "› Other servers get no join link to yours.",
+    "on": "Enabled",
+    "off": "Disabled"
+  }
+}

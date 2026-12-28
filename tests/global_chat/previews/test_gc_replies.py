@@ -156,7 +156,8 @@ async def test_a_message_is_rebuilt_with_its_server_its_media_and_the_quote_of_i
 async def test_a_message_without_reply_parent_or_author_is_rebuilt_with_what_there_is(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    rebuilder = Rebuilder(_client({5: _user()}), GuildRegistry(), MagicMock())
+    uncounted = MagicMock(get=MagicMock(return_value=None))
+    rebuilder = Rebuilder(_client({5: _user()}), GuildRegistry(), uncounted)
     monkeypatch.setattr(rebuild_module, "get_message", AsyncMock(return_value=None))
 
     plain = await rebuilder.chat(_record(origin_guild_id=None), with_reply=True)

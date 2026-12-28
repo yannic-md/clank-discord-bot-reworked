@@ -60,7 +60,7 @@ class World:
         connect(self.runtime_stub, 2, 20, language=GERMAN, design=classic)
         connect(self.runtime_stub, 3, 30, language=ENGLISH, design=classic)
         self.stats = MagicMock()
-        self.stats.get.return_value = ServerStats(1, "Home", None, 100, 2, None)
+        self.stats.get.return_value = ServerStats(1, "Home", None, 100, 2, "About us")
         self.store = MessageStore()
         self.client = MagicMock()
         self.client.user = SimpleNamespace(id=4242, name="Clank")
@@ -117,6 +117,19 @@ async def test_a_message_is_sent_to_every_server_and_its_original_is_deleted_aft
     assert world.store._distributed == [record.id]
 
 
+@pytest.mark.parametrize("community", [False, True])
+async def test_a_server_that_did_not_choose_gives_its_invite_only_as_a_community_server(
+    world: World, community: bool
+) -> None:
+    connect(world, 1, 10, design=MessageDesign.CLASSIC, invite_public=None)
+    world.stats.get.return_value = ServerStats(1, "Home", None, 100, 2, None, community=community)
+
+    await _handle(world, make_message(content="hello"))
+
+    by_guild = {job.guild_id: job.payload for job in world.sender.delivered}
+    assert ("Join Server" in by_guild[1].embeds[0].fields[0].value) is community
+
+
 async def test_the_message_is_rendered_once_per_language_and_never_pings(world: World) -> None:
     await _handle(world, make_message(content="hi @everyone"))
 
@@ -126,8 +139,7 @@ async def test_the_message_is_rendered_once_per_language_and_never_pings(world: 
     (embed,) = by_guild[1].embeds
     assert (by_guild[1].username, by_guild[1].avatar_url) == (None, None)  # the webhook keeps its own name and picture
     assert embed.title == "`👤` › Alice"
-    description = translate(ENGLISH, "global_chat.message.server_description_placeholder")
-    assert embed.footer.text == f"Home (👥100 - 🤖2)\n{description}"
+    assert embed.footer.text == "Home (👥100 - 🤖2)\n› About us"
     assert "everyone" in embed.description  # the text is there, without the ping
     assert "@everyone" not in embed.description
     assert embed.fields[0].value.startswith("[`📍` Join Server](https://discord.gg/abc)")  # the invite of the server

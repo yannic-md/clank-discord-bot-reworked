@@ -15,6 +15,7 @@ from features.global_chat.entrypoints.commands import (
     message_finder,
     my_messages,
     own_messages,
+    profile_menu,
     user_settings,
 )
 
@@ -29,6 +30,7 @@ COMMAND_MODULES: tuple[ModuleType, ...] = (
     own_messages,
     after_setup,
     user_settings,
+    profile_menu,
 )
 """The modules behind the commands of the Global-Chat (the cog only hands the work to them)."""
 

@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from discord import ButtonStyle, ChannelType, Colour, TextChannel
 from discord.app_commands import Command
-from discord.ui import Button, Container, TextDisplay
+from discord.ui import ActionRow, Button, Container, TextDisplay
 
 from core.enums.global_chat import GuildStatus, MessageDesign
 from core.enums.language import SupportedLanguage
@@ -55,6 +55,10 @@ def _buttons(view: Any) -> list[Button[Any]]:
     return [item for item in view.walk_children() if isinstance(item, Button)]
 
 
+def _rows(view: Any) -> list[ActionRow[Any]]:
+    return [item for item in view.walk_children() if isinstance(item, ActionRow)]
+
+
 def _button(view: Any, label: str) -> Button[Any]:
     found = [button for button in _buttons(view) if button.label == label]
     assert len(found) == 1, label
@@ -97,6 +101,8 @@ def test_the_command_is_for_admins_only_and_offers_every_action() -> None:
     (action,) = command.parameters
     assert (action.name, action.required) == ("action", False)
     assert [choice.value for choice in action.choices] == [member.value for member in AdminAction]
+    # (the profile right after connecting, and what takes the chat away at the very end)
+    assert [choice.value for choice in action.choices] == ["connect", "profile", "design", "open", "close", "disconnect"]
 
 
 async def test_the_command_runs_the_chosen_action_or_shows_the_overview(runtime: Any) -> None:
@@ -116,11 +122,16 @@ async def test_a_server_that_is_not_connected_can_only_be_connected(runtime: Any
     assert _text("not_connected") in _shown(view)
     assert [(button.label, button.disabled) for button in _buttons(view)] == [
         (_text("buttons.connect"), False),
-        (_text("buttons.design"), True),
         (_text("buttons.close"), True),
         (_text("buttons.disconnect"), True),
+        (_text("buttons.profile"), True),
+        (_text("buttons.design"), True),
     ]
     assert _button(view, _text("buttons.connect")).style is ButtonStyle.success  # the way to get started
+    assert [[cast(Button[Any], button).label for button in row.children] for row in _rows(view)] == [
+        [_text("buttons.connect"), _text("buttons.close"), _text("buttons.disconnect")],
+        [_text("buttons.profile"), _text("buttons.design")],  # how the server shows up - in a row of its own, below
+    ]
 
 
 async def test_the_overview_of_a_connected_server_names_channel_state_and_design(runtime: Any) -> None:

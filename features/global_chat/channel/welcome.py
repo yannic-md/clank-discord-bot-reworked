@@ -35,6 +35,7 @@ from features.global_chat.common.ids import new_message_id, utc_now
 from features.global_chat.common.permissions import bot_invite_url
 from features.global_chat.common.registry import GuildConfig, GuildRegistry
 from features.global_chat.common.sanitize import neutralise_mentions, shorten
+from features.global_chat.common.server_profile import shown_invite, shown_server
 from features.global_chat.common.stats import ServerStats, StatsService
 from features.global_chat.config import INTRO_ACCENT_COLOUR, WELCOME_ACCENT_COLOUR, WELCOME_AWAY_HOURS
 from features.global_chat.delivery.engine import DeliveryQueue
@@ -215,7 +216,8 @@ class WelcomeService:
         jobs: list[DeliveryJob] = []
         for target in self._registry.active():
             payload: OutgoingMessage = payloads.setdefault(
-                target.language, welcome_message(target.language, stats, name, config.invite_url)
+                target.language,
+                welcome_message(target.language, shown_server(config, stats), name, shown_invite(config, stats)),
             )
             jobs.append(DeliveryJob(target.guild_id, message_id, DeliveryAction.SEND, QueuePriority.SERVER_JOIN, payload))
 

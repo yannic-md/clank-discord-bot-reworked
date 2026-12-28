@@ -542,6 +542,7 @@ async def test_members_and_changes_of_a_server_reach_the_statistics(cog: Any) ->
     cog.runtime.stats.member_joined.assert_called_once_with(member)
     cog.runtime.stats.member_left.assert_called_once_with(member)
     cog.runtime.stats.refresh.assert_called_once_with(guild)
+    cog.runtime.stats.load_description.assert_awaited_once_with(1)
 
 
 # noinspection PyUnresolvedReferences

@@ -32,7 +32,7 @@ from features.global_chat.safety.cooldown import KeyedCooldown, MessageCooldowns
 from tests.global_chat.queue_support import ManualClock
 
 GERMAN, ENGLISH = SupportedLanguage.GERMAN, SupportedLanguage.ENGLISH
-DESCRIPTION = translate(ENGLISH, "global_chat.message.server_description_placeholder")
+DESCRIPTION = "About us"
 
 
 #
@@ -200,7 +200,7 @@ def test_the_quote_of_a_reply_is_one_plain_short_line() -> None:
 
 
 def _stats(*, icon: str | None = "https://cdn/icon.png", bots: int | None = 3) -> ServerStats:
-    return ServerStats(1, "Cool *Server*", icon, 1234, bots, None)
+    return ServerStats(1, "Cool *Server*", icon, 1234, bots, DESCRIPTION)
 
 
 def _message(**fields: Any) -> ChatMessage:
@@ -262,7 +262,7 @@ def test_what_makes_a_text_plain_does_not_take_the_mark_away_that_makes_everyone
         author=ChatAuthor(5, "@everyone <@&7>", None), origin=ServerStats(1, "@here <@3>", None, 5, None, None)
     )
     assert data["title"] == f"`👤` › {no_ping}everyone @role"  # (the name of the author)
-    assert data["footer"]["text"] == f"{no_ping}here @user (👥5)\n{DESCRIPTION}"  # (the name of the server)
+    assert data["footer"]["text"] == f"{no_ping}here @user (👥5)"  # (the name of the server, which says nothing)
     assert data["fields"][0]["value"].endswith(f"Message sent by `{no_ping}everyone @role`")  # (no account name: the name)
 
 
@@ -287,7 +287,7 @@ def test_a_message_is_an_embed_with_the_user_as_title_the_server_in_the_footer_a
         "color": 0x778CA3,
         "thumbnail": {"url": "https://cdn/alice.png"},
         "author": {"name": "Rangname 🗴 Level - 5", "icon_url": "https://i.imgur.com/eE65hzq.png"},  # placeholder values
-        "footer": {"text": f"Cool *Server* (👥1,234 - 🤖3)\n{DESCRIPTION}", "icon_url": "https://cdn/icon.png"},
+        "footer": {"text": f"Cool *Server* (👥1,234 - 🤖3)\n› {DESCRIPTION}", "icon_url": "https://cdn/icon.png"},
         "fields": [
             {
                 "name": "\u2800\u2800",
@@ -299,8 +299,7 @@ def test_a_message_is_an_embed_with_the_user_as_title_the_server_in_the_footer_a
     german = render_classic(_message(), GERMAN).embeds[0].to_dict()
     assert german["fields"][0]["value"].endswith("\n-# › Nachricht gesendet von `alice_01`")
     assert german["author"]["name"] == "Rangname 🗴 Level - 5"
-    described = translate(GERMAN, "global_chat.message.server_description_placeholder")
-    assert german["footer"]["text"] == f"Cool *Server* (👥1.234 - 🤖3)\n{described}"
+    assert german["footer"]["text"] == f"Cool *Server* (👥1.234 - 🤖3)\n› {DESCRIPTION}"  # (as the server wrote it)
 
 
 def test_a_message_without_avatar_server_invites_or_account_name_is_just_the_text() -> None:
@@ -312,7 +311,7 @@ def test_a_message_without_avatar_server_invites_or_account_name_is_just_the_tex
     assert sent_by["value"] == "-# › Message sent by `Al*ice'`"  # the name of the user stands in; no backtick ends the code
 
     (without_icon,) = _embeds(origin=_stats(icon=None), invite_url=None)
-    assert without_icon["footer"] == {"text": f"Cool *Server* (👥1,234 - 🤖3)\n{DESCRIPTION}"}
+    assert without_icon["footer"] == {"text": f"Cool *Server* (👥1,234 - 🤖3)\n› {DESCRIPTION}"}
     assert without_icon["fields"][0]["value"] == "-# › Message sent by `alice_01`"  # no invite: no link
 
 

@@ -31,6 +31,9 @@ class GuildRecord:
     closed_message_id: int | None = None
     design: MessageDesign = MessageDesign.CONTAINER
     custom_template: dict[str, Any] | None = None
+    description: str | None = None
+    invite_public: bool | None = None
+    webhook_name: str | None = None
 
 
 def _record(row: GlobalChatGuild) -> GuildRecord:
@@ -50,6 +53,9 @@ def _record(row: GlobalChatGuild) -> GuildRecord:
         row.closed_message_id,
         row.design,
         row.custom_template,
+        row.description,
+        row.invite_public,
+        row.webhook_name,
     )
 
 
@@ -183,6 +189,41 @@ async def set_guild_topic_template(guild_id: int, template: str | None) -> None:
             update(GlobalChatGuild).where(GlobalChatGuild.guild_id == guild_id).values(topic_template=template)
         )
         await session.commit()
+
+
+async def set_guild_description(guild_id: int, description: str | None) -> None:
+    """Store what a server says about itself (`None`: never touched, empty: deleted - nothing is shown then)."""
+    async with async_session() as session:
+        await session.execute(
+            update(GlobalChatGuild).where(GlobalChatGuild.guild_id == guild_id).values(description=description)
+        )
+        await session.commit()
+
+
+async def set_guild_invite_public(guild_id: int, public: bool) -> None:
+    """Store whether the admins let the other servers have the invite of the server."""
+    async with async_session() as session:
+        await session.execute(
+            update(GlobalChatGuild).where(GlobalChatGuild.guild_id == guild_id).values(invite_public=public)
+        )
+        await session.commit()
+
+
+async def set_guild_webhook_identity(guild_id: int, name: str | None, avatar: bytes | None) -> None:
+    """Store the name and the picture the server gave the webhook of its chat (`None`: those of the bot)."""
+    async with async_session() as session:
+        await session.execute(
+            update(GlobalChatGuild)
+            .where(GlobalChatGuild.guild_id == guild_id)
+            .values(webhook_name=name, webhook_avatar=avatar)
+        )
+        await session.commit()
+
+
+async def get_guild_webhook_avatar(guild_id: int) -> bytes | None:
+    """The picture the server gave the webhook of its chat, `None` if it has that of the bot."""
+    async with async_session() as session:
+        return await session.scalar(select(GlobalChatGuild.webhook_avatar).where(GlobalChatGuild.guild_id == guild_id))
 
 
 async def delete_guild(guild_id: int) -> bool:

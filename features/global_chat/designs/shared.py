@@ -117,10 +117,11 @@ def server_footer(
     return translate(language, f"global_chat.message.{section}.with_bots", server=shown, members=members, bots=bots)
 
 
-def server_description(language: SupportedLanguage) -> str:
-    """The line below the name of a server that says what it is about."""
-    # TODO(server description, #31): a server cannot write one yet, every server shows the same placeholder.
-    return translate(language, "global_chat.message.server_description_placeholder")
+def description_line(stats: ServerStats, language: SupportedLanguage) -> str | None:
+    """The line below the name of a server that says what it is about, `None` while there is nothing to say."""
+    if not stats.description:
+        return None
+    return translate(language, "global_chat.message.server_description", text=stats.description)
 
 
 def server_name(stats: ServerStats) -> str:

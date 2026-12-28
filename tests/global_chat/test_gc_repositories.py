@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Any
 
@@ -519,6 +520,41 @@ async def test_the_design_of_a_server_is_stored(monkeypatch: pytest.MonkeyPatch)
     assert statement.startswith("UPDATE global_chat_guild SET design=")
     assert compiled(session.statements[0]).params["design"] is MessageDesign.CLASSIC
     assert session.commits == 1
+
+
+@pytest.mark.parametrize(
+    ("store", "values"),
+    [
+        (lambda: guild_repository.set_guild_description(1, "All about games"), {"description": "All about games"}),
+        (lambda: guild_repository.set_guild_invite_public(1, False), {"invite_public": False}),
+        (
+            lambda: guild_repository.set_guild_webhook_identity(1, "Relay", b"picture"),
+            {"webhook_name": "Relay", "webhook_avatar": b"picture"},
+        ),
+    ],
+)
+async def test_the_profile_of_a_server_is_stored(
+    monkeypatch: pytest.MonkeyPatch, store: Callable[[], Awaitable[None]], values: dict[str, object]
+) -> None:
+    session = use_session(monkeypatch, guild_repository, FakeSession())
+
+    await store()
+
+    assert sql(session.statements[0]).startswith("UPDATE global_chat_guild SET ")
+    params = compiled(session.statements[0]).params
+    assert {name: params[name] for name in values} == values
+    assert session.commits == 1
+
+
+async def test_the_picture_of_a_webhook_is_only_loaded_when_asked_for(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = use_session(monkeypatch, guild_repository, FakeSession(scalar_result=b"picture"))
+
+    assert await guild_repository.get_guild_webhook_avatar(1) == b"picture"
+    assert sql(session.statements[0]).startswith("SELECT global_chat_guild.webhook_avatar ")
+
+    session = use_session(monkeypatch, guild_repository, FakeSession(scalars_result=[_guild_row()]))
+    await guild_repository.list_guilds()
+    assert "webhook_avatar" not in sql(session.statements[0])
 
 
 async def test_the_users_who_changed_a_setting_are_listed_with_their_settings(monkeypatch: pytest.MonkeyPatch) -> None:

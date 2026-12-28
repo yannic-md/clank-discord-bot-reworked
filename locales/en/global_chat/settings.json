@@ -1,6 +1,6 @@
 {
   "title": "### `⚙️` 🗴 Your Global-Chat settings\n<:arrow2:893217987396513853> You can use this to help protect your privacy and manage visibility settings – these apply across all servers in the global chat.",
-  "name": "**Your name in the chat:** `{name}`",
+  "name": "<:arrow1:893218080090640455>**Your name in the chat:** `{name}`",
   "name_discord": "-# This is your Discord account name.",
   "name_nickname": "-# This is your nickname. Your account name still stands with every message.",
   "name_locked": "-# `🔒` - The Global-Team set your nickname - you cannot change it.",

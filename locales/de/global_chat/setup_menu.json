@@ -12,7 +12,8 @@
   "buttons": {
     "connect": "Kanal verbinden",
     "change": "Kanal ändern",
-    "design": "Design wählen",
+    "design": "Nachrichten-Design",
+    "profile": "Server-Profil",
     "open": "Öffnen",
     "close": "Schließen",
     "disconnect": "Trennen"

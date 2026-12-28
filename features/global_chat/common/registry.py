@@ -41,6 +41,13 @@ class GuildConfig:
     """How the messages of the chat look on this server (`/global-chat-setup`)."""
     customs: Mapping[SupportedLanguage, CustomTemplate] = field(default_factory=dict, hash=False)
     """The templates of the server's own design, one for every language it has built one for."""
+    description: str | None = None
+    """What the server says about itself: `None` while its admins never touched it (what Discord says stands in then),
+    empty once they deleted it (see `server_profile`)."""
+    invite_public: bool | None = None
+    """What the admins chose about the invite of the server, `None` while they did not (see `server_profile`)."""
+    webhook_name: str | None = None
+    """The name the server gave the webhook of its chat, `None` for that of the bot."""
 
     @property
     def custom(self) -> CustomTemplate | None:
@@ -72,8 +79,9 @@ class GuildConfig:
         return self.channel_id if self.parent_channel_id is not None else None
 
     @property
-    def invite_url(self) -> str | None:
-        """The permanent invite of the server."""
+    def stored_invite_url(self) -> str | None:
+        """The permanent invite of the server, also of one that hides it. What the other servers may see of it is
+        `server_profile.shown_invite`."""
         return f"https://discord.gg/{self.invite_code}" if self.invite_code else None
 
 
@@ -94,6 +102,9 @@ def _config(record: GuildRecord, language: SupportedLanguage) -> GuildConfig:
         closed_message_id=record.closed_message_id,
         design=record.design,
         customs=templates_from_data(record.custom_template),
+        description=record.description,
+        invite_public=record.invite_public,
+        webhook_name=record.webhook_name,
     )
 
 
@@ -235,6 +246,32 @@ class GuildRegistry:
 
         changed: GuildConfig = replace(config, invite_code=invite_code)
         self._guilds[guild_id] = changed
+        self._active = None
+        return changed
+
+    def set_description(self, guild_id: int, description: str | None) -> GuildConfig | None:
+        """The server wrote what it is about (or took it back); `None` if it is not connected."""
+        config: GuildConfig | None = self._guilds.get(guild_id)
+        if config is None:
+            return None
+        return self._replaced(replace(config, description=description))
+
+    def set_invite_public(self, guild_id: int, public: bool) -> GuildConfig | None:
+        """The admins chose whether the other servers get the invite; `None` if the server is not connected."""
+        config: GuildConfig | None = self._guilds.get(guild_id)
+        if config is None:
+            return None
+        return self._replaced(replace(config, invite_public=public))
+
+    def set_webhook_name(self, guild_id: int, name: str | None) -> GuildConfig | None:
+        """The server renamed the webhook of its chat; `None` if it is not connected."""
+        config: GuildConfig | None = self._guilds.get(guild_id)
+        if config is None:
+            return None
+        return self._replaced(replace(config, webhook_name=name))
+
+    def _replaced(self, changed: GuildConfig) -> GuildConfig:
+        self._guilds[changed.guild_id] = changed
         self._active = None
         return changed
 

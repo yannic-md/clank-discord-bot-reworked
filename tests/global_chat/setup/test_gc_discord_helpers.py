@@ -61,8 +61,11 @@ def test_nothing_is_missing_when_everything_is_granted() -> None:
     assert "manage_webhooks" in SETUP_PERMISSIONS
 
 
-def _webhook(*, user_id: int | None = 1, name: str = WEBHOOK_NAME, token: str | None = "token") -> SimpleNamespace:
-    return SimpleNamespace(user=SimpleNamespace(id=user_id) if user_id is not None else None, name=name, token=token)
+def _webhook(
+    *, user_id: int | None = 1, name: str = WEBHOOK_NAME, token: str | None = "token", webhook_id: int = 5
+) -> SimpleNamespace:
+    user = SimpleNamespace(id=user_id) if user_id is not None else None
+    return SimpleNamespace(id=webhook_id, user=user, name=name, token=token, avatar="a picture", edit=AsyncMock())
 
 
 async def test_the_webhook_of_the_bot_with_the_right_name_is_reused() -> None:

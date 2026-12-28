@@ -43,7 +43,8 @@ from features.global_chat.entrypoints.commands.after_setup import after_setup
 from features.global_chat.entrypoints.commands.closing import toggle
 from features.global_chat.entrypoints.commands.custom_design import ask_design
 from features.global_chat.entrypoints.commands.design import design_name
-from features.global_chat.entrypoints.commands.navigation import back_button, screen_button
+from features.global_chat.entrypoints.commands.navigation import back_button, notice_box, screen_button
+from features.global_chat.entrypoints.commands.profile_menu import open_profile
 from features.global_chat.runtime import get_runtime
 from features.global_chat.setup import setup_service
 from features.global_chat.setup.setup_service import SetupOutcome, SetupResult
@@ -63,13 +64,14 @@ WHEN_MAX_LENGTH: int = 40  # "20.12.2026 18:00" and "morgen 18:00" are far short
 
 
 class AdminAction(StrEnum):
-    """What an admin can do with `/global-chat-setup` - also the values of its action."""
+    """What an admin can do with `/global-chat-setup` - also the values of its action, offered in this order."""
 
     CONNECT = "connect"
-    DISCONNECT = "disconnect"
+    PROFILE = "profile"
     DESIGN = "design"
     OPEN = "open"
     CLOSE = "close"
+    DISCONNECT = "disconnect"
 
 
 def _text(language: SupportedLanguage, key: str, /, **variables: Any) -> str:
@@ -111,8 +113,20 @@ async def start_action(interaction: Interaction, language: SupportedLanguage, ac
                 await interaction.response.send_message(view=question, ephemeral=True)
         case _ if config is None:
             await interaction.response.send_message(translate(language, "global_chat.setup.not_connected"), ephemeral=True)
+        case AdminAction.PROFILE:
+            await open_profile(interaction, language, on_back=_overview(language) if menu else None)
         case _:
             await interaction.response.send_modal(ClosureModal(language, opened=action is AdminAction.OPEN, menu=menu))
+
+
+def _overview(language: SupportedLanguage) -> Callback:
+    """What a button does that leads back to the overview."""
+
+    async def press(interaction: Interaction) -> None:
+        assert interaction.guild_id is not None
+        await interaction.response.edit_message(view=AdminView(language, interaction.guild_id))
+
+    return press
 
 
 def _starter(language: SupportedLanguage, action: AdminAction) -> Callback:
@@ -194,6 +208,12 @@ class AdminView(LayoutView):
             emoji="🔌",
             style=ButtonStyle.success if config is None else ButtonStyle.blurple,  # green invites to get started
         )
+        profile = screen_button(
+            _text(language, "buttons.profile"),
+            _starter(language, AdminAction.PROFILE),
+            emoji="🖌️",
+            disabled=config is None,
+        )
         design = screen_button(
             _text(language, "buttons.design"),
             _starter(language, AdminAction.DESIGN),
@@ -214,27 +234,24 @@ class AdminView(LayoutView):
             style=ButtonStyle.danger,
             disabled=config is None,
         )
-        buttons: tuple[Button[Any], ...] = (connect, design, switch, disconnect)
+        chat: tuple[Button[Any], ...] = (connect, switch, disconnect)
+        looks: tuple[Button[Any], ...] = (profile, design)  # how the server shows up - in a row below the rest
         if busy:
-            for button in buttons:
+            for button in (*chat, *looks):
                 button.disabled = True
-        container.add_item(ActionRow(*buttons))
+        container.add_item(ActionRow(*chat))
+        container.add_item(ActionRow(*looks))
         self.add_item(container)
         if notice:
-            self.add_item(_notice_box(notice, done=done))
+            self.add_item(notice_box(notice, done=done))
         if busy:
             self.add_item(Container(TextDisplay(busy), accent_colour=Colour.blurple()))
-
-
-def _notice_box(text: str, *, done: bool) -> Container:
-    """What just happened: green if it was carried out, else orange."""
-    return Container(TextDisplay(text), accent_colour=Colour.green() if done else Colour.orange())
 
 
 def _notice_view(text: str, *, done: bool = False) -> LayoutView:
     """A message that says what happened and nothing else."""
     view: LayoutView = LayoutView(timeout=None)
-    view.add_item(_notice_box(text, done=done))
+    view.add_item(notice_box(text, done=done))
     return view
 
 
@@ -274,7 +291,7 @@ class DisconnectView(LayoutView):
 
         confirm = screen_button(_text(language, "disconnect.confirm"), self._confirm, emoji="⛓️", style=ButtonStyle.danger)
         decline = (
-            back_button(language, self._back)
+            back_button(language, _overview(language))
             if menu
             else screen_button(_text(language, "disconnect.cancel"), self._cancel, emoji="✖️")
         )
@@ -298,11 +315,6 @@ class DisconnectView(LayoutView):
             else _notice_view(notice, done=removed)
         )
         await interaction.edit_original_response(view=view)
-
-    async def _back(self, interaction: Interaction) -> None:
-        """Show the overview again."""
-        assert interaction.guild_id is not None
-        await interaction.response.edit_message(view=AdminView(self.language, interaction.guild_id))
 
     async def _cancel(self, interaction: Interaction) -> None:
         """Leave the server connected."""

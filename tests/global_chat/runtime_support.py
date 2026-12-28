@@ -19,7 +19,8 @@ def make_runtime() -> Any:
     client.user = SimpleNamespace(id=1, name="Clank")
     runtime = GlobalChatRuntime(client)
     runtime.queue = MagicMock()
-    runtime.stats = MagicMock()
+    # (no server is counted unless a test says so)
+    runtime.stats = MagicMock(get=MagicMock(return_value=None), load_description=AsyncMock())
     return runtime
 
 
@@ -33,10 +34,22 @@ def connect(
     invite: str | None = "abc",
     parent: int | None = None,
     design: MessageDesign = MessageDesign.CONTAINER,
+    invite_public: bool | None = True,
 ) -> GuildConfig:
-    """Put a connected server into the registry of `runtime` (`parent` makes its chat a thread of that channel)."""
+    """Put a connected server into the registry of `runtime` (`parent` makes its chat a thread of that channel). Its admins
+    let the others have the invite (`None`: they never chose)."""
     record = GuildRecord(
-        guild_id, channel_id, 100 + guild_id, "secret-token", invite, status, None, NOW, parent, design=design
+        guild_id,
+        channel_id,
+        100 + guild_id,
+        "secret-token",
+        invite,
+        status,
+        None,
+        NOW,
+        parent,
+        design=design,
+        invite_public=invite_public,
     )
     return runtime.registry.put(record, language)
 

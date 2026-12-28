@@ -5,7 +5,7 @@
     "with_bots": "{server} (👥{members} - 🤖{bots})",
     "members_only": "{server} (👥{members})"
   },
-  "server_description_placeholder": "› Auf unserem Server geht es um Gaming und Technik.",
+  "server_description": "› {text}",
   "server_line": {
     "with_bots": "{server} (`👥{members}` - `🤖{bots}`)",
     "members_only": "{server} (`👥{members}`)"

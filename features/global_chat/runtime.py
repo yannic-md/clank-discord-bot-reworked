@@ -98,6 +98,7 @@ class GlobalChatRuntime:
         self.setup_blockers: list[SetupBlocker] = []
         self.started: bool = False
         self._stats_task: asyncio.Task[None] | None = None
+        self._description_task: asyncio.Task[None] | None = None
         self._topic_task: asyncio.Task[None] | None = None
         self._closure_task: asyncio.Task[None] | None = None
 
@@ -118,6 +119,7 @@ class GlobalChatRuntime:
         self.queue.start()
         self.notifier.start()
         self._stats_task = asyncio.create_task(self._refresh_stats())
+        self._description_task = asyncio.create_task(self._load_descriptions())
         self._topic_task = asyncio.create_task(self._refresh_topics())
         self._closure_task = asyncio.create_task(self._reopen_closed())
 
@@ -133,8 +135,9 @@ class GlobalChatRuntime:
     async def stop(self) -> None:
         """Stop everything and write what is left."""
         self.started = False
-        tasks = [task for task in (self._stats_task, self._topic_task, self._closure_task) if task is not None]
-        self._stats_task = self._topic_task = self._closure_task = None
+        running = (self._stats_task, self._description_task, self._topic_task, self._closure_task)
+        tasks = [task for task in running if task is not None]
+        self._stats_task = self._description_task = self._topic_task = self._closure_task = None
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -154,6 +157,14 @@ class GlobalChatRuntime:
                 await self.stats.refresh_many(config.guild_id for config in self.registry.all())
             except Exception:
                 logger.exception("Global-Chat could not refresh the server statistics")
+
+    async def _load_descriptions(self) -> None:
+        """Ask once for the descriptions of the community servers: the cached guilds may not have them."""
+        # noinspection PyBroadException
+        try:
+            await self.stats.load_descriptions(config.guild_id for config in self.registry.all())
+        except Exception:
+            logger.exception("Global-Chat could not load the server descriptions")
 
     async def _cards_for(self, text: str, user_id: int) -> tuple[tuple[str, ...], tuple[LinkCard | InviteCard, ...]]:
         """The media and the cards for the links and invites of a text (for an edited message)."""

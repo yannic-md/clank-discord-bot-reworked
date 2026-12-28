@@ -80,6 +80,12 @@ def _has_other_characters(name: str) -> bool:
     return False
 
 
+def refused_by_discord(name: str) -> bool:
+    """Whether Discord takes `name` neither as that of a webhook nor of one of its messages."""
+    key: str = nickname_key(name)
+    return key in _FORBIDDEN_NAMES or any(part in key for part in _FORBIDDEN_PARTS)
+
+
 def nickname_problem(name: str) -> NicknameProblem | None:
     """What keeps `name` (see `normalise_nickname`) from being a nickname, whoever chooses it; `None` if nothing does."""
     if len(name) < NICKNAME_MIN_LENGTH:
@@ -91,9 +97,9 @@ def nickname_problem(name: str) -> NicknameProblem | None:
     if not any(character.isalnum() for character in name):
         return NicknameProblem.NO_LETTER
 
-    key: str = nickname_key(name)
-    if key in _FORBIDDEN_NAMES or any(part in key for part in _FORBIDDEN_PARTS):
+    if refused_by_discord(name):
         return NicknameProblem.FORBIDDEN
+    key: str = nickname_key(name)
     if _ADDRESS.search(key):
         return NicknameProblem.ADDRESS
 

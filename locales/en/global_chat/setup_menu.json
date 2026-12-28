@@ -12,7 +12,8 @@
   "buttons": {
     "connect": "Connect a channel",
     "change": "Change channel",
-    "design": "Choose design",
+    "design": "Message design",
+    "profile": "Server profile",
     "open": "Open",
     "close": "Close",
     "disconnect": "Disconnect"

@@ -14,6 +14,7 @@ from core.i18n.resolve import get_language
 from core.i18n.translator import translate
 from features.global_chat.common.ids import new_message_id
 from features.global_chat.common.registry import GuildConfig
+from features.global_chat.common.server_profile import shown_invite, shown_server
 from features.global_chat.config import AUTHOR_AVATAR_PIXELS
 from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.designs.plain import plain_text
@@ -57,8 +58,8 @@ async def sample_message(runtime: GlobalChatRuntime, config: GuildConfig, user: 
         message_id=new_message_id(),
         author=runtime.preferences.as_shown(author),
         content=translate(config.language, "global_chat.design.sample.text"),
-        origin=runtime.stats.get(config.guild_id),
-        invite_url=config.invite_url,
+        origin=shown_server(config, runtime.stats.get(config.guild_id)),
+        invite_url=shown_invite(config, runtime.stats.get(config.guild_id)),
         reply=ReplyPreview(
             translate(config.language, "global_chat.design.sample.reply_name"),
             translate(config.language, "global_chat.design.sample.reply_text"),

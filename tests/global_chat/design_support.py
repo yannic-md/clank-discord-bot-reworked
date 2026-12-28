@@ -5,7 +5,7 @@ from features.global_chat.message_flow.model import ChatAuthor, ChatMessage
 
 
 def origin(icon: str | None = "https://cdn/icon.png", name: str = "Cool Server") -> ServerStats:
-    return ServerStats(1, name, icon, 1234, 3, None)
+    return ServerStats(1, name, icon, 1234, 3, "All about games")
 
 
 def chat_message(**fields: object) -> ChatMessage:

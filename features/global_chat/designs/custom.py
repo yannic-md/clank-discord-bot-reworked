@@ -56,6 +56,7 @@ from features.global_chat.designs.shared import (
     SizedThumbnail,
     attachment_note,
     avatar_reference,
+    description_line,
     has_status_avatar,
     is_picture,
     is_spoiler,
@@ -65,7 +66,6 @@ from features.global_chat.designs.shared import (
     profile_url,
     reply_field,
     sender_line,
-    server_description,
     server_footer,
     server_label,
     server_name,
@@ -193,7 +193,7 @@ def _value(name: str, message: ChatMessage, language: SupportedLanguage, *, plai
             stats: str = server_footer(origin, language, name="", section="server_line").strip()
             return stats.replace("`", "") if plain else stats
         case "server.description":
-            return "" if origin is None else server_description(language)
+            return "" if origin is None else description_line(origin, language) or ""
         case "server.members" | "server.online" | "server.bots":
             if origin is None:
                 return ""

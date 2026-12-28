@@ -48,6 +48,7 @@ PRIORITY_DELAY_SECONDS: dict[QueuePriority, float] = {
 # Server statistics (member and bot counts for the headers, the welcome message, the showcase, ...)
 STATS_REFRESH_INTERVAL_SECONDS: int = 300  # how often all servers are counted again (they are spread over the spread below)
 STATS_REFRESH_SPREAD_SECONDS: float = 120.0  # the time one round takes: one server after the other, with some jitter
+DESCRIPTION_LOAD_PAUSE_SECONDS: float = 0.2  # between two servers that are asked for their description at the start
 
 # Message store (write-behind)
 STORE_FLUSH_INTERVAL_SECONDS: float = 1.0  # how long a new message or copy waits in memory before it is written
@@ -133,6 +134,11 @@ NICKNAME_RESERVED_PARTS: tuple[str, ...] = ("clank", "globalchat", "globalteam")
 NICKNAME_RESERVED_WORDS: frozenset[str] = frozenset({"system", "admin", "administrator", "moderator"})
 SETTINGS_TIMEOUT_SECONDS: float = 900.0  # how long the buttons of the settings keep working (as long as in the builders)
 MENU_TIMEOUT_SECONDS: float = 900.0  # how long the menus of `/global-chat` and `/global-chat-setup` keep working
+
+# The profile of a server
+SERVER_DESCRIPTION_MAX_LENGTH: int = 100  # characters of the description a server writes about itself
+SHOWN_DESCRIPTION_MAX_LENGTH: int = 120  # characters of a description in a message (Discord's own allow this many)
+WEBHOOK_AVATAR_PIXELS: int = 256  # the size of the picture a server gives the webhook of its chat
 
 # Mentions, replies, edits and deletes
 MENTION_DM_COOLDOWN_SECONDS: float = (

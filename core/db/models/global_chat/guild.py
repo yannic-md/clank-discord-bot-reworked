@@ -1,7 +1,8 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, BigInteger, DateTime, String, func
+from sqlalchemy import JSON, BigInteger, Boolean, DateTime, String, func
+from sqlalchemy.dialects.mysql import MEDIUMBLOB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.db.base import Base
@@ -49,3 +50,14 @@ class GlobalChatGuild(Base):
     custom_template: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     """The templates of the server's own design (copies of what it built), one per language (`{"de": {...}}`), `NULL`
     while it has built none."""
+    description: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    """What the server says about itself below its name in the messages of the chat - `NULL` while its admins never touched
+    it (the description Discord has for it is shown then, if it has one), empty once they deleted it."""
+    invite_public: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    """Whether the other servers get the invite of the server (join links) - `NULL` while the admins did not choose: then
+    only a community server shows it."""
+    webhook_name: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    """The name the server gave the webhook of its chat channel - `NULL` for the name of the bot's."""
+    webhook_avatar: Mapped[bytes | None] = mapped_column(MEDIUMBLOB, nullable=True, deferred=True)
+    """The picture the server gave that webhook (a small PNG), so it can be set again on a new one - `NULL` for the picture
+    of the bot. Only loaded when it is asked for."""

@@ -32,12 +32,14 @@ class Env:
         self.find_webhook = AsyncMock(return_value=self.webhook)
         self.ensure_invite = AsyncMock(return_value="abc")
         self.save_guild = AsyncMock()
+        self.webhook_avatar = AsyncMock(return_value=None)
         self.get_guild = AsyncMock(return_value=GuildRecord(1, 10, 100, "token", "abc", GuildStatus.ACTIVE, None, NOW))
         self.missing = MagicMock(return_value=[])
 
         monkeypatch.setattr(setup_service, "find_or_create_chat_webhook", self.find_webhook)
         monkeypatch.setattr(setup_service, "ensure_invite", self.ensure_invite)
         monkeypatch.setattr(setup_service, "save_guild", self.save_guild)
+        monkeypatch.setattr(setup_service, "get_guild_webhook_avatar", self.webhook_avatar)
         monkeypatch.setattr(setup_service, "get_guild", self.get_guild)
         monkeypatch.setattr(setup_service, "get_guild_language", AsyncMock(return_value=SupportedLanguage.GERMAN))
         monkeypatch.setattr(setup_service, "missing_permissions", self.missing)
@@ -112,6 +114,7 @@ async def test_a_new_server_is_stored_registered_and_counted(env: Env) -> None:
     assert result.config == config
     env.runtime.queue.revive.assert_called_once_with(1)
     env.runtime.stats.refresh.assert_called_once_with(env.guild)
+    env.runtime.stats.load_description.assert_awaited_once_with(1)
     assert env.deleted_webhooks == []
 
 

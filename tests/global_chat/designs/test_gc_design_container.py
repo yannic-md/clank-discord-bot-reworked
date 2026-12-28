@@ -1,3 +1,4 @@
+from dataclasses import replace
 from itertools import product
 from typing import Any
 
@@ -72,7 +73,7 @@ def test_a_message_is_the_author_and_their_text_beside_their_picture_and_below_a
         "[`📍` Join Server](https://discord.gg/abc)",
         "",
         "-# Cool Server (`👥1,234` - `🤖3`)",
-        "-# › On our server it is all about gaming and tech.",
+        "-# › All about games",
     ]
     assert _pictures(view) == ["https://cdn/alice.png", "https://cdn/icon.png"]
     assert view.timeout is None
@@ -118,8 +119,15 @@ def test_a_server_without_a_picture_or_invite_has_its_line_as_text() -> None:
 
     footer = _container(view).children[-1]
     assert isinstance(footer, TextDisplay)
-    description = translate(ENGLISH, "global_chat.message.server_description_placeholder")
-    assert footer.content == f"-# Cool Server (`👥1,234` - `🤖3`)\n-# {description}"
+    assert footer.content == "-# Cool Server (`👥1,234` - `🤖3`)\n-# › All about games"
+
+
+def test_a_server_that_says_nothing_about_itself_has_only_its_name_below_the_line() -> None:
+    view = _view(origin=replace(_origin(icon=None), description=None), invite_url=None)
+
+    footer = _container(view).children[-1]
+    assert isinstance(footer, TextDisplay)
+    assert footer.content == "-# Cool Server (`👥1,234` - `🤖3`)"
 
 
 @pytest.mark.parametrize("language", [ENGLISH, GERMAN])

@@ -21,6 +21,7 @@ from features.global_chat.designs.shared import (
     add_galleries,
     attachment_note,
     avatar_reference,
+    description_line,
     files_to_upload,
     has_status_avatar,
     invite_numbers,
@@ -32,7 +33,6 @@ from features.global_chat.designs.shared import (
     reply_field,
     reply_line,
     sender_line,
-    server_description,
     server_footer,
     server_label,
     share_header,
@@ -69,7 +69,9 @@ def _server_block(message: ChatMessage, language: SupportedLanguage) -> str:
     if origin is not None:
         line: str = server_footer(origin, language, name=server_label(origin), section="server_line")
         lines.append(f"-# {line}")
-        lines.append(f"-# {server_description(language)}")
+        described: str | None = description_line(origin, language)
+        if described:
+            lines.append(f"-# {described}")
     return "\n".join(lines)
 
 

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from discord import Status
+from discord import HTTPException, Status
 
 from core.db.repositories.global_chat.guild_repository import GuildRecord
 from core.db.repositories.language import guild_language_repository
@@ -51,7 +51,7 @@ async def test_the_registry_knows_every_server_with_its_language_after_loading(m
     one, two = guilds.get(1), guilds.get(2)
     assert one is not None
     assert two is not None
-    assert (one.channel_id, one.language, one.invite_url) == (10, GERMAN, "https://discord.gg/abc")
+    assert (one.channel_id, one.language, one.stored_invite_url) == (10, GERMAN, "https://discord.gg/abc")
     assert two.language is DEFAULT_LANGUAGE  # a server without a language setting
     assert guilds.get(99) is None
 
@@ -113,7 +113,7 @@ async def test_the_invite_and_the_language_of_a_server_can_change(monkeypatch: p
 
     changed = guilds.set_invite(1, None)
     assert changed is not None
-    assert changed.invite_url is None
+    assert changed.stored_invite_url is None
     assert guilds.set_invite(99, "x") is None
 
     guilds.set_language(1, SupportedLanguage.ENGLISH)
@@ -224,6 +224,7 @@ def _guild(
         ],
         chunked=chunked,
         description="About us",
+        features=[],
     )
 
 
@@ -404,3 +405,77 @@ async def test_a_language_without_a_design_of_its_own_gets_the_container(monkeyp
     changed = guilds.set_custom_design(1, SupportedLanguage.ENGLISH, CustomTemplate.of(PayloadKind.EMBED, "", []))
 
     assert changed is not None and (changed.custom, changed.shown_design) == (None, MessageDesign.CONTAINER)
+
+
+#
+#                                       WHAT DISCORD SAYS ABOUT A SERVER
+#
+
+
+def _asking(
+    answer: str | None = "From Discord", *, community: bool = True
+) -> tuple[StatsService, MagicMock, SimpleNamespace]:
+    """A service whose client has a server in its cache without a description, while Discord answers `answer`."""
+    guild = _guild()
+    guild.description, guild.features = None, ["COMMUNITY"] if community else []
+    client = MagicMock()
+    client.get_guild.return_value = guild
+    client.fetch_guild = AsyncMock(return_value=SimpleNamespace(description=answer))
+    return StatsService(client), client, guild
+
+
+# noinspection PyTypeChecker
+async def test_the_description_the_cached_server_does_not_have_is_asked_for_and_kept() -> None:
+    service, client, guild = _asking()
+    assert service.refresh(guild).description is None  # type: ignore[arg-type]
+
+    await service.load_description(1)
+
+    client.fetch_guild.assert_awaited_once_with(1, with_counts=False)
+    counted = service.get(1)
+    assert counted is not None and counted.description == "From Discord"
+    assert service.refresh(guild).description == "From Discord"  # type: ignore[arg-type]  # (counting again keeps it)
+    guild.features = []  # no community server any more: it has no description then
+    assert service.refresh(guild).description is None  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(("community", "cached"), [(False, True), (True, False)])
+async def test_only_a_community_server_in_the_cache_is_asked_for_its_description(community: bool, cached: bool) -> None:
+    service, client, guild = _asking(community=community)
+    client.get_guild.return_value = guild if cached else None
+
+    await service.load_description(1)
+
+    client.fetch_guild.assert_not_awaited()
+
+
+# noinspection PyTypeChecker
+@pytest.mark.parametrize("error", [HTTPException(MagicMock(status=500), "down"), OSError("no network")])
+async def test_a_description_that_cannot_be_asked_for_changes_nothing(error: Exception) -> None:
+    service, client, guild = _asking()
+    counted = service.refresh(guild)  # type: ignore[arg-type]
+    client.fetch_guild.side_effect = error
+
+    await service.load_description(1)
+
+    assert service.get(1) == counted
+
+
+async def test_a_server_that_left_is_not_counted_again_by_the_answer() -> None:
+    service, _, _ = _asking()
+
+    await service.load_description(1)  # it was never counted, or left while Discord was asked
+
+    assert service.get(1) is None
+
+
+# noinspection PyUnresolvedReferences
+async def test_the_descriptions_are_asked_for_one_after_the_other(monkeypatch: pytest.MonkeyPatch) -> None:
+    service, client, _ = _asking()
+    pause = AsyncMock()
+    monkeypatch.setattr(asyncio, "sleep", pause)
+
+    await service.load_descriptions([1, 2], pause_seconds=0.5)
+
+    assert client.fetch_guild.await_count == 2
+    assert [call.args[0] for call in pause.await_args_list] == [0.5, 0.5]

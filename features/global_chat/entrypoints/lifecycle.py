@@ -110,6 +110,7 @@ class GlobalChatLifecycle(Cog):
         """A server changed (its name, icon or description): its statistics are counted again."""
         if self.runtime.stats.tracks(after.id):
             self.runtime.stats.refresh(after)
+            await self.runtime.stats.load_description(after.id)
 
 
 async def setup(client: AutoShardedBot) -> None:

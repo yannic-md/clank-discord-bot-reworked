@@ -237,6 +237,12 @@ async def test_starting_loads_the_servers_counts_them_and_starts_the_workers_onc
         assert kwargs == {"spread_seconds": 0}
 
     monkeypatch.setattr(runtime.stats, "refresh_many", refresh_many)
+    asked: list[list[int]] = []
+
+    async def load_descriptions(guild_ids: object) -> None:
+        asked.append(list(guild_ids))  # type: ignore[call-overload]
+
+    monkeypatch.setattr(runtime.stats, "load_descriptions", load_descriptions)
     monkeypatch.setattr(runtime.store, "start", store_start := MagicMock())
     monkeypatch.setattr(runtime.queue, "start", queue_start := MagicMock())
     monkeypatch.setattr(runtime.pipeline, "resume_pending", resume := AsyncMock(return_value=2))
@@ -254,6 +260,10 @@ async def test_starting_loads_the_servers_counts_them_and_starts_the_workers_onc
     queue_start.assert_called_once_with()
     resume.assert_awaited_once()
     assert runtime.started is True
+    descriptions = runtime._description_task
+    assert descriptions is not None
+    await descriptions
+    assert asked == [[1]]
     await runtime.stop()
     assert runtime.started is False
 
@@ -286,6 +296,18 @@ async def test_the_statistics_are_counted_again_every_interval_and_a_failure_doe
 
     assert rounds.await_count == 2
     assert "could not refresh" in caplog.text
+
+
+async def test_descriptions_that_cannot_be_loaded_are_logged(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    runtime = GlobalChatRuntime(MagicMock())
+    monkeypatch.setattr(runtime.stats, "load_descriptions", AsyncMock(side_effect=RuntimeError("down")))
+
+    with caplog.at_level(logging.ERROR, logger="discord"):
+        await runtime._load_descriptions()
+
+    assert "could not load the server descriptions" in caplog.text
 
 
 def test_the_result_of_a_send_is_stored_as_the_copy_of_the_message_on_that_server() -> None:

@@ -5,7 +5,8 @@ from core.enums.global_chat import MessageStatus
 from features.global_chat.common.preferences import UserPreferences
 from features.global_chat.common.registry import GuildRegistry
 from features.global_chat.common.sanitize import excerpt
-from features.global_chat.common.stats import StatsService
+from features.global_chat.common.server_profile import shown_invite, shown_server
+from features.global_chat.common.stats import ServerStats, StatsService
 from features.global_chat.config import AUTHOR_AVATAR_PIXELS, REPLY_EXCERPT_LENGTH
 from features.global_chat.message_flow.model import (
     ChatAuthor,
@@ -98,6 +99,7 @@ class Rebuilder:
         author_id = record.author_id
         assert author_id is not None
         origin_config = self._registry.get(record.origin_guild_id) if record.origin_guild_id else None
+        origin_stats: ServerStats | None = self._stats.get(record.origin_guild_id) if record.origin_guild_id else None
 
         reply: ReplyPreview | None = None
         if with_reply and record.reply_to_id is not None:
@@ -113,8 +115,8 @@ class Rebuilder:
             message_id=record.id,
             author=await self.author(author_id, fetch=fetch),
             content=record.content if content is None else content,
-            origin=self._stats.get(record.origin_guild_id) if record.origin_guild_id else None,
-            invite_url=origin_config.invite_url if origin_config is not None else None,
+            origin=shown_server(origin_config, origin_stats),
+            invite_url=shown_invite(origin_config, origin_stats),
             media_urls=self.media_urls(record, uploaded_as_attachment=for_edit) + extra_media,
             link_media=linked_media(record.attachments) + extra_media,
             reply=reply,

@@ -115,7 +115,8 @@
           "disconnect": "⛓️ - Disconnect",
           "design": "🎨 - Choose a design",
           "open": "🔓 - Open the chat",
-          "close": "🔒 - Close the chat"
+          "close": "🔒 - Close the chat",
+          "profile": "✨ - Server profile"
         }
       }
     }
