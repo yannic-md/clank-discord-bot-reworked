@@ -1,7 +1,9 @@
 from types import SimpleNamespace
+from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from discord.app_commands import Command
 
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
@@ -85,6 +87,14 @@ async def test_a_new_language_of_the_user_is_stored_and_confirmed_in_it(stored: 
     stored.set_user_language.assert_awaited_once_with(77, GERMAN)
     text, _ = _said(interaction)
     assert text == translate(GERMAN, "settings.user_language.set.success", language=_name(GERMAN))
+
+
+def test_only_who_manages_the_server_may_see_and_change_its_language() -> None:
+    permissions = LanguageSettings.guild_lang.default_permissions  # (Discord ignores it on a single command of a group)
+
+    assert permissions is not None and permissions.manage_guild
+    for command in LanguageSettings.guild_lang.commands:  # every one of them, also one that is added later
+        assert cast("Command[Any, ..., Any]", command).checks, command.name
 
 
 def test_each_group_of_the_cog_has_a_command_to_show_and_one_to_set() -> None:

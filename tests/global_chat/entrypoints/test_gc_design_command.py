@@ -15,6 +15,8 @@ from features.global_chat.delivery.outgoing import OutgoingFile
 from features.global_chat.designs.registry import COMPONENT_DESIGNS, DESIGNS
 from features.global_chat.entrypoints.commands import design as design_module
 from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
+from features.global_chat.entrypoints.commands.custom_design import DESIGN_OPTIONS
+from features.global_chat.entrypoints.commands.design import show_design
 from features.global_chat.previews.status_avatar import AuthorPicture
 from tests.global_chat.command_support import patch_commands
 from tests.global_chat.queue_support import last_await
@@ -50,14 +52,14 @@ def _interaction(guild_id: int = 1) -> MagicMock:
 
 
 def _command() -> Command[Any, ..., Any]:
-    """The slash command (for PyCharm a decorated method of the cog is a plain function)."""
-    return cast("Command[Any, ..., Any]", cast(object, GlobalChatCommands.choose_design))
+    """The slash command of the admins (for PyCharm a decorated method of the cog is a plain function)."""
+    return cast("Command[Any, ..., Any]", cast(object, GlobalChatCommands.global_chat_setup))
 
 
 async def _preview(design: MessageDesign, interaction: MagicMock | None = None) -> tuple[Any, MagicMock]:
     """What the command sends for `design` and the interaction it was asked with."""
     interaction = interaction or _interaction()
-    await _command().callback(GlobalChatCommands(MagicMock()), interaction, design.value)  # type: ignore[arg-type]
+    await show_design(interaction, design.value)
     return last_await(interaction.followup.send), interaction
 
 
@@ -75,7 +77,7 @@ def _question(design: MessageDesign) -> str:
 async def test_a_server_that_is_not_connected_is_told_so(runtime: Any) -> None:
     interaction = _interaction()
 
-    await _command().callback(GlobalChatCommands(MagicMock()), interaction, "classic")  # type: ignore[arg-type]
+    await show_design(interaction, "classic")
 
     interaction.response.send_message.assert_awaited_once_with(
         translate(GERMAN, "global_chat.design.not_connected"), ephemeral=True
@@ -89,7 +91,7 @@ async def test_the_preview_of_the_container_shows_a_sample_message_in_the_server
 
     sent, interaction = await _preview(MessageDesign.CONTAINER)
 
-    interaction.response.defer.assert_awaited_once_with(ephemeral=True)
+    interaction.response.defer.assert_awaited_once_with(ephemeral=True, thinking=True)
     view = sent.kwargs["view"]
     assert isinstance(view, LayoutView)
     assert sent.kwargs["ephemeral"] is True and sent.kwargs["files"] == []
@@ -128,7 +130,7 @@ async def test_the_design_the_server_has_already_is_answered_with_an_error(runti
     connect(runtime, 1, 10, design=design)
     interaction = _interaction()
 
-    await _command().callback(GlobalChatCommands(MagicMock()), interaction, design.value)  # type: ignore[arg-type]
+    await show_design(interaction, design.value)
 
     interaction.response.send_message.assert_awaited_once_with(_already_used(design), ephemeral=True)
     interaction.response.defer.assert_not_awaited()
@@ -296,6 +298,6 @@ def test_only_admins_of_the_server_can_choose_the_design() -> None:
 
     assert command.default_permissions is not None and command.default_permissions.manage_guild
     assert command.checks and command.guild_only
-    offered = [choice.value for choice in command.parameters[0].choices]
+    offered = [value for value, _ in DESIGN_OPTIONS]
     # every design that is drawn by the bot, and the one a server builds itself - in any order
     assert sorted(offered) == sorted([*(design.value for design in DESIGNS), "custom"])

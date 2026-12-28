@@ -76,6 +76,7 @@ class RulesMessageView(LayoutView):
         the view speaks, if it is not given). Nothing but the rules is in the message - no text of its own."""
         super().__init__(timeout=RULES_EDITOR_TIMEOUT_SECONDS if editable else None)
         self.language: SupportedLanguage = language
+        self.editable: bool = editable
 
         for item in book.items(rules_language or language):
             self.add_item(item)
@@ -87,8 +88,9 @@ class RulesMessageView(LayoutView):
             self.add_item(ActionRow(edit.item))
 
     async def interaction_check(self, interaction: Interaction) -> bool:
-        """Only the Global-Team may press the button."""
-        return await only_the_team(interaction, self.language)
+        """Only the Global-Team may press the button that edits. Rules without it have none to guard - a button that was
+        put below them (the way back to the menu) is for everybody."""
+        return not self.editable or await only_the_team(interaction, self.language)
 
     async def _on_edit(self, interaction: Interaction) -> None:
         """Open the window that asks how the rules are to be changed."""

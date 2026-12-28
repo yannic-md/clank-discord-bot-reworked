@@ -1,0 +1,91 @@
+{
+  "title": "## `🔧` - Global-Chat Setup\n<:arrow2:893217987396513853> In diesem Menü findest du einige Einstellungen, die du nutzen kannst, um den Global-Chat nach deinen Wünschen auf dem Server anzupassen.",
+  "not_connected": "› `ℹ️` - Noch kein Kanal verbunden. Nutze **Kanal verbinden**, um loszulegen.",
+  "channel": "<:arrow1:893218080090640455>**Festgelegter Kanal:** {channel}",
+  "state": {
+    "active": "<:arrow1:893218080090640455>**Chat-Status:** `🔓` Geöffnet",
+    "closed": "<:arrow1:893218080090640455>**Chat-Status:** `🔒` Geschlossen{reason}",
+    "closed_until": "<:arrow1:893218080090640455>**Chat-Status:** `🔒` Geschlossen{reason} - öffnet {when}",
+    "broken": "<:arrow1:893218080090640455>**Chat-Status:** `⚠️` Defekt - verbinde den Kanal neu, um ihn zu reparieren."
+  },
+  "design": "<:arrow1:893218080090640455>**Nachricht-Design:** `{name}`",
+  "buttons": {
+    "connect": "Kanal verbinden",
+    "change": "Kanal ändern",
+    "design": "Design wählen",
+    "open": "Öffnen",
+    "close": "Schließen",
+    "disconnect": "Trennen"
+  },
+  "disconnect": {
+    "question": "› `⚠️` - **Verbindung trennen?** Dieser Server sendet und empfängt dann keine Nachrichten mehr.",
+    "confirm": "Ja, trennen",
+    "cancel": "Abbrechen",
+    "cancelled": "› `✖️` - **Abgebrochen:** Dieser Server bleibt verbunden."
+  },
+  "connect": {
+    "title": "Kanal verbinden",
+    "busy": "› `⏳` - **Kanal wird verbunden:** {channel} wird gerade mit dem Global-Chat verbunden. Dieser Vorgang dauert einen Moment..",
+    "failed": "› `❌` - **Verbinden fehlgeschlagen:** Der Kanal konnte nicht verbunden werden. Versuche es gleich noch einmal. <:loveangry:784930958084276224>",
+    "channel": {
+      "label": "💬 ~ Welcher Kanal?",
+      "description": "› Text-, Ankündigungs-, Sprach- oder Stage-Kanal - oder ein Thread.",
+      "placeholder": "Triff eine Auswahl.."
+    },
+    "announce": {
+      "label": "📣 ~ Neuen Server ankündigen?",
+      "description": "› Im Global-Chat wird euer Server für alle neu begrüßt.",
+      "yes": "Ja, ankündigen",
+      "no": "Nein"
+    }
+  },
+  "close": {
+    "title": "Chat schließen",
+    "when": {
+      "label": "⏳ ~ Wie lange ist der Chat geschlossen?",
+      "description": "› Höchstens {limit} Tage (oder keine Eingabe) sind möglich.",
+      "placeholder": "z.B. 30m, 2h oder 1d 12h"
+    },
+    "reason": {
+      "label": "📝 ~ Warum wird der Chat geschlossen?",
+      "description": "› Steht in der Nachricht im Chat-Kanal.",
+      "placeholder": "Grund eingeben.."
+    }
+  },
+  "open": {
+    "title": "Chat öffnen",
+    "when": {
+      "label": "🕒 ~ Wann wird der Chat wieder geöffnet?",
+      "description": "› Ohne Eingabe wird er sofort wieder geöffnet.",
+      "placeholder": "z.B. 2h, 18:00 oder morgen 18:00"
+    },
+    "reason": {
+      "label": "📝 ~ Warum?",
+      "description": "› Optional - steht in der Nachricht im Chat-Kanal.",
+      "placeholder": "Grund eingeben.."
+    }
+  },
+  "design_modal": {
+    "title": "Design wählen",
+    "design": {
+      "label": "🎨 ~ Welches Design gefällt dir?"
+    },
+    "only_custom": "› Nur relevant, falls du „Eigene Vorlage“ auswählst.",
+    "options": {
+      "container": "Container (Standard)",
+      "compact": "Container (Kompakt)",
+      "classic": "Klassisch (Embed)",
+      "classic_compact": "Klassisch (Embed - Kompakt)",
+      "plain": "Normale Chat-Nachricht",
+      "custom": "Eigene Vorlage (Builder)"
+    },
+    "descriptions": {
+      "container": "› Die neue Version der Global-Chat Nachrichten als Container.",
+      "compact": "› Wie der Container, aber kleiner und mit weniger Details.",
+      "classic": "› Das klassische Embed-Design von Clank.",
+      "classic_compact": "› Das Embed-Design, mit weniger Details & kleinem Avatar.",
+      "plain": "› Sieht aus wie eine normale Discord Chat-Nachricht.",
+      "custom": "› Baue dein eigenes Design mit dem Container/Embed-Builder."
+    }
+  }
+}

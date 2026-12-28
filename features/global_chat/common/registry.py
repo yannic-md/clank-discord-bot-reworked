@@ -38,7 +38,7 @@ class GuildConfig:
     closed_message_id: int | None = None
     """While the chat is closed: the pinned message in its channel that says so."""
     design: MessageDesign = MessageDesign.CONTAINER
-    """How the messages of the chat look on this server (`/global-chat design`)."""
+    """How the messages of the chat look on this server (`/global-chat-setup`)."""
     customs: Mapping[SupportedLanguage, CustomTemplate] = field(default_factory=dict, hash=False)
     """The templates of the server's own design, one for every language it has built one for."""
 

@@ -16,7 +16,7 @@
   "cancelled": "› `✖️` - **Cancelled:** The design of this server stays as it is.",
   "saved": "› `✅` - **Design Changed:** New Global-Chat messages now appear in the **{name}** design on this server.",
   "failed": "› `❌` - **Not Saved:** The design could not be saved. Try again in a moment. <:loveangry:784930958084276224>",
-  "not_connected": "› `ℹ️` - **Global-Chat Not Active:** Set up the Global-Chat with `/global-chat setup` first, then you can choose its design.",
+  "not_connected": "› `ℹ️` - **Global-Chat Not Active:** Connect a channel with `/global-chat-setup` first, then you can choose the design.",
   "sample": {
     "text": "Hello everyone! This is a sample message, just as it arrives from another server.",
     "reply_name": "Sample User",
@@ -25,7 +25,6 @@
   },
   "custom": {
     "modal": {
-      "title": "Custom template",
       "language": {
         "label": "🗣️ ~ Which language is the design for?"
       },

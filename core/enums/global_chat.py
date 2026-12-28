@@ -39,7 +39,7 @@ class RulesKind(StrEnum):
 
 
 class MessageDesign(StrEnum):
-    """How a server gets the messages of the chat (a setting of the server, `/global-chat design`)."""
+    """How a server gets the messages of the chat (a setting of the server, `/global-chat-setup`)."""
 
     CONTAINER = "container"
     """A container of Components V2 (the default)."""
@@ -62,7 +62,7 @@ class GuildStatus(StrEnum):
 
     ACTIVE = "active"
     CLOSED = "closed"
-    """The admins switched the Global-Chat off for their server (`/global-chat close`)."""
+    """The admins switched the Global-Chat off for their server (`/global-chat-setup`)."""
     BROKEN = "broken"
     """The channel or the webhook is gone: nothing is sent to the server until its admins run the setup again."""
 

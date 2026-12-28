@@ -174,13 +174,13 @@ def test_a_text_names_when_the_chat_opens_and_the_reason(language: SupportedLang
             GERMAN,
             "close.success",
             "› `🔒` - Der Global-Chat dieses Servers ist **geschlossen** mit der Begründung `Wartung`. "
-            "Öffne ihn wieder mit `/global-chat öffnen`.",
+            "Öffne ihn wieder über `/global-chat-setup`.",
         ),
         (
             GERMAN,
             "close.success_until",
             f"› `🔒` - Der Global-Chat dieses Servers ist **geschlossen** mit der Begründung `Wartung` und öffnet {WHEN} "
-            "automatisch wieder. Du kannst ihn auch früher mit `/global-chat öffnen` öffnen.",
+            "automatisch wieder. Du kannst ihn auch früher über `/global-chat-setup` öffnen.",
         ),
         (
             GERMAN,
@@ -197,13 +197,13 @@ def test_a_text_names_when_the_chat_opens_and_the_reason(language: SupportedLang
             ENGLISH,
             "close.success",
             "› `🔒` - The Global-Chat of this server is **closed** with the reason `Wartung`. "
-            "Open it again with `/global-chat open`.",
+            "Open it again with `/global-chat-setup`.",
         ),
         (
             ENGLISH,
             "close.success_until",
             f"› `🔒` - The Global-Chat of this server is **closed** with the reason `Wartung` and opens again by itself "
-            f"{WHEN}. You can also open it earlier with `/global-chat open`.",
+            f"{WHEN}. You can also open it earlier with `/global-chat-setup`.",
         ),
         (
             ENGLISH,

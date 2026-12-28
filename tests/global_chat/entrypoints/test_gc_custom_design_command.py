@@ -1,8 +1,7 @@
-from typing import Any, cast
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from discord.app_commands import Command
 from discord.ui import Button, LayoutView, TextDisplay
 
 from core.enums.global_chat import MessageDesign
@@ -13,7 +12,6 @@ from features.global_chat.common.stats import ServerStats
 from features.global_chat.designs.custom_example import example_template
 from features.global_chat.designs.custom_variables import STAND_INS
 from features.global_chat.entrypoints.commands import custom_design as module
-from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
 from features.misc.builder.container.views.gui import MainView
 from features.misc.builder.embed.views import EmbedBuilderGUI
 from features.misc.builder.interactive.models import MessagePayload, PayloadKind
@@ -45,11 +43,6 @@ def stored(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     return mock
 
 
-async def _command(interaction: MagicMock) -> None:
-    command = cast("Command[Any, ..., Any]", cast(object, GlobalChatCommands.choose_design))
-    await command.callback(GlobalChatCommands(MagicMock()), interaction, "custom")  # type: ignore[arg-type]
-
-
 def _text(key: str, **variables: Any) -> str:
     return translate(GERMAN, f"global_chat.design.custom.{key}", **variables)
 
@@ -61,14 +54,16 @@ def _payload(kind: PayloadKind, template: CustomTemplate) -> MessagePayload:
 async def _modal(runtime: Any, **fields: Any) -> tuple[Any, MagicMock]:
     connect(runtime, 1, 10, language=GERMAN, **fields)
     interaction = admin_interaction()
-    await _command(interaction)
-    return last_await(interaction.response.send_modal).args[0], interaction
+    await module.ask_design(interaction)
+    modal = last_await(interaction.response.send_modal).args[0]
+    modal.design_input._values = ["custom"]  # what Discord sends back
+    return modal, interaction
 
 
 async def test_a_server_that_is_not_connected_is_told_so(runtime: Any) -> None:
     interaction = admin_interaction()
 
-    await _command(interaction)
+    await module.ask_design(interaction)
 
     interaction.response.send_message.assert_awaited_once_with(
         translate(GERMAN, "global_chat.design.not_connected"), ephemeral=True
@@ -76,11 +71,12 @@ async def test_a_server_that_is_not_connected_is_told_so(runtime: Any) -> None:
     interaction.response.send_modal.assert_not_awaited()
 
 
-async def test_the_window_asks_for_the_language_and_the_builder(runtime: Any) -> None:
-    modal, _ = await _modal(runtime)
+async def test_the_window_asks_for_the_design_the_language_and_the_builder(runtime: Any) -> None:
+    modal, _ = await _modal(runtime, design=MessageDesign.CLASSIC)
 
-    assert modal.title == _text("modal.title")
-    assert [child.component for child in modal.children] == [modal.language_input, modal.how_input]
+    assert modal.title == translate(GERMAN, "global_chat.setup_menu.design_modal.title")
+    assert [child.component for child in modal.children] == [modal.design_input, modal.language_input, modal.how_input]
+    assert [option.value for option in modal.design_input.options if option.default] == ["classic"]
     assert [(option.value, option.default) for option in modal.language_input.options] == [("de", True), ("en", False)]
     assert [(option.value, option.default) for option in modal.how_input.options] == [
         ("container", True),
@@ -88,15 +84,44 @@ async def test_the_window_asks_for_the_language_and_the_builder(runtime: Any) ->
     ]
 
 
+@pytest.mark.parametrize("language", list(SupportedLanguage))
+async def test_every_design_of_the_window_is_described(
+    runtime: Any, monkeypatch: pytest.MonkeyPatch, language: SupportedLanguage
+) -> None:
+    patch_commands(monkeypatch, "get_language", AsyncMock(return_value=language))
+
+    modal, _ = await _modal(runtime)
+
+    described = {option.value: option.description for option in modal.design_input.options}
+    assert described == {
+        value: translate(language, f"global_chat.setup_menu.design_modal.descriptions.{value}")
+        for value, _ in module.DESIGN_OPTIONS
+    }
+    assert all("global_chat." not in text and len(text) <= 100 for text in described.values())
+
+
 async def test_the_window_starts_with_the_builder_of_the_template_the_server_has(runtime: Any) -> None:
     connect(runtime, 1, 10, language=GERMAN)
     runtime.registry.set_custom_design(1, GERMAN, example_template(PayloadKind.EMBED, GERMAN))
     interaction = admin_interaction()
 
-    await _command(interaction)
+    await module.ask_design(interaction)
 
     modal = last_await(interaction.response.send_modal).args[0]
     assert [option.default for option in modal.how_input.options] == [False, True]
+
+
+# noinspection PyUnresolvedReferences
+async def test_a_design_of_the_bot_is_previewed_without_the_builder(runtime: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(module, "show_design", show := AsyncMock())
+    modal, _ = await _modal(runtime)
+    modal.design_input._values = ["compact"]
+    interaction = admin_interaction()
+
+    await modal.on_submit(interaction)
+
+    show.assert_awaited_once_with(interaction, "compact")
+    interaction.response.send_message.assert_not_awaited()
 
 
 @pytest.mark.parametrize(("kind", "view_type"), [("container", MainView), ("embed", EmbedBuilderGUI)])

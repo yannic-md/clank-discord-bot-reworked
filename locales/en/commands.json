@@ -78,102 +78,18 @@
     }
   },
   "global_chat": {
-    "group": {
-      "name": "global-chat",
-      "description": "› Chat with the users of many other servers in one channel. 🌍"
-    },
-    "setup": {
-      "name": "setup",
-      "description": "› Enables the Global-Chat in a specific channel. 🌍",
-      "parameters": {
-        "channel": {
-          "name": "channel",
-          "description": "In which channel should the Global-Chat be enabled?"
-        },
-        "announce": {
-          "name": "announce",
-          "description": "Announce your server as a new server in the Global-Chat?"
+    "name": "global-chat",
+    "description": "› Check out helpful actions for the global chat. 🌍",
+    "parameters": {
+      "action": {
+        "name": "action",
+        "description": "› Jump right to a page.",
+        "choices": {
+          "settings": "🔧 - Settings",
+          "queue": "📬 - Queue",
+          "rules": "📛 - Rules",
+          "messages": "📝 - My messages"
         }
-      }
-    },
-    "remove": {
-      "name": "remove",
-      "description": "› Disconnects this server from the Global-Chat. 👋"
-    },
-    "open": {
-      "name": "open",
-      "description": "› Opens the Global-Chat of this server again. 🔓",
-      "parameters": {
-        "time": {
-          "name": "time",
-          "description": "When should it open? e.g. 2h, 18:00 or 2026-12-20 18:00"
-        },
-        "reason": {
-          "name": "reason",
-          "description": "Why is it opened?"
-        }
-      }
-    },
-    "close": {
-      "name": "close",
-      "description": "› Closes the Global-Chat for this server without removing it. 🔒",
-      "parameters": {
-        "duration": {
-          "name": "duration",
-          "description": "How long? e.g. 30m, 2h or 1d (at most 30 days)"
-        },
-        "reason": {
-          "name": "reason",
-          "description": "Why is it closed?"
-        }
-      }
-    },
-    "design": {
-      "name": "design",
-      "description": "› Choose how Global-Chat messages look on this server. 🎨",
-      "parameters": {
-        "design": {
-          "name": "design",
-          "description": "Which design do you want to set?"
-        }
-      },
-      "choices": {
-        "container": "📦 - Container (default)",
-        "compact": "🧩 - Container (compact)",
-        "classic": "📰 - Classic (Embed)",
-        "classic_compact": "💼 - Classic (Embed - compact)",
-        "plain": "💬 - Normal chat-message",
-        "custom": "🎨 - Custom template (builder)"
-      }
-    },
-    "settings": {
-      "name": "settings",
-      "description": "› Choose how you appear in the Global-Chat. 🔧"
-    },
-    "rules": {
-      "name": "rules",
-      "description": "› Shows you the rulebook of the Global-Chat. 📛"
-    },
-    "queue": {
-      "name": "queue",
-      "description": "› Shows how busy the Global-Chat is and how long messages take. 📬"
-    },
-    "message": {
-      "name": "message",
-      "description": "› Manage your own Global-Chat messages on all servers. 📝",
-      "parameters": {
-        "action": {
-          "name": "action",
-          "description": "What do you want to do with your message?"
-        },
-        "message": {
-          "name": "message",
-          "description": "Select a message.."
-        }
-      },
-      "choices": {
-        "edit": "📝 - Edit Message",
-        "delete": "❌ - Delete Message"
       }
     },
     "context_menu": {
@@ -183,6 +99,23 @@
         },
         "delete": {
           "name": "Global-Chat: Delete"
+        }
+      }
+    }
+  },
+  "global_chat_setup": {
+    "name": "global-chat-setup",
+    "description": "› Connect the Global-Chat with this server and adjust it. 🔧",
+    "parameters": {
+      "action": {
+        "name": "action",
+        "description": "› Jump right to an action.",
+        "choices": {
+          "connect": "🔌 - Connect a channel",
+          "disconnect": "⛓️ - Disconnect",
+          "design": "🎨 - Choose a design",
+          "open": "🔓 - Open the chat",
+          "close": "🔒 - Close the chat"
         }
       }
     }

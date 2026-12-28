@@ -10,7 +10,7 @@ from core.enums.global_chat import RulesKind
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.config import RULES_TEMPLATE_MAX_COMPONENTS, RULES_TEMPLATE_MAX_TEXT
-from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
+from features.global_chat.entrypoints.commands.member_menu import MenuPage, show_menu
 from features.global_chat.rules import rules_editor as editor_module
 from features.global_chat.rules.rules import RulesProblem, rebuilt_embeds
 from features.global_chat.rules.rules_editor import (
@@ -634,13 +634,11 @@ async def test_the_embed_builder_stays_open_with_the_reason_when_the_rules_canno
 #
 
 
-# noinspection PyUnresolvedReferences
 async def test_the_rules_command_gives_the_team_the_button_and_everybody_else_the_plain_rules(
     editing: Editing, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     patch_commands(monkeypatch, "get_runtime", lambda: editing.runtime)
     patch_commands(monkeypatch, "get_language", AsyncMock(return_value=ENGLISH))
-    cog = GlobalChatCommands(MagicMock())
 
     team, stranger, outside = (
         editing.interaction(),
@@ -648,25 +646,24 @@ async def test_the_rules_command_gives_the_team_the_button_and_everybody_else_th
         editing.interaction(MagicMock()),
     )
     for interaction in (team, stranger, outside):
-        await GlobalChatCommands.show_rules.callback(cog, interaction)  # type: ignore[call-arg, arg-type]
+        await show_menu(interaction, MenuPage.RULES)
 
     views = [last_await(i.response.send_message).kwargs["view"] for i in (team, stranger, outside)]
-    assert [any(isinstance(child, ActionRow) for child in view.children) for view in views] == [True, False, False]
+    labels = [[child.label for child in view.walk_children() if isinstance(child, Button)] for view in views]
+    assert labels == [["Edit rules"], [], []]
     assert all(last_await(i.response.send_message).kwargs["ephemeral"] is True for i in (team, stranger, outside))
 
 
-# noinspection PyUnresolvedReferences
 async def test_the_rules_command_shows_rules_made_with_embeds_as_embeds(
     editing: Editing, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     patch_commands(monkeypatch, "get_runtime", lambda: editing.runtime)
     patch_commands(monkeypatch, "get_language", AsyncMock(return_value=ENGLISH))
     await editing.replaced(ENGLISH, kind=RulesKind.EMBED, content="Read this")
-    cog = GlobalChatCommands(MagicMock())
 
     team, stranger = editing.interaction(), editing.interaction(team_member(guild_id=1))
     for interaction in (team, stranger):
-        await GlobalChatCommands.show_rules.callback(cog, interaction)  # type: ignore[call-arg, arg-type]
+        await show_menu(interaction, MenuPage.RULES)
 
     sent = [last_await(i.response.send_message).kwargs for i in (team, stranger)]
     assert all(kwargs["ephemeral"] is True and kwargs["content"] == "Read this" for kwargs in sent)

@@ -242,7 +242,7 @@ async def set_open(
     until: datetime | None = None,
     reason: str | None = None,
 ) -> tuple[ToggleOutcome, GuildConfig | None]:
-    """Open or close the Global-Chat of a server (the admins' switch, `/global-chat open` and `/global-chat close`).
+    """Open or close the Global-Chat of a server (the admins' switch, `/global-chat-setup`).
 
     A closed server neither sends nor receives. A broken server cannot be opened: it has to be set up again first.
 

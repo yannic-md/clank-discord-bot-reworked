@@ -1,9 +1,8 @@
 import logging
 from typing import Any, cast
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
-from discord.app_commands import Command
 from discord.ui import Button
 
 from core.db.repositories.global_chat.message_repository import MessageRecord
@@ -15,7 +14,6 @@ from features.global_chat.common.ids import utc_now
 from features.global_chat.delivery.jobs import DeliveryAction, DeliveryJob
 from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.entrypoints.commands import custom_design as command_module
-from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
 from features.global_chat.message_flow import pipeline as pipeline_module
 from features.misc.builder.interactive.models import PayloadKind
 from tests.global_chat.command_support import admin_interaction, patch_commands
@@ -236,11 +234,11 @@ async def test_what_an_admin_builds_is_what_the_server_is_sent(
     monkeypatch.setattr(command_module, "get_language", AsyncMock(return_value=GERMAN))
     monkeypatch.setattr(command_module, "set_guild_custom_design", stored := AsyncMock())
 
-    # /global-chat design -> "custom": the window, then the builder
+    # /global-chat-setup -> design: the window ("custom"), then the builder
     asked = admin_interaction()
-    command = cast("Command[Any, ..., Any]", cast(object, GlobalChatCommands.choose_design))
-    await command.callback(GlobalChatCommands(MagicMock()), asked, "custom")  # type: ignore[arg-type]
+    await command_module.ask_design(asked)
     modal = last_await(asked.response.send_modal).args[0]
+    modal.design_input._values = ["custom"]
     modal.language_input._values = [language.value]
     modal.how_input._value = kind.value
     opened = admin_interaction()

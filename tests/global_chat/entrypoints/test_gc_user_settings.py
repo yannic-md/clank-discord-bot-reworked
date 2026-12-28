@@ -15,6 +15,7 @@ from features.global_chat.common.nicknames import NicknameProblem
 from features.global_chat.common.preferences import UserPreferences
 from features.global_chat.entrypoints.commands import user_settings as module
 from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
+from features.global_chat.entrypoints.commands.member_menu import MenuPage, show_menu
 from tests.global_chat.command_support import admin_interaction, patch_commands
 from tests.global_chat.queue_support import last_await
 from tests.global_chat.runtime_support import make_runtime
@@ -50,12 +51,13 @@ def _buttons(view: Any) -> list[Button[Any]]:
 
 def _notice_colour(view: Any) -> Colour | int | None:
     """The colour of the box below the settings that says what happened."""
-    return cast("Container[Any]", view.children[-1]).accent_colour
+    boxes = [item for item in view.children if isinstance(item, Container)]
+    return boxes[-1].accent_colour
 
 
 async def _open() -> Any:
     interaction = admin_interaction()
-    await module.show_settings(interaction)
+    await show_menu(interaction, MenuPage.SETTINGS)
     return last_await(interaction.response.send_message).kwargs["view"]
 
 
@@ -82,9 +84,9 @@ async def _submit(view: Any, name: str) -> MagicMock:
 
 async def test_the_command_shows_the_settings_to_the_user_alone(runtime: Any) -> None:
     interaction = admin_interaction()
-    command = cast("Command[Any, ..., Any]", cast(object, GlobalChatCommands.user_settings))
+    command = cast("Command[Any, ..., Any]", cast(object, GlobalChatCommands.global_chat))
 
-    await command.callback(GlobalChatCommands(MagicMock()), interaction)  # type: ignore[arg-type]
+    await command.callback(GlobalChatCommands(MagicMock()), interaction, "settings")  # type: ignore[arg-type]
 
     sent = last_await(interaction.response.send_message).kwargs
     view = sent["view"]
@@ -96,7 +98,7 @@ async def test_the_command_shows_the_settings_to_the_user_alone(runtime: Any) ->
         _text("on"),
         _text("on"),
         _text("on"),
-    ]
+    ]  # no way back: the command jumped here, the user did not come from the overview
     assert [button.disabled for button in _buttons(view)] == [False, True, False, False, False]
     assert runtime.preferences.of(5) == UserSettings(5)
     assert view.timeout == 900  # (a quarter of an hour, not only a few minutes)

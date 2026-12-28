@@ -1,0 +1,34 @@
+{
+  "back": "Back",
+  "title": "## `🌍` - Global-Chat",
+  "intro": "<:arrow2:893217987396513853> In the Global-Chat you can chat **with other users across servers**. The bot shares **messages with many other** servers, so users **don't have to be server members**.",
+  "status": {
+    "connected": "<:arrow1:893218080090640455>**Set channel:** {channel}\n<:arrow1:893218080090640455>**Connected servers:** `{servers}`",
+    "closed": "<:arrow1:893218080090640455>**Set channel:** {channel} (`🔒` closed right now)\n<:arrow1:893218080090640455>**Connected servers:** `{servers}`",
+    "broken": "› `⚠️` - The Global-Chat of this server is broken right now. An admin can repair it with `/global-chat-setup`.",
+    "not_connected": "› `ℹ️` - This server is not connected to the Global-Chat yet. An admin can change that with `/global-chat-setup`."
+  },
+  "pages": {
+    "settings": "Settings",
+    "queue": "Queue",
+    "rules": "Rules",
+    "messages": "My messages"
+  },
+  "messages": {
+    "title": "## `📝` - My Messages",
+    "intro": "<:arrow2:893217987396513853> Choose one of your recent messages to edit it or to delete it from the Global-Chat.",
+    "none": "› `ℹ️` - You have no messages right now that you can edit or delete.",
+    "placeholder": "📂 - Choose a message..",
+    "selected": "**Chosen:** `{text}`",
+    "no_edit": "-# Editing works for {minutes} minutes only, and once the message has been delivered.",
+    "hint": "-# It also works right on the message: right click → Apps → Global-Chat.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "find": "Enter an ID or link..",
+    "modal": {
+      "title": "Find a message",
+      "label": "🔗 ~ Message link or ID",
+      "description": "› Right click the message → \"Copy Message Link\"."
+    }
+  }
+}

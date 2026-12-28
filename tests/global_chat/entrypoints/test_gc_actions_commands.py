@@ -1,12 +1,11 @@
 from dataclasses import replace
 from datetime import datetime, timedelta
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from discord import AppCommandType, Colour, SeparatorSpacing
-from discord.app_commands import Command
 from discord.ui import Section, TextDisplay
 
 from core.db.repositories.global_chat.message_repository import DeliveryRecord, MessageRecord
@@ -24,7 +23,6 @@ from core.i18n.translator import lookup, translate
 from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.ids import utc_now
 from features.global_chat.config import (
-    AUTOCOMPLETE_MESSAGES,
     EDIT_WINDOW_SECONDS,
     MESSAGE_MAX_LENGTH,
     QUEUE_ACCENT_COLOUR,
@@ -35,6 +33,7 @@ from features.global_chat.config import (
     QUEUE_MAX_ETA_SECONDS,
     QUEUE_MAX_PENDING,
     QUEUE_OWN_MESSAGES_SHOWN,
+    RECENT_MESSAGES_SHOWN,
     RETENTION_DAYS,
 )
 from features.global_chat.delivery.jobs import DeliveryAction, DeliveryJob
@@ -42,8 +41,14 @@ from features.global_chat.delivery.metrics import MetricsSnapshot
 from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.delivery.queue_status import OwnMessage, eta_text, load_colour, queue_view, shorten_text
 from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
-from features.global_chat.entrypoints.commands.message_finder import find_message, when_text
-from features.global_chat.entrypoints.commands.own_messages import ACTION_PARAMETER, EditMessageModal, action_text
+from features.global_chat.entrypoints.commands.member_menu import MenuPage, show_menu
+from features.global_chat.entrypoints.commands.message_finder import find_message, own_options, when_text
+from features.global_chat.entrypoints.commands.own_messages import (
+    EditMessageModal,
+    action_text,
+    delete_message,
+    edit_message,
+)
 from features.global_chat.message_flow import message_actions as actions_module
 from features.global_chat.message_flow import store as store_module
 from features.global_chat.message_flow.lookup import CopyLookup, LookupStatus
@@ -211,7 +216,7 @@ async def test_a_copy_that_is_on_its_way_is_deleted_as_soon_as_it_exists(harness
 
 
 # noinspection PyUnresolvedReferences
-async def test_the_choices_are_the_users_messages_that_are_on_all_servers_or_on_their_way_and_for_an_edit_still_in_time(
+async def test_the_choices_are_the_users_messages_that_are_on_all_servers_or_on_their_way(
     harness: Harness, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fresh = _record(1, age=timedelta(minutes=5))
@@ -221,9 +226,8 @@ async def test_the_choices_are_the_users_messages_that_are_on_all_servers_or_on_
     listing = AsyncMock(return_value=[fresh, old, pending, system])
     monkeypatch.setattr(actions_module, "messages_of_user", listing)
 
-    assert [r.id for r in await harness.actions.choices(5, editable_only=False)] == [1, 2, 3]  # 3 is still being sent
-    assert [r.id for r in await harness.actions.choices(5, editable_only=True)] == [1, 3]
-    listing.assert_awaited_with(5, AUTOCOMPLETE_MESSAGES)
+    assert [r.id for r in await harness.actions.choices(5)] == [1, 2, 3]  # 3 is still being sent
+    listing.assert_awaited_with(5, RECENT_MESSAGES_SHOWN)
 
 
 async def test_an_edit_stores_the_text_and_edits_every_copy_in_the_language_of_its_server(harness: Harness) -> None:
@@ -693,8 +697,7 @@ def test_a_rejected_edit_says_why() -> None:
     assert "höchstens 1000 Zeichen" in long
 
 
-# noinspection PyUnresolvedReferences
-async def test_the_queue_command_shows_the_state_and_the_users_own_messages(runtime: Any) -> None:
+async def test_the_queue_page_shows_the_state_and_the_users_own_messages(runtime: Any) -> None:
     connect(runtime, 1, 10)
     connect(runtime, 2, 20)
     runtime.pipeline.pending_by_author = {5: {200, 201, 202}}
@@ -707,7 +710,7 @@ async def test_the_queue_command_shows_the_state_and_the_users_own_messages(runt
     )
     interaction = _interaction()
 
-    await GlobalChatCommands.show_queue.callback(_cog(), interaction)  # type: ignore[call-arg, arg-type]
+    await show_menu(interaction, MenuPage.QUEUE)
 
     kwargs = last_await(interaction.response.send_message).kwargs
     assert kwargs["ephemeral"] is True
@@ -716,35 +719,6 @@ async def test_the_queue_command_shows_the_state_and_the_users_own_messages(runt
     assert "Deine Nachricht `m200` befindet sich an der `3.` Position" in text
     assert "von `10` Servern" in text and "an `7`" in text  # 7 of 10 done
     assert "m201" not in text
-
-
-def _command_text(language: SupportedLanguage, key: str) -> str:
-    text = lookup(language, f"commands.global_chat.message.{key}")
-    assert text is not None
-    return text
-
-
-def test_one_command_manages_the_own_messages_with_a_required_choice_of_what_to_do() -> None:
-    command = cast("Command[Any, ..., Any]", cast(object, GlobalChatCommands.manage_message))
-
-    assert command.parent is GlobalChatCommands.global_chat
-    assert (command.name, command.description) == (_command_text(ENGLISH, "name"), _command_text(ENGLISH, "description"))
-    action, message = command.parameters
-    assert (action.name, action.display_name, action.required) == ("action", ACTION_PARAMETER, True)
-    assert (message.name, message.required) == ("message", True)
-    assert [(choice.name, choice.value) for choice in action.choices] == [
-        (_command_text(ENGLISH, "choices.edit"), "edit"),
-        (_command_text(ENGLISH, "choices.delete"), "delete"),
-    ]
-    assert _command_text(GERMAN, "name") == "nachricht"
-
-
-def test_the_choices_and_the_description_of_the_command_have_the_same_emoji_in_every_language() -> None:
-    for key in ("choices.edit", "choices.delete"):
-        german, english = _command_text(GERMAN, key), _command_text(ENGLISH, key)
-        assert german.split(" - ")[0] == english.split(" - ")[0]
-        assert len(german) <= 100 and len(english) <= 100  # what Discord allows for the name of a choice
-    assert _command_text(GERMAN, "description").rsplit(" ", 1)[1] == _command_text(ENGLISH, "description").rsplit(" ", 1)[1]
 
 
 def test_the_context_menu_of_a_message_has_an_entry_to_edit_and_one_to_delete_for_servers_only() -> None:
@@ -818,13 +792,12 @@ async def test_the_context_menu_of_a_message_that_is_no_copy_says_it_was_not_fou
     runtime.actions.delete_own.assert_not_awaited()
 
 
-# noinspection PyUnresolvedReferences
-async def test_the_message_command_opens_a_form_with_the_text_of_the_message_to_edit(runtime: Any) -> None:
+async def test_an_edit_opens_a_form_with_the_text_of_the_message_to_edit(runtime: Any) -> None:
     record = _record(100, content="my text")
     runtime.store.message = AsyncMock(return_value=record)
     interaction = _interaction()
 
-    await GlobalChatCommands.manage_message.callback(_cog(), interaction, "edit", "100")  # type: ignore[call-arg, arg-type]
+    await edit_message(interaction, "100")
 
     modal = last_await(interaction.response.send_modal).args[0]
     assert isinstance(modal, EditMessageModal)
@@ -835,7 +808,6 @@ async def test_the_message_command_opens_a_form_with_the_text_of_the_message_to_
         assert len(translate(language, "global_chat.actions.edit.label")) <= MAX_MODAL_TEXTINPUT_LABEL
 
 
-# noinspection PyUnresolvedReferences
 @pytest.mark.parametrize(
     ("message", "record", "expected"),
     [
@@ -846,25 +818,24 @@ async def test_the_message_command_opens_a_form_with_the_text_of_the_message_to_
         ("100", _record(100, status=MessageStatus.PENDING), ActionStatus.PENDING),  # not on all servers yet
     ],
 )
-async def test_the_message_command_tells_why_a_message_cannot_be_edited(
+async def test_the_user_is_told_why_a_message_cannot_be_edited(
     runtime: Any, message: str, record: Any, expected: ActionStatus
 ) -> None:
     runtime.store.message = AsyncMock(return_value=record)
     interaction = _interaction()
 
-    await GlobalChatCommands.manage_message.callback(_cog(), interaction, "edit", message)  # type: ignore[call-arg, arg-type]
+    await edit_message(interaction, message)
 
     assert last_await(interaction.response.send_message).args[0] == action_text(GERMAN, ActionResult(expected))
     interaction.response.send_modal.assert_not_awaited()
 
 
-# noinspection PyUnresolvedReferences
 async def test_a_message_with_media_can_be_edited_down_to_nothing(runtime: Any) -> None:
     record = _record(100, content="", attachments=[{"kind": "file"}])
     runtime.store.message = AsyncMock(return_value=record)
     interaction = _interaction()
 
-    await GlobalChatCommands.manage_message.callback(_cog(), interaction, "edit", "100")  # type: ignore[call-arg, arg-type]
+    await edit_message(interaction, "100")
 
     modal = last_await(interaction.response.send_modal).args[0]
     assert (modal.text_input.required, modal.text_input.default) == (False, None)
@@ -882,17 +853,16 @@ async def test_submitting_the_form_edits_the_message_and_tells_the_user(runtime:
     assert last_await(interaction.followup.send).args[0] == translate(ENGLISH, "global_chat.actions.edit.success")
 
 
-# noinspection PyUnresolvedReferences
-async def test_the_message_command_deletes_the_message_and_says_so(runtime: Any) -> None:
+async def test_a_delete_deletes_the_message_and_says_so(runtime: Any) -> None:
     runtime.actions.delete_own = AsyncMock(
         side_effect=[ActionResult(ActionStatus.DONE), ActionResult(ActionStatus.NOT_YOURS)]
     )
     runtime.store.message = AsyncMock(side_effect=lambda message_id: _record(message_id))
     interaction = _interaction()
 
-    await GlobalChatCommands.manage_message.callback(_cog(), interaction, "delete", "100")  # type: ignore[call-arg, arg-type]
-    await GlobalChatCommands.manage_message.callback(_cog(), interaction, "delete", "101")  # type: ignore[call-arg, arg-type]
-    await GlobalChatCommands.manage_message.callback(_cog(), interaction, "delete", "nope")  # type: ignore[call-arg, arg-type]
+    await delete_message(interaction, "100")
+    await delete_message(interaction, "101")
+    await delete_message(interaction, "nope")
 
     first, second, third = (call.args[0] for call in interaction.followup.send.await_args_list)
     assert first == translate(GERMAN, "global_chat.actions.delete.success")
@@ -901,7 +871,6 @@ async def test_the_message_command_deletes_the_message_and_says_so(runtime: Any)
     assert [call.args for call in runtime.actions.delete_own.await_args_list] == [(5, 100), (5, 101)]
 
 
-# noinspection PyUnresolvedReferences
 async def test_a_message_is_also_found_by_the_id_it_has_on_the_server_of_the_user(runtime: Any) -> None:
     copy_id = 1500000000000000001  # what "Copy Message ID" gives the user on their server
     runtime.store.message_by_copy = AsyncMock(return_value=CopyLookup(LookupStatus.FOUND, _record(100, content="mine")))
@@ -909,8 +878,8 @@ async def test_a_message_is_also_found_by_the_id_it_has_on_the_server_of_the_use
     runtime.actions.delete_own = AsyncMock(return_value=ActionResult(ActionStatus.DONE))
     interaction = _interaction()
 
-    await GlobalChatCommands.manage_message.callback(_cog(), interaction, "delete", f" {copy_id} ")  # type: ignore[call-arg, arg-type]
-    await GlobalChatCommands.manage_message.callback(_cog(), interaction, "edit", str(copy_id))  # type: ignore[call-arg, arg-type]
+    await delete_message(interaction, f" {copy_id} ")
+    await edit_message(interaction, str(copy_id))
 
     runtime.store.message_by_copy.assert_awaited_with(77, copy_id)  # the server the command was used on
     runtime.store.message.assert_awaited_with(100)
@@ -929,7 +898,6 @@ async def test_a_text_that_is_no_id_of_anything_is_not_found_without_asking_the_
     runtime.store.message.assert_not_awaited()
 
 
-# noinspection PyUnresolvedReferences
 async def test_a_link_to_a_copy_finds_the_message_on_whichever_server_the_link_is_from(runtime: Any) -> None:
     runtime.store.message_by_copy = AsyncMock(return_value=CopyLookup(LookupStatus.FOUND, _record(100)))
     runtime.store.message = AsyncMock(return_value=_record(100))
@@ -937,7 +905,7 @@ async def test_a_link_to_a_copy_finds_the_message_on_whichever_server_the_link_i
     interaction = _interaction()
     link = "https://discord.com/channels/88/99/1500000000000000001"
 
-    await GlobalChatCommands.manage_message.callback(_cog(), interaction, "delete", f"  {link}\n")  # type: ignore[call-arg, arg-type]
+    await delete_message(interaction, f"  {link}\n")
 
     runtime.store.message_by_copy.assert_awaited_once_with(88, 1500000000000000001)  # the server in the link, not 77
     runtime.actions.delete_own.assert_awaited_once_with(5, 100)
@@ -966,7 +934,7 @@ async def test_the_id_of_the_message_itself_is_found_without_a_server_too(runtim
     runtime.store.message_by_copy.assert_not_awaited()
 
 
-async def test_the_autocomplete_offers_the_messages_with_their_age_and_id_filtered_by_what_was_typed(
+async def test_the_list_offers_the_messages_with_their_age_and_the_id_they_have_here(
     runtime: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     now = datetime(2026, 12, 22, 12, 0)
@@ -983,40 +951,21 @@ async def test_the_autocomplete_offers_the_messages_with_their_age_and_id_filter
     runtime.store.copy_ids = AsyncMock(
         return_value={1: 1500000000000000001, 123456789012345: 1500000000000000003, 4: 1500000000000000004}
     )
-    interaction = _interaction()
 
-    cog: Any = _cog()
-    interaction.namespace = SimpleNamespace(action="delete", message="")  # what was typed so far
-    everything = await cog.message_choices(interaction, "")
-    interaction.namespace = SimpleNamespace(action="edit", message="WORLD")
-    filtered = await cog.message_choices(interaction, "WORLD")
-    interaction.namespace = SimpleNamespace(message="")  # no action chosen yet: everything that can be deleted
-    undecided = await cog.message_choices(interaction, "")
+    options = await own_options(_interaction())
 
     no_text = translate(GERMAN, "global_chat.actions.no_text")
-    assert [(choice.value, choice.name) for choice in everything[:2]] == [
+    assert [(option.value, option.label) for option in options[:2]] == [
         ("1", "hello world (Vor 5 Minuten - ID: 1500000000000000001)"),
         ("2", f"{no_text} (Vor 2 Stunden - ID: 2)"),  # no copy here (yet): the ID of the message itself
     ]
-    # a long text gives way - the date and the ID stay, and the name fits what Discord allows
-    assert everything[2].name.endswith("… (21.12.2026 13:00 - ID: 1500000000000000003)")
-    assert len(everything[2].name) == 100
+    # a long text gives way - the date and the ID stay, and the label fits what Discord allows
+    assert options[2].label.endswith("… (21.12.2026 13:00 - ID: 1500000000000000003)")
+    assert len(options[2].label) == 100
     # a message that is not on all servers yet has no ID to copy: it says so, even if this server has its copy already
-    assert (everything[3].value, everything[3].name) == ("4", "on its way (Gerade eben - Wird gesendet..)")
-    assert [choice.value for choice in filtered] == ["1"]
-    assert len(undecided) == 4
-    runtime.store.copy_ids.assert_awaited_with(77, [1, 2, 123456789012345, 4])
-    pasted = await cog.message_choices(interaction, " 1500000000000000003 ")  # an ID copied on the server finds its message
-    assert [(choice.value, "ID: 1500000000000000003" in choice.name) for choice in pasted] == [("123456789012345", True)]
-    linked = await cog.message_choices(interaction, "https://discord.com/channels/77/99/1500000000000000003")
-    assert [choice.value for choice in linked] == ["123456789012345"]  # a pasted message link finds it by the ID in it
-    assert [call.kwargs for call in runtime.actions.choices.await_args_list] == [
-        {"editable_only": False},
-        {"editable_only": True},
-        {"editable_only": False},
-        {"editable_only": False},
-        {"editable_only": False},
-    ]
+    assert (options[3].value, options[3].label) == ("4", "on its way (Gerade eben - Wird gesendet..)")
+    runtime.actions.choices.assert_awaited_once_with(5)
+    runtime.store.copy_ids.assert_awaited_once_with(77, [1, 2, 123456789012345, 4])
 
 
 async def test_an_edit_shows_the_previews_of_the_links_of_the_new_text(harness: Harness) -> None:

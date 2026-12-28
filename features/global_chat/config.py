@@ -96,6 +96,7 @@ MEDIA_MAX_FILES: int = EMBED_GALLERY_MAX  # files a user may upload with one mes
 
 EMBED_FOOTER_NAME_LIMIT: int = 30  # characters of a server name in the footer of a message
 RULES_ACCENT_COLOUR: int = 0xEE5253  # the bar at the side of the built-in rules
+RULES_IMAGE_URL: str = "https://i.imgur.com/zInbhua.png"  # the picture at the bottom of the built-in rules
 
 # Closing the chat for a while
 CLOSURE_MIN_SECONDS: int = 60  # a chat is closed (or opened later) for at least this long
@@ -124,13 +125,14 @@ RULES_EMBED_MAX_COUNT: int = 7  # embeds rules made of embeds may have (a messag
 RULES_EDITOR_TIMEOUT_SECONDS: float = 900.0  # how long the buttons that replace the rules keep working
 VERIFICATION_TIMEOUT_SECONDS: float = 600.0  # how long the prompt for the first message waits for an answer
 
-# The settings of a user (`/global-chat settings`)
+# The settings of a user (`/global-chat`) and the menus
 NICKNAME_MIN_LENGTH: int = 2
 NICKNAME_CHANGE_WAIT_DAYS: int = 7  # between two nicknames of a user (ranks will shorten it, see `UserPreferences`)
 NICKNAME_RESERVED_PARTS: tuple[str, ...] = ("clank", "globalchat", "globalteam")  # names that make a user look like staff
 # ... and those none of its words may be
 NICKNAME_RESERVED_WORDS: frozenset[str] = frozenset({"system", "admin", "administrator", "moderator"})
 SETTINGS_TIMEOUT_SECONDS: float = 900.0  # how long the buttons of the settings keep working (as long as in the builders)
+MENU_TIMEOUT_SECONDS: float = 900.0  # how long the menus of `/global-chat` and `/global-chat-setup` keep working
 
 # Mentions, replies, edits and deletes
 MENTION_DM_COOLDOWN_SECONDS: float = (
@@ -142,7 +144,7 @@ MENTION_DM_MAX_PER_MESSAGE: int = 3  # users one message can tell about a mentio
 REPLY_EXCERPT_LENGTH: int = 120  # characters of the quote of the message that is answered
 REPLY_NAME_LIMIT: int = 80  # characters of the name of the answered user in the title of the field of an answer
 EDIT_WINDOW_SECONDS: int = 3600  # a message can be edited for this long (deleting is possible for as long as it is kept)
-AUTOCOMPLETE_MESSAGES: int = 25  # messages offered by the autocomplete of the edit and delete commands (Discord's limit)
+RECENT_MESSAGES_SHOWN: int = 25  # messages offered in the list of `/global-chat` (a dropdown holds no more)
 CHOICE_RELATIVE_HOURS: int = 24  # up to this age the autocomplete says "3 hours ago", from then on it names the day and time
 CHOICE_DATE_FORMAT: str = "%d.%m.%Y %H:%M"  # ... like this (an autocomplete is plain text: no Discord timestamps)
 CHOICE_TIMEZONE: str = "Europe/Berlin"  # ... in this time zone

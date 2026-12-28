@@ -3,8 +3,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from logging import Logger
 
-from discord import Colour, Embed, SeparatorSpacing
-from discord.ui import Container, Item, Separator, TextDisplay
+from discord import Colour, Embed, MediaGalleryItem, SeparatorSpacing
+from discord.ui import Container, Item, MediaGallery, Separator, TextDisplay
 
 from core.db.repositories.global_chat.counter_repository import add_to_counter, get_counter
 from core.db.repositories.global_chat.rules_repository import RulesRecord, delete_rules, list_rules, save_rules
@@ -15,6 +15,7 @@ from features.global_chat.common.ids import utc_now
 from features.global_chat.config import (
     RULES_ACCENT_COLOUR,
     RULES_EMBED_MAX_COUNT,
+    RULES_IMAGE_URL,
     RULES_TEMPLATE_MAX_COMPONENTS,
     RULES_TEMPLATE_MAX_TEXT,
     RULES_VERSION,
@@ -42,11 +43,13 @@ def rules_text(language: SupportedLanguage) -> str:
 
 
 def rules_container(language: SupportedLanguage) -> Container:
-    """The built-in rules in a container: the title, a line, and the rules."""
+    """The built-in rules in a container: the title, a line, the rules and, below another line, their picture."""
     container: Container = Container(accent_colour=Colour(RULES_ACCENT_COLOUR))
     container.add_item(TextDisplay(translate(language, "global_chat.rules.title")))
     container.add_item(Separator(spacing=SeparatorSpacing.large))
     container.add_item(TextDisplay(rules_text(language)))
+    container.add_item(Separator(spacing=SeparatorSpacing.large))
+    container.add_item(MediaGallery(MediaGalleryItem(RULES_IMAGE_URL)))
     return container
 
 

@@ -8,7 +8,7 @@ from features.global_chat.config import QUEUE_LATENCY_SAMPLES, QUEUE_THROUGHPUT_
 
 @dataclass(frozen=True, slots=True)
 class MetricsSnapshot:
-    """The state of the queue at one moment - what `/global-chat queue` shows and what is measured."""
+    """The state of the queue at one moment - what the queue page of `/global-chat` shows and what is measured."""
 
     pending: int
     pending_by_priority: dict[QueuePriority, int]

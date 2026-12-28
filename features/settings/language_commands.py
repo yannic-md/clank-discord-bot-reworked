@@ -1,11 +1,10 @@
-from discord import Interaction
+from discord import Interaction, Permissions
 from discord.app_commands import (
     Choice,
     Group,
     allowed_installs,
     checks,
     choices,
-    default_permissions,
     describe,
     guild_only,
     rename,
@@ -26,6 +25,7 @@ class LanguageSettings(Cog):
         name=cmd("commands.guild_language.group.name"),
         description=cmd("commands.guild_language.group.description"),
         guild_only=True,
+        default_permissions=Permissions(manage_guild=True),  # (Discord ignores it on a single subcommand)
     )
     user_lang: Group = Group(
         name=cmd("commands.user_language.group.name"), description=cmd("commands.user_language.group.description")
@@ -39,7 +39,6 @@ class LanguageSettings(Cog):
         name=cmd("commands.guild_language.show.name"), description=cmd("commands.guild_language.show.description")
     )
     @allowed_installs(guilds=True, users=False)
-    @default_permissions(manage_guild=True)
     @checks.has_permissions(manage_guild=True)
     @guild_only()
     async def show(self, interaction: Interaction) -> None:
@@ -68,7 +67,7 @@ class LanguageSettings(Cog):
         ]
     )
     @allowed_installs(guilds=True, users=False)
-    @default_permissions(manage_guild=True)
+    @checks.has_permissions(manage_guild=True)
     @guild_only()
     async def set(self, interaction: Interaction, language: SupportedLanguage) -> None:
         """Persist a new language for the invoking guild and confirm the change.

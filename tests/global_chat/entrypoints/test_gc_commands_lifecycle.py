@@ -17,6 +17,7 @@ from features.global_chat.common.permissions import SETUP_PERMISSIONS
 from features.global_chat.config import CLOSURE_MAX_DAYS
 from features.global_chat.entrypoints import lifecycle as lifecycle_module
 from features.global_chat.entrypoints.commands import cog as cog_module
+from features.global_chat.entrypoints.commands.closing import toggle
 from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
 from features.global_chat.entrypoints.lifecycle import GlobalChatLifecycle
 from features.global_chat.setup import setup_service
@@ -102,48 +103,14 @@ def runtime(monkeypatch: pytest.MonkeyPatch) -> Any:
     return runtime
 
 
-def _cog() -> GlobalChatCommands:
-    return GlobalChatCommands(MagicMock())
+async def _close(interaction: MagicMock, when: str | None = None, reason: str | None = None) -> None:
+    await toggle(interaction, opened=False, when=when, reason=reason)
 
 
-# noinspection PyUnresolvedReferences
-@pytest.mark.usefixtures("runtime")
-async def test_the_setup_uses_the_channel_that_was_given_else_the_current_one_and_answers_in_the_server_language(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    result = SetupResult(SetupOutcome.DONE, first_time=True)
-    set_up = AsyncMock(return_value=result)
-    monkeypatch.setattr(setup_service, "set_up", set_up)
-    given = MagicMock(mention="<#given>")
-
-    interaction = _interaction()
-    await GlobalChatCommands.setup_chat.callback(_cog(), interaction, given)  # type: ignore[arg-type]
-    await GlobalChatCommands.setup_chat.callback(_cog(), interaction, None)  # type: ignore[arg-type]
-
-    assert [call.args[2] for call in set_up.await_args_list] == [given, interaction.channel]
-    first, second = interaction.followup.send.await_args_list
-    assert first.args[0] == translate(GERMAN, "global_chat.setup.success.new", channel="<#given>")
-    assert second.args[0] == translate(GERMAN, "global_chat.setup.success.new", channel="<#current>")
-    assert first.kwargs["ephemeral"] is True
-    assert interaction.response.defer.await_count == 2
+async def _open(interaction: MagicMock, when: str | None = None, reason: str | None = None) -> None:
+    await toggle(interaction, opened=True, when=when, reason=reason)
 
 
-# noinspection PyUnresolvedReferences
-async def test_removing_the_server_says_whether_it_was_connected(runtime: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    removal = AsyncMock(side_effect=[True, False])
-    monkeypatch.setattr(setup_service, "remove", removal)
-    interaction = _interaction()
-
-    await GlobalChatCommands.remove_chat.callback(_cog(), interaction)  # type: ignore[call-arg, arg-type]
-    await GlobalChatCommands.remove_chat.callback(_cog(), interaction)  # type: ignore[call-arg, arg-type]
-
-    done, nothing = (call.args[0] for call in interaction.followup.send.await_args_list)
-    assert done == translate(GERMAN, "global_chat.setup.remove.success")
-    assert nothing == translate(GERMAN, "global_chat.setup.remove.not_connected")
-    removal.assert_awaited_with(runtime, 1)
-
-
-# noinspection PyUnresolvedReferences
 @pytest.mark.parametrize(
     ("outcome", "expected"),
     [
@@ -159,7 +126,7 @@ async def test_closing_a_chat_that_cannot_be_closed_only_tells_why(
     monkeypatch.setattr(setup_service, "set_open", AsyncMock(return_value=(outcome, None)))
     interaction = _interaction()
 
-    await GlobalChatCommands.close_chat.callback(_cog(), interaction)  # type: ignore[arg-type]
+    await _close(interaction)
 
     assert last_await(interaction.response.send_message).args[0] == translate(GERMAN, expected)
     interaction.client.get_channel.assert_not_called()
@@ -174,20 +141,19 @@ def announced(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     return SimpleNamespace(lock=lock, unlock=unlock)
 
 
-# noinspection PyUnresolvedReferences
 async def test_closing_tells_the_admin_and_locks_the_chat_with_a_pinned_message(
     runtime: Any, monkeypatch: pytest.MonkeyPatch, announced: SimpleNamespace
 ) -> None:
     connect(runtime, 1, 10, language=ENGLISH)
     closed = runtime.registry.set_status(1, GuildStatus.CLOSED)
-    toggle = AsyncMock(return_value=(ToggleOutcome.CHANGED, closed))
-    monkeypatch.setattr(setup_service, "set_open", toggle)
+    set_open = AsyncMock(return_value=(ToggleOutcome.CHANGED, closed))
+    monkeypatch.setattr(setup_service, "set_open", set_open)
     interaction = _interaction()
 
-    await GlobalChatCommands.close_chat.callback(_cog(), interaction)  # type: ignore[arg-type]
+    await _close(interaction)
 
     assert last_await(interaction.response.send_message).args[0] == closure_text(GERMAN, "global_chat.setup.close.success")
-    toggle.assert_awaited_once_with(runtime, 1, opened=False, until=None, reason=None)
+    set_open.assert_awaited_once_with(runtime, 1, opened=False, until=None, reason=None)
     announced.lock.assert_awaited_once_with(interaction.client, runtime.registry, closed, interaction.user, None)
     announced.unlock.assert_not_awaited()
 
@@ -197,20 +163,19 @@ def _closed_copy(config: Any, **fields: Any) -> Any:
     return replace(config, status=GuildStatus.CLOSED, **fields)
 
 
-# noinspection PyUnresolvedReferences
 async def test_closing_for_a_while_with_a_reason_tells_when_the_chat_opens_and_why(
     runtime: Any, monkeypatch: pytest.MonkeyPatch, announced: SimpleNamespace
 ) -> None:
     patch_commands(monkeypatch, "utc_now", lambda: NOW)
     config = connect(runtime, 1, 10, language=ENGLISH)
     closed = _closed_copy(config, closed_until=UNTIL, closed_reason="Maintenance")
-    toggle = AsyncMock(return_value=(ToggleOutcome.CHANGED, closed))
-    monkeypatch.setattr(setup_service, "set_open", toggle)
+    set_open = AsyncMock(return_value=(ToggleOutcome.CHANGED, closed))
+    monkeypatch.setattr(setup_service, "set_open", set_open)
     interaction = _interaction()
 
-    await GlobalChatCommands.close_chat.callback(_cog(), interaction, "2h", "Maintenance")  # type: ignore[call-arg, arg-type]
+    await _close(interaction, "2h", "Maintenance")
 
-    toggle.assert_awaited_once_with(runtime, 1, opened=False, until=UNTIL, reason="Maintenance")
+    set_open.assert_awaited_once_with(runtime, 1, opened=False, until=UNTIL, reason="Maintenance")
     answer = last_await(interaction.response.send_message).args[0]
     assert answer == closure_text(GERMAN, "global_chat.setup.close.success_until", until=UNTIL, reason="Maintenance")
     assert "ist **geschlossen** mit der Begründung `Maintenance` und öffnet " in answer  # (in the sentence)
@@ -239,7 +204,6 @@ def _buttons(interaction: MagicMock) -> tuple[Any, Any]:
     return overwrite, cancel
 
 
-# noinspection PyUnresolvedReferences
 @pytest.mark.parametrize("opened", [False, True])
 async def test_a_lock_that_exists_is_only_overwritten_after_the_admin_confirmed_it(
     runtime: Any, monkeypatch: pytest.MonkeyPatch, announced: SimpleNamespace, opened: bool
@@ -251,24 +215,24 @@ async def test_a_lock_that_exists_is_only_overwritten_after_the_admin_confirmed_
         ToggleOutcome.SCHEDULED if opened else ToggleOutcome.UPDATED,
         _closed_copy(config, closed_until=UNTIL, closed_reason="Old reason"),
     )
-    toggle = AsyncMock(return_value=result)
-    monkeypatch.setattr(setup_service, "set_open", toggle)
+    set_open = AsyncMock(return_value=result)
+    monkeypatch.setattr(setup_service, "set_open", set_open)
     interaction = _interaction()
-    command = GlobalChatCommands.open_chat if opened else GlobalChatCommands.close_chat
+    command = _open if opened else _close
 
-    await command.callback(_cog(), interaction, "2h")  # type: ignore[arg-type]
+    await command(interaction, "2h")
 
     question = last_await(interaction.response.send_message)
     assert question.args[0] == overwrite_text(GERMAN, until=UNTIL, reason=None)
     assert question.kwargs["ephemeral"] is True
-    toggle.assert_not_awaited()  # nothing happens before the admin says yes
+    set_open.assert_not_awaited()  # nothing happens before the admin says yes
     announced.lock.assert_not_awaited()
 
     overwrite, _ = _buttons(interaction)
     press = _pressed()
     await overwrite.callback(press)
 
-    toggle.assert_awaited_once_with(runtime, 1, opened=opened, until=UNTIL, reason=None)
+    set_open.assert_awaited_once_with(runtime, 1, opened=opened, until=UNTIL, reason=None)
     announced.lock.assert_awaited_once()
     shown = press.edit_original_response.await_args.kwargs
     assert shown["view"] is None
@@ -280,7 +244,6 @@ async def test_a_lock_that_exists_is_only_overwritten_after_the_admin_confirmed_
     )
 
 
-# noinspection PyUnresolvedReferences
 @pytest.mark.usefixtures("announced")
 async def test_the_question_shows_only_what_the_admin_entered(runtime: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     patch_commands(monkeypatch, "utc_now", lambda: NOW)
@@ -288,8 +251,8 @@ async def test_the_question_shows_only_what_the_admin_entered(runtime: Any, monk
     runtime.registry.set_status(1, GuildStatus.CLOSED, closed_until=LATER, closed_reason="Server move")
 
     reason_only, time_only = _interaction(), _interaction()
-    await GlobalChatCommands.close_chat.callback(_cog(), reason_only, None, "Maintenance")  # type: ignore[call-arg, arg-type]
-    await GlobalChatCommands.close_chat.callback(_cog(), time_only, "2h")  # type: ignore[arg-type]
+    await _close(reason_only, None, "Maintenance")
+    await _close(time_only, "2h")
 
     asked_reason = last_await(reason_only.response.send_message).args[0]
     asked_time = last_await(time_only.response.send_message).args[0]
@@ -300,22 +263,21 @@ async def test_the_question_shows_only_what_the_admin_entered(runtime: Any, monk
     assert "Begründung" not in asked_time
 
 
-# noinspection PyUnresolvedReferences
 async def test_cancelling_leaves_the_lock_as_it_is(
     runtime: Any, monkeypatch: pytest.MonkeyPatch, announced: SimpleNamespace
 ) -> None:
     connect(runtime, 1, 10, language=ENGLISH)
     runtime.registry.set_status(1, GuildStatus.CLOSED, closed_until=LATER, closed_reason="Old reason")
-    toggle = AsyncMock()
-    monkeypatch.setattr(setup_service, "set_open", toggle)
+    set_open = AsyncMock()
+    monkeypatch.setattr(setup_service, "set_open", set_open)
     interaction = _interaction()
 
-    await GlobalChatCommands.close_chat.callback(_cog(), interaction, None, "Maintenance")  # type: ignore[call-arg, arg-type]
+    await _close(interaction, None, "Maintenance")
     _, cancel = _buttons(interaction)
     press = _pressed()
     await cancel.callback(press)
 
-    toggle.assert_not_awaited()
+    set_open.assert_not_awaited()
     announced.lock.assert_not_awaited()
     assert press.response.edit_message.await_args.kwargs == {
         "content": translate(GERMAN, "global_chat.setup.closure.confirm.cancelled"),
@@ -323,7 +285,6 @@ async def test_cancelling_leaves_the_lock_as_it_is(
     }
 
 
-# noinspection PyUnresolvedReferences
 @pytest.mark.parametrize(
     ("opened", "arguments"),
     [
@@ -339,45 +300,43 @@ async def test_what_does_not_replace_a_lock_is_done_without_asking(
     connect(runtime, 1, 10, language=ENGLISH)
     closed = runtime.registry.set_status(1, GuildStatus.CLOSED, closed_until=LATER, closed_reason="Old reason")
     outcome = ToggleOutcome.CHANGED if opened else ToggleOutcome.UNCHANGED
-    toggle = AsyncMock(return_value=(outcome, closed))
-    monkeypatch.setattr(setup_service, "set_open", toggle)
+    set_open = AsyncMock(return_value=(outcome, closed))
+    monkeypatch.setattr(setup_service, "set_open", set_open)
     interaction = _interaction()
-    command = GlobalChatCommands.open_chat if opened else GlobalChatCommands.close_chat
+    command = _open if opened else _close
 
-    await command.callback(_cog(), interaction, *arguments)  # type: ignore[arg-type]
+    await command(interaction, *arguments)
 
-    toggle.assert_awaited_once()
+    set_open.assert_awaited_once()
     assert "view" not in last_await(interaction.response.send_message).kwargs
 
 
-# noinspection PyUnresolvedReferences
 @pytest.mark.usefixtures("announced")
 async def test_a_chat_that_is_open_is_closed_without_asking(runtime: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     patch_commands(monkeypatch, "utc_now", lambda: NOW)
     config = connect(runtime, 1, 10, language=ENGLISH)
     closed = _closed_copy(config, closed_until=UNTIL)
-    toggle = AsyncMock(return_value=(ToggleOutcome.CHANGED, closed))
-    monkeypatch.setattr(setup_service, "set_open", toggle)
+    set_open = AsyncMock(return_value=(ToggleOutcome.CHANGED, closed))
+    monkeypatch.setattr(setup_service, "set_open", set_open)
     interaction = _interaction()
 
-    await GlobalChatCommands.close_chat.callback(_cog(), interaction, "2h", "Maintenance")  # type: ignore[call-arg, arg-type]
+    await _close(interaction, "2h", "Maintenance")
 
-    toggle.assert_awaited_once()
+    set_open.assert_awaited_once()
     assert "view" not in last_await(interaction.response.send_message).kwargs
 
 
-# noinspection PyUnresolvedReferences
 async def test_opening_tells_the_admin_and_the_channel_who_lifted_the_lock(
     runtime: Any, monkeypatch: pytest.MonkeyPatch, announced: SimpleNamespace
 ) -> None:
     config = connect(runtime, 1, 10, language=ENGLISH)
-    toggle = AsyncMock(return_value=(ToggleOutcome.CHANGED, config))
-    monkeypatch.setattr(setup_service, "set_open", toggle)
+    set_open = AsyncMock(return_value=(ToggleOutcome.CHANGED, config))
+    monkeypatch.setattr(setup_service, "set_open", set_open)
     interaction = _interaction()
 
-    await GlobalChatCommands.open_chat.callback(_cog(), interaction, None, "The work is done")  # type: ignore[call-arg, arg-type]
+    await _open(interaction, None, "The work is done")
 
-    toggle.assert_awaited_once_with(runtime, 1, opened=True, until=None, reason="The work is done")
+    set_open.assert_awaited_once_with(runtime, 1, opened=True, until=None, reason="The work is done")
     assert last_await(interaction.response.send_message).args[0] == closure_text(
         GERMAN, "global_chat.setup.open.success", reason="The work is done"
     )
@@ -385,7 +344,6 @@ async def test_opening_tells_the_admin_and_the_channel_who_lifted_the_lock(
     announced.lock.assert_not_awaited()
 
 
-# noinspection PyUnresolvedReferences
 @pytest.mark.parametrize(
     ("opened", "text", "problem"),
     [
@@ -403,22 +361,21 @@ async def test_a_time_that_cannot_be_used_is_refused_and_changes_nothing(
     monkeypatch: pytest.MonkeyPatch, announced: SimpleNamespace, opened: bool, text: str, problem: str
 ) -> None:
     patch_commands(monkeypatch, "utc_now", lambda: NOW)
-    toggle = AsyncMock()
-    monkeypatch.setattr(setup_service, "set_open", toggle)
+    set_open = AsyncMock()
+    monkeypatch.setattr(setup_service, "set_open", set_open)
     interaction = _interaction()
 
-    command = GlobalChatCommands.open_chat if opened else GlobalChatCommands.close_chat
-    await command.callback(_cog(), interaction, text)  # type: ignore[arg-type]
+    command = _open if opened else _close
+    await command(interaction, text)
 
     answer = last_await(interaction.response.send_message)
     assert answer.args[0] == translate(GERMAN, f"global_chat.setup.closure.{problem}", limit=CLOSURE_MAX_DAYS)
     assert answer.kwargs["ephemeral"] is True
-    toggle.assert_not_awaited()
+    set_open.assert_not_awaited()
     announced.lock.assert_not_awaited()
     announced.unlock.assert_not_awaited()
 
 
-# noinspection PyUnresolvedReferences
 @pytest.mark.usefixtures("runtime")
 async def test_nothing_is_posted_for_a_server_that_is_gone(
     monkeypatch: pytest.MonkeyPatch, announced: SimpleNamespace
@@ -426,7 +383,7 @@ async def test_nothing_is_posted_for_a_server_that_is_gone(
     monkeypatch.setattr(setup_service, "set_open", AsyncMock(return_value=(ToggleOutcome.CHANGED, None)))
     interaction = _interaction()
 
-    await GlobalChatCommands.open_chat.callback(_cog(), interaction)  # type: ignore[arg-type]
+    await _open(interaction)
 
     interaction.response.send_message.assert_awaited_once()
     announced.lock.assert_not_awaited()
@@ -517,8 +474,8 @@ async def test_a_deleted_webhook_breaks_the_server_but_a_changed_one_does_not(co
 async def test_a_chat_that_was_set_up_again_while_discord_answered_is_not_broken_for_its_old_webhook(
     cog: Any, meanwhile: tuple[int, int] | None
 ) -> None:
-    """`/global-chat setup` deletes the old webhook of a chat that moves: the event about it is answered with a list that
-    lacks it - that is no reason to break the chat, which runs with another webhook now."""
+    """Connecting another channel deletes the old webhook of a chat that moves: the event about it is answered with a list
+    that lacks it - that is no reason to break the chat, which runs with another webhook now."""
     from discord import TextChannel
 
     connect(cog.runtime, 1, 10)  # its webhook has the ID 101

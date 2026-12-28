@@ -23,7 +23,7 @@ from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.ids import utc_now
 from features.global_chat.common.registry import GuildConfig, GuildRegistry
 from features.global_chat.common.sanitize import safe_text
-from features.global_chat.config import AUTOCOMPLETE_MESSAGES, EDIT_WINDOW_SECONDS, MESSAGE_MAX_LENGTH
+from features.global_chat.config import EDIT_WINDOW_SECONDS, MESSAGE_MAX_LENGTH, RECENT_MESSAGES_SHOWN
 from features.global_chat.delivery.engine import DeliveryQueue
 from features.global_chat.delivery.jobs import Batch, DeliveryAction, DeliveryJob
 from features.global_chat.delivery.outgoing import OutgoingMessage
@@ -81,17 +81,14 @@ class MessageActions:
     #
 
     @staticmethod
-    async def choices(user_id: int, *, editable_only: bool) -> list[MessageRecord]:
-        """The recent messages of a user that an edit or a delete can be about (the ones that are on all servers already or
-        still on their way there, for an edit only those still within the time to edit)."""
-        oldest = utc_now() - timedelta(seconds=EDIT_WINDOW_SECONDS)
-        found: list[MessageRecord] = await messages_of_user(user_id, AUTOCOMPLETE_MESSAGES)
+    async def choices(user_id: int) -> list[MessageRecord]:
+        """The recent messages of a user that an edit or a delete can be about: the ones that are on all servers already or
+        still on their way there."""
+        found: list[MessageRecord] = await messages_of_user(user_id, RECENT_MESSAGES_SHOWN)
         return [
             record
             for record in found
-            if record.type is MessageType.USER
-            and record.status in (MessageStatus.PENDING, MessageStatus.DISTRIBUTED)
-            and (not editable_only or record.created_at >= oldest)
+            if record.type is MessageType.USER and record.status in (MessageStatus.PENDING, MessageStatus.DISTRIBUTED)
         ]
 
     async def _own(self, user_id: int, message_id: int) -> tuple[MessageRecord | None, ActionStatus | None]:

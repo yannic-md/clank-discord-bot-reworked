@@ -101,8 +101,8 @@ def _own_lines(language: SupportedLanguage, own: list[OwnMessage]) -> list[str]:
 def queue_view(
     language: SupportedLanguage, snapshot: MetricsSnapshot, own: list[OwnMessage], *, messages: int, servers: int
 ) -> LayoutView:
-    """What `/global-chat queue` shows: how busy the Global-Chat is (how many messages wait for `servers` servers, how long
-    it takes, how fast it is) and where the messages of the user are in the line.
+    """What the queue page of `/global-chat` shows: how busy the chat is (how many messages wait for `servers` servers,
+    how long it takes, how fast it is) and where the messages of the user are in the line.
 
     `messages` is how many messages are on their way to the servers - not how many deliveries that makes. The bar at the
     side shows how busy the chat is (see `load_colour`).

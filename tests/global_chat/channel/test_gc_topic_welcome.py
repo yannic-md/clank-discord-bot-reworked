@@ -22,8 +22,8 @@ from features.global_chat.common.sanitize import ZERO_WIDTH_SPACE
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.config import BANNER_URL, INTRO_ACCENT_COLOUR, WELCOME_ACCENT_COLOUR, WELCOME_AWAY_HOURS
 from features.global_chat.delivery.jobs import DeliveryAction
+from features.global_chat.entrypoints.commands.admin_menu import connect_channel
 from features.global_chat.entrypoints.commands.after_setup import after_setup
-from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
 from features.global_chat.message_flow import store as store_module
 from features.global_chat.message_flow.store import MessageStore
 from features.global_chat.setup import setup_service
@@ -488,20 +488,16 @@ def first_setup(runtime: Any, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespac
     return SimpleNamespace(config=config, interaction=interaction)
 
 
-# noinspection PyUnresolvedReferences
-async def test_the_setup_command_follows_a_successful_setup_with_the_welcome(
-    runtime: Any, first_setup: SimpleNamespace
-) -> None:
-    await GlobalChatCommands.setup_chat.callback(GlobalChatCommands(MagicMock()), first_setup.interaction, None)  # type: ignore[arg-type]
+async def test_connecting_follows_a_successful_setup_with_the_welcome(runtime: Any, first_setup: SimpleNamespace) -> None:
+    await connect_channel(first_setup.interaction, ENGLISH, first_setup.interaction.channel, announce=True, menu=False)
 
     runtime.welcome.announce.assert_awaited_once_with(first_setup.config, "My Server")
 
 
-# noinspection PyUnresolvedReferences
-async def test_the_setup_command_leaves_out_the_announcement_when_the_admin_does_not_want_it(
+async def test_connecting_leaves_out_the_announcement_when_the_admin_does_not_want_it(
     runtime: Any, first_setup: SimpleNamespace
 ) -> None:
-    await GlobalChatCommands.setup_chat.callback(GlobalChatCommands(MagicMock()), first_setup.interaction, None, False)  # type: ignore[call-arg, arg-type]
+    await connect_channel(first_setup.interaction, ENGLISH, first_setup.interaction.channel, announce=False, menu=False)
 
     runtime.welcome.introduce.assert_awaited_once_with(first_setup.interaction.channel, ENGLISH)
     runtime.welcome.announce.assert_not_awaited()

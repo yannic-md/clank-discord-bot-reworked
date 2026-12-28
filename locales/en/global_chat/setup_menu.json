@@ -1,0 +1,91 @@
+{
+  "title": "## `🔧` - Global-Chat Setup\n<:arrow2:893217987396513853> In this menu you find a few settings you can use to adjust the Global-Chat on your server to your liking.",
+  "not_connected": "› `ℹ️` - No channel is connected yet. Use **Connect a channel** to get started.",
+  "channel": "<:arrow1:893218080090640455>**Set channel:** {channel}",
+  "state": {
+    "active": "<:arrow1:893218080090640455>**Chat status:** `🔓` Open",
+    "closed": "<:arrow1:893218080090640455>**Chat status:** `🔒` Closed{reason}",
+    "closed_until": "<:arrow1:893218080090640455>**Chat status:** `🔒` Closed{reason} - opens {when}",
+    "broken": "<:arrow1:893218080090640455>**Chat status:** `⚠️` Broken - connect the channel again to repair it."
+  },
+  "design": "<:arrow1:893218080090640455>**Message design:** `{name}`",
+  "buttons": {
+    "connect": "Connect a channel",
+    "change": "Change channel",
+    "design": "Choose design",
+    "open": "Open",
+    "close": "Close",
+    "disconnect": "Disconnect"
+  },
+  "disconnect": {
+    "question": "› `⚠️` - **Disconnect?** This server will no longer send or receive any messages.",
+    "confirm": "Yes, disconnect",
+    "cancel": "Cancel",
+    "cancelled": "› `✖️` - **Cancelled:** This server stays connected."
+  },
+  "connect": {
+    "title": "Connect a channel",
+    "busy": "› `⏳` - **Connecting the channel:** {channel} is being connected to the Global-Chat. This takes a moment..",
+    "failed": "› `❌` - **Connecting failed:** The channel could not be connected. Try again in a moment. <:loveangry:784930958084276224>",
+    "channel": {
+      "label": "💬 ~ Which channel?",
+      "description": "› A text, announcement, voice or stage channel - or a thread.",
+      "placeholder": "Make a selection.."
+    },
+    "announce": {
+      "label": "📣 ~ Announce the new server?",
+      "description": "› Your server is welcomed as a new one to everybody in the Global-Chat.",
+      "yes": "Yes, announce it",
+      "no": "No"
+    }
+  },
+  "close": {
+    "title": "Close the chat",
+    "when": {
+      "label": "⏳ ~ How long is the chat closed?",
+      "description": "› At most {limit} days (or no input at all) are possible.",
+      "placeholder": "e.g. 30m, 2h or 1d 12h"
+    },
+    "reason": {
+      "label": "📝 ~ Why is the chat being closed?",
+      "description": "› It is part of the message in the chat channel.",
+      "placeholder": "Enter a reason.."
+    }
+  },
+  "open": {
+    "title": "Open the chat",
+    "when": {
+      "label": "🕒 ~ When does the chat open again?",
+      "description": "› Without an input it opens again right away.",
+      "placeholder": "e.g. 2h, 18:00 or tomorrow 18:00"
+    },
+    "reason": {
+      "label": "📝 ~ Why?",
+      "description": "› Optional - it is part of the message in the chat channel.",
+      "placeholder": "Enter a reason.."
+    }
+  },
+  "design_modal": {
+    "title": "Choose a design",
+    "design": {
+      "label": "🎨 ~ Which design do you like?"
+    },
+    "only_custom": "› Only relevant if you choose \"Custom template\".",
+    "options": {
+      "container": "Container (default)",
+      "compact": "Container (compact)",
+      "classic": "Classic (Embed)",
+      "classic_compact": "Classic (Embed - compact)",
+      "plain": "Normal chat-message",
+      "custom": "Custom template (builder)"
+    },
+    "descriptions": {
+      "container": "› The new version of the Global-Chat messages as a container.",
+      "compact": "› Like the container, but smaller and with fewer details.",
+      "classic": "› Clank's classic embed design.",
+      "classic_compact": "› The embed design, with fewer details & a small avatar.",
+      "plain": "› Looks like a normal Discord chat message.",
+      "custom": "› Build your own design with the container/embed builder."
+    }
+  }
+}

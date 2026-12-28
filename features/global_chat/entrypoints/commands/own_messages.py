@@ -6,7 +6,6 @@ from discord.ui import Modal, TextInput
 from core.db.repositories.global_chat.message_repository import MessageRecord
 from core.enums.global_chat import MessageStatus
 from core.enums.language import SupportedLanguage
-from core.i18n.discord_translator import cmd
 from core.i18n.resolve import get_language
 from core.i18n.translator import translate
 from features.global_chat.common.ids import utc_now
@@ -15,11 +14,6 @@ from features.global_chat.entrypoints.commands.message_finder import find_messag
 from features.global_chat.message_flow.message_actions import ActionResult, ActionStatus
 from features.global_chat.runtime import get_runtime
 from features.global_chat.safety.guards import Verdict
-
-ACTION_EDIT: str = "edit"  # the values of the two choices of `/global-chat message`
-ACTION_DELETE: str = "delete"
-ACTION_PARAMETER: str = str(cmd("commands.global_chat.message.parameters.action.name"))
-"""The name Discord sends for the action (it is in the default language, whatever language the user sees)."""
 
 
 def action_text(language: SupportedLanguage, result: ActionResult, action: str = "edit") -> str:
@@ -93,15 +87,18 @@ async def edit_message(interaction: Interaction, message: str) -> None:
     await interaction.response.send_modal(EditMessageModal(language, record))
 
 
+async def delete_own_message(interaction: Interaction, message: str) -> ActionResult:
+    """Delete the message the user names on all servers, if it is one of theirs."""
+    record: MessageRecord | None = await find_message(interaction.guild_id, message)
+    if record is None:
+        return ActionResult(ActionStatus.NOT_FOUND)
+    return await get_runtime().actions.delete_own(interaction.user.id, record.id)
+
+
 async def delete_message(interaction: Interaction, message: str) -> None:
     """Delete a message on all servers and say how it went."""
     language: SupportedLanguage = await get_language(interaction)
     await interaction.response.defer(ephemeral=True)
 
-    record: MessageRecord | None = await find_message(interaction.guild_id, message)
-    result: ActionResult = (
-        await get_runtime().actions.delete_own(interaction.user.id, record.id)
-        if record is not None
-        else ActionResult(ActionStatus.NOT_FOUND)
-    )
+    result: ActionResult = await delete_own_message(interaction, message)
     await interaction.followup.send(action_text(language, result, "delete"), ephemeral=True)

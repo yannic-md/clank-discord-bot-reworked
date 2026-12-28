@@ -21,7 +21,6 @@ from discord.ui import (
 from core.db.repositories.global_chat.user_repository import UserSettings, UserToggle
 from core.discord_api.limits import MAX_DISPLAY_NAME
 from core.enums.language import SupportedLanguage
-from core.i18n.resolve import get_language
 from core.i18n.translator import translate
 from features.global_chat.channel.closure import code_span
 from features.global_chat.common.nicknames import NicknameProblem
@@ -31,7 +30,8 @@ from features.global_chat.config import (
     NICKNAME_MIN_LENGTH,
     SETTINGS_TIMEOUT_SECONDS,
 )
-from features.global_chat.runtime import get_runtime
+from features.global_chat.entrypoints.commands.navigation import back_button
+from features.misc.builder.interactive.editor.screens.controls import Callback
 
 logger: Logger = logging.getLogger("discord")
 
@@ -89,13 +89,15 @@ class SettingsView(LayoutView):
         *,
         notice: str | None = None,
         done: bool = False,
+        on_back: Callback | None = None,
     ) -> None:
         """Show the settings of `user` as they are now; `notice` says what just happened and `done` whether it was carried
-        out (its box is green then, else orange)."""
+        out (its box is green then, else orange). `on_back` adds the button that leads back to where they were opened."""
         super().__init__(timeout=SETTINGS_TIMEOUT_SECONDS)
         self.language: SupportedLanguage = language
         self.user: User | Member = user
         self.preferences: UserPreferences = preferences
+        self.on_back: Callback | None = on_back
 
         container: Container = Container(accent_colour=Colour(MESSAGE_EMBED_COLOUR))
         container.add_item(TextDisplay(_text(language, "title")))
@@ -107,6 +109,8 @@ class SettingsView(LayoutView):
         self.add_item(container)
         if notice:
             self.add_item(Container(TextDisplay(notice), accent_colour=Colour.green() if done else Colour.orange()))
+        if on_back is not None:
+            self.add_item(ActionRow(back_button(language, on_back)))
 
     def _add_name(self, container: Container) -> None:
         """The name the user is shown with, and the buttons to change or reset it."""
@@ -190,7 +194,7 @@ class SettingsView(LayoutView):
     async def show_again(self, interaction: Interaction, notice: str | None, *, done: bool = False) -> None:
         """Replace the settings by how they are now."""
         self.stop()
-        view = SettingsView(self.language, self.user, self.preferences, notice=notice, done=done)
+        view = SettingsView(self.language, self.user, self.preferences, notice=notice, done=done, on_back=self.on_back)
         await interaction.response.edit_message(view=view)
 
 
@@ -233,10 +237,3 @@ class NicknameModal(Modal):
         else:
             notice = problem_text(settings.language, problem, preferences, user_id)
         await settings.show_again(interaction, notice, done=problem is None)
-
-
-async def show_settings(interaction: Interaction) -> None:
-    """Show the user their settings."""
-    language: SupportedLanguage = await get_language(interaction)
-    view = SettingsView(language, interaction.user, get_runtime().preferences)
-    await interaction.response.send_message(view=view, ephemeral=True)

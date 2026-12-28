@@ -6,17 +6,31 @@ import pytest
 from discord import Member, TextChannel
 
 from features.global_chat.entrypoints.commands import (
+    admin_menu,
     after_setup,
     closing,
-    cog,
+    custom_design,
     design,
+    member_menu,
     message_finder,
+    my_messages,
     own_messages,
     user_settings,
 )
 
-COMMAND_MODULES: tuple[ModuleType, ...] = (cog, closing, design, message_finder, own_messages, after_setup, user_settings)
-"""The modules that make up the slash commands of the Global-Chat (the cog and what it hands the work to)."""
+COMMAND_MODULES: tuple[ModuleType, ...] = (
+    member_menu,
+    admin_menu,
+    closing,
+    design,
+    custom_design,
+    message_finder,
+    my_messages,
+    own_messages,
+    after_setup,
+    user_settings,
+)
+"""The modules behind the commands of the Global-Chat (the cog only hands the work to them)."""
 
 
 def patch_commands(monkeypatch: pytest.MonkeyPatch, name: str, value: Any) -> None:
@@ -40,6 +54,7 @@ def admin_interaction(guild_id: int = 1) -> MagicMock:
     user.display_avatar.replace.return_value = SimpleNamespace(url="https://cdn/alice.png")
     user.guild.id = guild_id
     interaction.user = user
+    interaction.guild.id = guild_id
     interaction.guild.get_member.return_value = user
     channel = MagicMock(spec=TextChannel)
     channel.permissions_for.return_value = MagicMock(manage_webhooks=True)
@@ -50,4 +65,6 @@ def admin_interaction(guild_id: int = 1) -> MagicMock:
     interaction.followup.send = AsyncMock()
     interaction.original_response = AsyncMock()
     interaction.delete_original_response = AsyncMock()
+    interaction.edit_original_response = AsyncMock()
+    interaction.channel_id = 10
     return interaction

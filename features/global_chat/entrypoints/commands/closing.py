@@ -1,3 +1,4 @@
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 
 from discord import Interaction
@@ -24,16 +25,31 @@ from features.global_chat.setup import setup_service
 from features.global_chat.setup.setup_service import ToggleOutcome
 
 
-async def toggle(interaction: Interaction, *, opened: bool, when: str | None, reason: str | None) -> None:
+async def toggle(
+    interaction: Interaction,
+    *,
+    opened: bool,
+    when: str | None,
+    reason: str | None,
+    answer: Callable[[str], Awaitable[None]] | None = None,
+) -> None:
     """Open or close the chat, answer the admin and post a short notice in the chat channel.
 
     `when` is what the admin typed for the time: how long the chat stays closed, or when it opens. If that would replace
     a lock that exists, the admin is asked first (the answer is then given by the buttons under the question).
+    `answer` shows what came of it - by default a message only the admin sees.
     """
     guild_id = interaction.guild_id
     assert guild_id is not None
 
     language: SupportedLanguage = await get_language(interaction)
+
+    async def say(said: str) -> None:
+        if answer is None:
+            await interaction.response.send_message(said, ephemeral=True)
+        else:
+            await answer(said)
+
     until: datetime | None = None
     if when is not None:
         try:
@@ -41,7 +57,7 @@ async def toggle(interaction: Interaction, *, opened: bool, when: str | None, re
             until = opening_at(when, now) if opened else closing_until(when, now)
         except ClosureError as error:
             text: str = translate(language, f"global_chat.setup.closure.{error.problem.value}", limit=CLOSURE_MAX_DAYS)
-            await interaction.response.send_message(text, ephemeral=True)
+            await say(text)
             return
 
     existing: GuildConfig | None = get_runtime().registry.get(guild_id)
@@ -57,8 +73,7 @@ async def toggle(interaction: Interaction, *, opened: bool, when: str | None, re
         )
         return
 
-    text = await change(interaction, language, opened=opened, until=until, reason=reason)
-    await interaction.response.send_message(text, ephemeral=True)
+    await say(await change(interaction, language, opened=opened, until=until, reason=reason))
 
 
 async def change(

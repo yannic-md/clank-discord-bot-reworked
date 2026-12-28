@@ -10,7 +10,7 @@ from core.discord_api.limits import MAX_DISPLAY_NAME
 class GlobalChatUser(Base):
     """What the Global-Chat knows about one user, across all servers.
 
-    Written once the user accepted the rules or changed one of the settings (`/global-chat settings`).
+    Written once the user accepted the rules or changed one of the settings (in `/global-chat`).
     """
 
     __tablename__ = "global_chat_user"

@@ -15,7 +15,7 @@ from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat import config as config_module
 from features.global_chat.config import RULES_VERSION, VERIFICATION_ACCENT_COLOUR
-from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
+from features.global_chat.entrypoints.commands.member_menu import MenuPage, show_menu
 from features.global_chat.rules import verification as verification_module
 from features.global_chat.rules.rules import RULE_KEYS, RulesBook, rules_text
 from features.global_chat.rules.verification import VerificationService, VerificationView
@@ -55,8 +55,12 @@ def test_the_built_in_rules_look_like_the_container_of_the_team(language: Suppor
 
     assert isinstance(container, Container)
     assert container.accent_colour == Colour(15618643)  # the red bar
-    assert [type(child).__name__ for child in container.children] == ["TextDisplay", "Separator", "TextDisplay"]
-    title, line, body = container.children
+    kinds = [type(child).__name__ for child in container.children]
+    assert kinds == ["TextDisplay", "Separator", "TextDisplay", "Separator", "MediaGallery"]
+    title, line, body, second_line, gallery = container.children
+    (picture,) = gallery.items  # type: ignore[attr-defined]
+    assert picture.media.url == "https://i.imgur.com/zInbhua.png"  # at the very bottom
+    assert second_line.spacing == SeparatorSpacing.large  # type: ignore[attr-defined]
     assert title.content == translate(language, "global_chat.rules.title")  # type: ignore[attr-defined]
     assert body.content == rules_text(language)  # type: ignore[attr-defined]
     assert (line.visible, line.spacing) == (True, SeparatorSpacing.large)  # type: ignore[attr-defined]
@@ -68,14 +72,13 @@ def test_the_built_in_rules_are_made_anew_every_time() -> None:
     assert book.items(GERMAN)[0] is not book.items(GERMAN)[0]
 
 
-# noinspection PyUnresolvedReferences
 async def test_the_rules_command_shows_them_only_to_the_user(monkeypatch: pytest.MonkeyPatch) -> None:
     interaction = MagicMock()
     interaction.response.send_message = AsyncMock()
     patch_commands(monkeypatch, "get_language", AsyncMock(return_value=GERMAN))
     patch_commands(monkeypatch, "get_runtime", lambda: make_runtime())
 
-    await GlobalChatCommands.show_rules.callback(GlobalChatCommands(MagicMock()), interaction)  # type: ignore[call-arg, arg-type]
+    await show_menu(interaction, MenuPage.RULES)
 
     kwargs = last_await(interaction.response.send_message).kwargs
     assert kwargs["ephemeral"] is True
@@ -329,16 +332,15 @@ async def test_the_prompt_is_one_container_built_as_the_template_says_with_the_b
     assert title.content == "## <a:Info:810178313733013504> - Einen Moment noch, <@5>.."  # type: ignore[attr-defined]
     assert consent.content == (  # type: ignore[attr-defined]
         "<:arrow2:893217987396513853> Beim chatten innerhalb dieses Global-Chats erklärst du dich mit unserem "
-        "**Global-Chat Regelwerk** (einsehbar via `/global-chat regeln`) **einverstanden**."
+        "**Global-Chat Regelwerk** (einsehbar via `/global-chat` → **Regeln**) **einverstanden**."
     )
     assert how.content == (  # type: ignore[attr-defined]
         "### `💡` - SO FUNKTIONIERT DER CHAT..\n"
         "<:arrow1:893218080090640455>Alle Nachrichten, die du hier sendest, werden auf andere Discord-Server geteilt, die "
         "auch den Global-Chat aktiviert haben. Andere Server können dein Profilbild, deinen Account und deine Nachricht "
         "sehen.\n\n"
-        "Mithilfe von dem Slashbefehl `/global-chat nachricht` kannst du deine eigenen Nachrichten in diesem Chat "
-        "bearbeiten oder löschen. Mit `/global-chat einstellungen` wählst du einen Nickname und bestimmst, was "
-        "andere von dir sehen."
+        "Mithilfe von dem Slashbefehl `/global-chat` kannst du deine eigenen Nachrichten in diesem Chat bearbeiten oder "
+        "löschen, einen Nickname wählen und bestimmen, was andere von dir sehen."
     )
     assert [(sep.visible, sep.spacing) for sep in (first, second)] == [(True, SeparatorSpacing.large)] * 2  # type: ignore[attr-defined]
     assert [(item.media.url, item.description) for item in banner.items] == [  # type: ignore[attr-defined]
@@ -352,8 +354,8 @@ async def test_the_english_prompt_has_every_text(harness: Harness) -> None:
     text = _all_text(await _prompt(harness, ENGLISH))
 
     assert "Just a moment, <@5>.." in text
-    assert "`/global-chat rules`" in text
-    assert "`/global-chat message`" in text
+    assert "`/global-chat` → **Rules**" in text
+    assert "`/global-chat` you can edit or delete" in text
     assert "global_chat." not in text and "{" not in text
 
 

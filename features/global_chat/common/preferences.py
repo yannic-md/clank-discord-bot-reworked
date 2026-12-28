@@ -22,7 +22,7 @@ def default_nickname_wait(_user_id: int) -> timedelta:
 
 
 class UserPreferences:
-    """The settings of the users: the messages need them (so they are in memory), and `/global-chat settings` changes them.
+    """The settings of the users: the messages need them (so they are in memory), and `/global-chat` changes them.
 
     Only users who changed something are kept; everybody else has the settings of `UserSettings`.
     """

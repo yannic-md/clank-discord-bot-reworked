@@ -9,10 +9,11 @@ from discord.ui import Button, Label, LayoutView, Modal, RadioGroup, Select, Vie
 from discord.utils import MISSING
 
 from core.db.repositories.global_chat.guild_repository import set_guild_custom_design
+from core.enums.global_chat import MessageDesign
 from core.enums.language import SupportedLanguage
 from core.i18n.resolve import get_language
 from core.i18n.translator import translate
-from features.global_chat.common.custom_template import CustomTemplate
+from features.global_chat.common.custom_template import DESIGN_OF_KIND, CustomTemplate
 from features.global_chat.common.registry import GuildConfig
 from features.global_chat.designs.custom_check import DesignFinding, check_design
 from features.global_chat.designs.custom_example import example_template
@@ -25,7 +26,12 @@ from features.global_chat.entrypoints.commands.custom_design_tools import (
     problem_text,
     template_of,
 )
-from features.global_chat.entrypoints.commands.design import PREVIEW_TIMEOUT_SECONDS, sample_message
+from features.global_chat.entrypoints.commands.design import (
+    CUSTOM_CHOICE,
+    PREVIEW_TIMEOUT_SECONDS,
+    sample_message,
+    show_design,
+)
 from features.global_chat.rules.rules_editor import LANGUAGE_EMOJIS
 from features.global_chat.runtime import GlobalChatRuntime, get_runtime
 from features.misc.builder.container.session import ContainerBuilderSession
@@ -44,10 +50,18 @@ from features.misc.builder.session import HandOver
 logger: Logger = logging.getLogger("discord")
 
 BUILDERS: tuple[PayloadKind, ...] = (PayloadKind.CONTAINER, PayloadKind.EMBED)
+DESIGN_OPTIONS: tuple[tuple[str, str], ...] = (  # the designs to choose from, each with its emoji
+    (MessageDesign.CONTAINER.value, "📦"),
+    (MessageDesign.CONTAINER_COMPACT.value, "🧩"),
+    (MessageDesign.CLASSIC.value, "📰"),
+    (MessageDesign.CLASSIC_COMPACT.value, "💼"),
+    (MessageDesign.PLAIN.value, "💬"),
+    (CUSTOM_CHOICE, "🎨"),
+)
 
 
-async def ask_custom_design(interaction: Interaction) -> None:
-    """Ask the admin for which language and with which builder the design of the server is to be built."""
+async def ask_design(interaction: Interaction) -> None:
+    """Open the window that asks which design the messages of the chat are to have."""
     guild_id = interaction.guild_id
     assert guild_id is not None
 
@@ -57,16 +71,32 @@ async def ask_custom_design(interaction: Interaction) -> None:
         await interaction.response.send_message(translate(language, "global_chat.design.not_connected"), ephemeral=True)
         return
 
-    await interaction.response.send_modal(CustomDesignModal(language, config))
+    await interaction.response.send_modal(DesignModal(language, config))
 
 
-class CustomDesignModal(Modal):
-    """The window that asks for which language the design is and for the builder."""
+class DesignModal(Modal):
+    """The window that asks for the design - and, for a design of the server's own, for which language it is and with
+    which builder it is made."""
 
     def __init__(self, language: SupportedLanguage, config: GuildConfig) -> None:
-        """It speaks `language` and starts with the language of the server and the builder of its template for it."""
-        super().__init__(title=custom_text(language, "modal.title"), timeout=PREVIEW_TIMEOUT_SECONDS)
+        """It speaks `language` and starts with the design of the server, its language and the builder of its template."""
+        super().__init__(
+            title=translate(language, "global_chat.setup_menu.design_modal.title"), timeout=PREVIEW_TIMEOUT_SECONDS
+        )
         self.language: SupportedLanguage = language
+        chosen: str = CUSTOM_CHOICE if config.design in DESIGN_OF_KIND.values() else config.design.value
+        self.design_input: Select = Select(
+            options=[
+                SelectOption(
+                    label=translate(language, f"global_chat.setup_menu.design_modal.options.{value}"),
+                    value=value,
+                    description=translate(language, f"global_chat.setup_menu.design_modal.descriptions.{value}"),
+                    emoji=emoji,
+                    default=value == chosen,
+                )
+                for value, emoji in DESIGN_OPTIONS
+            ]
+        )
         self.language_input: Select = Select(
             options=[
                 SelectOption(
@@ -91,11 +121,28 @@ class CustomDesignModal(Modal):
                 for kind in BUILDERS
             ]
         )
-        self.add_item(Label(text=custom_text(language, "modal.language.label"), component=self.language_input))
-        self.add_item(Label(text=custom_text(language, "modal.how.label"), component=self.how_input))
+        self.add_item(
+            Label(
+                text=translate(language, "global_chat.setup_menu.design_modal.design.label"),
+                component=self.design_input,
+            )
+        )
+        for key, component in (("language", self.language_input), ("how", self.how_input)):
+            self.add_item(
+                Label(
+                    text=custom_text(language, f"modal.{key}.label"),
+                    description=translate(language, "global_chat.setup_menu.design_modal.only_custom"),
+                    component=component,
+                )
+            )
 
     async def on_submit(self, interaction: Interaction) -> None:
-        """Open the builder."""
+        """Show the chosen design, or open the builder for a design of the server's own."""
+        design: str = self.design_input.values[0]
+        if design != CUSTOM_CHOICE:
+            await show_design(interaction, design)
+            return
+
         target = SupportedLanguage(self.language_input.values[0])
         kind = PayloadKind(self.how_input.value or PayloadKind.CONTAINER.value)
         await open_design_builder(interaction, self.language, target, kind)

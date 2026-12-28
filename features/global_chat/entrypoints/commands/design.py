@@ -192,7 +192,7 @@ async def show_design(interaction: Interaction, design: str) -> None:
         await interaction.response.send_message(already_used(language, chosen), ephemeral=True)
         return
 
-    await interaction.response.defer(ephemeral=True)
+    await interaction.response.defer(ephemeral=True, thinking=True)  # (also from a window: a message of its own)
     guild = interaction.guild
     user: Member | User = (guild.get_member(interaction.user.id) if guild is not None else None) or interaction.user
     chat: ChatMessage = await sample_message(runtime, config, user)

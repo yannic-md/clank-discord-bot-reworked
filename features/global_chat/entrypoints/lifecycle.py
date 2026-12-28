@@ -64,7 +64,7 @@ class GlobalChatLifecycle(Cog):
         except Exception:  # no permission to look, or Discord is not answering: the next failed delivery tells
             return
 
-        # While Discord answered, the chat may have been set up again (`/global-chat setup` in another channel deletes the
+        # While Discord answered, the chat may have been set up again (connecting another channel deletes the
         # webhook here, and that is what this event is about): the list is about the old webhook then, and the server
         # must not be broken for it - the chat runs with a new webhook, somewhere else or in this channel.
         current: GuildConfig | None = registry.for_channel(channel.id) or registry.for_parent(channel.id)

@@ -1,0 +1,34 @@
+{
+  "back": "Zurück",
+  "title": "## `🌍` - Global-Chat",
+  "intro": "<:arrow2:893217987396513853> Im Global-Chat kannst du **serverweit mit anderen Usern** chatten. Der Bot teilt **Nachrichten mit vielen anderen** Servern, wodurch User **kein Servermitglied** sein müssen.",
+  "status": {
+    "connected": "<:arrow1:893218080090640455>**Festgelegter-Kanal:** {channel}\n<:arrow1:893218080090640455>**Verbundene Server:** `{servers}`",
+    "closed": "<:arrow1:893218080090640455>**Festgelegter-Kanal:** {channel} (`🔒` gerade geschlossen)\n<:arrow1:893218080090640455>**Verbundene Server:** `{servers}`",
+    "broken": "› `⚠️` - Der Global-Chat dieses Servers ist gerade defekt. Ein Admin kann ihn mit `/global-chat-setup` reparieren.",
+    "not_connected": "› `ℹ️` - Dieser Server ist noch nicht mit dem Global-Chat verbunden. Ein Admin kann das mit `/global-chat-setup` ändern."
+  },
+  "pages": {
+    "settings": "Einstellungen",
+    "queue": "Warteschlange",
+    "rules": "Regeln",
+    "messages": "Meine Nachrichten"
+  },
+  "messages": {
+    "title": "## `📝` - Meine Nachrichten",
+    "intro": "<:arrow2:893217987396513853> Wähle eine deiner letzten Nachrichten aus, um sie zu bearbeiten oder aus dem Global-Chat zu löschen.",
+    "none": "› `ℹ️` - Du hast gerade keine Nachrichten, die du bearbeiten oder löschen kannst.",
+    "placeholder": "📂 - Nachricht auswählen..",
+    "selected": "**Ausgewählt:** `{text}`",
+    "no_edit": "-# Bearbeiten geht nur {minutes} Minuten lang und erst, wenn die Nachricht verteilt ist.",
+    "hint": "-# Es geht auch direkt an der Nachricht: Rechtsklick → Apps → Global-Chat.",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "find": "ID oder Link eingeben..",
+    "modal": {
+      "title": "Nachricht finden",
+      "label": "🔗 ~ Nachrichtenlink oder ID",
+      "description": "› Rechtsklick auf die Nachricht → „Nachrichtenlink kopieren“."
+    }
+  }
+}

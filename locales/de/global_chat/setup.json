@@ -23,14 +23,14 @@
     "scheduled": "› `🕒` - **Öffnung geplant:** Der Global-Chat dieses Servers bleibt **geschlossen**{reason} und öffnet {when} automatisch."
   },
   "close": {
-    "success": "› `🔒` - Der Global-Chat dieses Servers ist **geschlossen**{reason}. Öffne ihn wieder mit `/global-chat öffnen`.",
+    "success": "› `🔒` - Der Global-Chat dieses Servers ist **geschlossen**{reason}. Öffne ihn wieder über `/global-chat-setup`.",
     "unchanged": "› `ℹ️` - **Global-Chat bereits geschlossen:** Der Global-Chat dieses Servers ist bereits geschlossen aus dem selben Grund mit der selben Dauer geschlossen.",
-    "success_until": "› `🔒` - Der Global-Chat dieses Servers ist **geschlossen**{reason} und öffnet {when} automatisch wieder. Du kannst ihn auch früher mit `/global-chat öffnen` öffnen."
+    "success_until": "› `🔒` - Der Global-Chat dieses Servers ist **geschlossen**{reason} und öffnet {when} automatisch wieder. Du kannst ihn auch früher über `/global-chat-setup` öffnen."
   },
-  "not_connected": "› `ℹ️` - **Global-Chat nicht verbunden:** Dieser Server ist noch nicht mit dem Global-Chat verbunden. Führe zuerst `/global-chat einrichten` aus, um den Global-Chat zu aktivieren.",
-  "broken": "› `⚠️` - **Global-Chat defekt:** Dieser Server sendet und empfängt nichts mehr. Nutze den Befehl `/global-chat einrichten`, um ihn zu reparieren.",
+  "not_connected": "› `ℹ️` - **Global-Chat nicht verbunden:** Dieser Server ist noch nicht mit dem Global-Chat verbunden. Verbinde zuerst einen Kanal mit `/global-chat-setup`.",
+  "broken": "› `⚠️` - **Global-Chat defekt:** Dieser Server sendet und empfängt nichts mehr. Verbinde den Kanal mit `/global-chat-setup` neu, um ihn zu reparieren.",
   "health": {
-    "broken": "› `⚠️` - **Global-Chat defekt:** Der Global-Chat dieses Servers funktioniert nicht mehr - {reason}\nNutze den Befehl`/global-chat einrichten` in dem Kanal, um ihn zu reparieren.",
+    "broken": "› `⚠️` - **Global-Chat defekt:** Der Global-Chat dieses Servers funktioniert nicht mehr - {reason}\nVerbinde den Kanal mit `/global-chat-setup` neu, um ihn zu reparieren.",
     "reason": {
       "channel_deleted": "der Global-Chat-Kanal wurde gelöscht.",
       "webhook_deleted": "der Webhook des Global-Chats wurde gelöscht.",
