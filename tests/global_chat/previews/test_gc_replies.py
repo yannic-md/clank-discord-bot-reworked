@@ -64,6 +64,16 @@ def _user(user_id: int = 5, name: str = "alice", global_name: str | None = "Alic
 #
 
 
+async def test_a_rebuilt_author_has_their_level() -> None:
+    experience = MagicMock()
+    experience.level_of.return_value = 30
+    cached = Rebuilder(_client({5: _user()}), GuildRegistry(), MagicMock(), experience=experience)
+    offline = Rebuilder(_client(), GuildRegistry(), MagicMock(), experience=experience)
+
+    assert (await cached.author(5)).level == 30
+    assert (await offline.author(8, fetch=False)).level == 30
+
+
 async def test_an_author_comes_from_the_cache_or_from_discord_or_is_a_placeholder() -> None:
     cached = Rebuilder(_client({5: _user()}), GuildRegistry(), MagicMock())
     assert await cached.author(5) == ChatAuthor(5, "Alice", "https://cdn/alice.png", "alice")

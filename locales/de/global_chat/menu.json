@@ -12,7 +12,8 @@
     "settings": "Einstellungen",
     "queue": "Warteschlange",
     "rules": "Regeln",
-    "messages": "Meine Nachrichten"
+    "messages": "Meine Nachrichten",
+    "level": "Level"
   },
   "messages": {
     "title": "## `📝` - Meine Nachrichten",

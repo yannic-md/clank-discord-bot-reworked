@@ -33,3 +33,5 @@ class GlobalChatUser(Base):
     """Whether the name of the user links to their Discord profile."""
     mention_dm: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
     """Whether the user is told by direct message when somebody mentions them."""
+    card_colour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    """The colour the user chose for their level card (`0xRRGGBB`), `NULL` for the usual one."""

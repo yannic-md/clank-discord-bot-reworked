@@ -1,0 +1,39 @@
+{
+  "title": "## `🏅` - Level von {name}",
+  "card": {
+    "level": "LEVEL",
+    "place": "PLATZ",
+    "remaining": "noch {xp} XP bis Level {level}",
+    "max_level": "Höchstes Level erreicht",
+    "progress": "{into} / {needed} XP",
+    "experience": "{xp} XP",
+    "total": "XP",
+    "messages": "Nachrichten",
+    "levels": {
+      "one": "{count} Level",
+      "other": "{count} Level"
+    },
+    "next_rank": "bis zum nächsten Rang",
+    "top": "Max",
+    "top_rank": "höchster Rang erreicht"
+  },
+  "colour": "Akzentfarbe",
+  "colour_saved": "› `✅` - **Kartenfarbe wurde gespeichert:** Das Aussehen deiner Rangkarte siehst du nun oben.",
+  "colour_reset": "› `✅` - **Kartenfarbe wurde zurückgesetzt:** Deine Rangkarte nutzt nun wieder die Standardfarbe.",
+  "colour_invalid": "› `❌` - **Ungültige Farbe:** Es wurde kein gültiger Hexcode oder RGB-Wert angegeben. (Nutze `#5865F2` oder `rgb(88,101,242)`) <:loveangry:784930958084276224>",
+  "colour_failed": "› `⚠️` - **Speichern fehlgeschlagen:** Ich konnte deine Farbe nicht speichern. Bitte versuche es erneut.",
+  "colour_locked_hint": "-# › Eine eigene Kartenfarbe ist ein Rangvorteil - du kannst sie ab Level {level} wählen.",
+  "colour_locked": "› `🔒` - **Noch nicht freigeschaltet:** Eine eigene Kartenfarbe gibt es ab Level {level}.",
+  "colour_modal": {
+    "title": "Farbe deiner Rangkarte",
+    "label": "🎨 - Welche Farbe soll deine Karte haben?",
+    "description": "› Zum Beispiel #5865F2 oder rgb(88, 101, 242)."
+  },
+  "none": "› `ℹ️` - {name} hat noch nichts in unserem tollen Global-Chat geschrieben. Probiere einen anderen User aus oder zwinge deine Freunde, selbst zu chatten.",
+  "bot": "› `ℹ️` - Bots sammeln keine XP. Das wäre unfair und ich mag sie nicht. >:(",
+  "pick": "⚡ - Level eines anderen Users ansehen..",
+  "pick_hint": "Du kannst dir hier auch das Level eines anderen Users ansehen:",
+  "random_hint": "-# › Oder lass den Zufall selbst entscheiden - unter den Mitgliedern dieses Servers. Vielleicht findest du jemanden, den du unbedingt übertrumpfen musst.",
+  "random": "Zufällig",
+  "random_none": "-# › Leider gibt es niemanden auf diesem Server, den du zufällig auswählen könntest."
+}

@@ -6,7 +6,7 @@ from core.enums.language import SupportedLanguage
 from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.sanitize import present
 from features.global_chat.common.stats import ServerStats
-from features.global_chat.config import CUSTOM_MIN_MESSAGE_CHARS
+from features.global_chat.config import CUSTOM_MIN_MESSAGE_CHARS, MAX_LEVEL
 from features.global_chat.delivery.outgoing import OutgoingFile, OutgoingMessage
 from features.global_chat.designs.custom import (
     DesignEmpty,
@@ -210,7 +210,8 @@ def _largest_message() -> ChatMessage:
     link: str = "https://example.org/" + "a" * 100
     return ChatMessage(
         message_id=1,
-        author=ChatAuthor(10**18, _NAME, _PICTURE_URL, _NAME.lower(), nicknamed=True),  # (a name is longer than a mention)
+        # (a name is longer than a mention, the last level has the longest number, and one just reached says so)
+        author=ChatAuthor(10**18, _NAME, _PICTURE_URL, _NAME.lower(), nicknamed=True, level=MAX_LEVEL, level_up=True),
         content=_MARKER * CUSTOM_MIN_MESSAGE_CHARS,
         origin=ServerStats(1, _SERVER_NAME, _PICTURE_URL, _HUGE, _HUGE, None, _HUGE),
         invite_url="https://discord.gg/" + "w" * 16,

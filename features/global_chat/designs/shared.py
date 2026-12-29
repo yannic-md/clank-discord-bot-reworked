@@ -68,6 +68,11 @@ class SizedThumbnail(Thumbnail[LayoutView]):
         return {**super().to_component_dict(), "size": self.picture_size}
 
 
+def with_level_up(line: str, message: ChatMessage, language: SupportedLanguage) -> str:
+    """`line`, which ends with the level of the author, with the note that this message reached it - if it did."""
+    return translate(language, "global_chat.message.level_up", line=line) if message.author.level_up else line
+
+
 def has_status_avatar(message: ChatMessage) -> bool:
     """Whether the drawn picture of the author goes with the message (uploaded with it, or already on the copy that is
     edited)."""

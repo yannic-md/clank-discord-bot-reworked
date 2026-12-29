@@ -1,6 +1,7 @@
 {
   "title": "`👤` › {name}",
   "rank": "{rank} 🗴 Level - {level}",
+  "level_up": "{line} 🗴 neues Level erreicht 🎊",
   "footer": {
     "with_bots": "{server} (👥{members} - 🤖{bots})",
     "members_only": "{server} (👥{members})"

@@ -37,7 +37,6 @@ from features.global_chat.config import (
     EMBED_GALLERY_MAX,
     MESSAGE_AVATAR_SIZE,
     MESSAGE_THUMBNAIL_SIZE,
-    RANK_PLACEHOLDER_LEVEL,
     RANK_PLACEHOLDER_NAME,
 )
 from features.global_chat.delivery.outgoing import OutgoingFile, OutgoingMessage
@@ -70,6 +69,7 @@ from features.global_chat.designs.shared import (
     server_label,
     server_name,
     shared_cards,
+    with_level_up,
     with_pictures,
 )
 from features.global_chat.message_flow.model import ChatMessage, LinkCard
@@ -171,10 +171,10 @@ def _value(name: str, message: ChatMessage, language: SupportedLanguage, *, plai
             title, quote = reply_field(message.reply, language)
             return title if name == "reply.title" else quote
         case "user.rank":
-            # TODO(rank system): there is none yet, so every user gets the same placeholder rank and level (see `config`).
+            # TODO(rank system, #34): there are no rank names yet, so every user gets the same placeholder (see `config`).
             return RANK_PLACEHOLDER_NAME
         case "user.level":
-            return str(RANK_PLACEHOLDER_LEVEL)
+            return with_level_up(str(author.level), message, language)
         case "server" | "server.invite":
             return message.invite_url or ""
         case "server.join":

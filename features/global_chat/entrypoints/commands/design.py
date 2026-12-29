@@ -53,6 +53,7 @@ async def sample_message(runtime: GlobalChatRuntime, config: GuildConfig, user: 
         user.global_name or user.name,
         user.display_avatar.replace(size=AUTHOR_AVATAR_PIXELS, static_format="png").url,
         user.name,
+        level=runtime.experience.level_of(user.id),
     )
     return ChatMessage(
         message_id=new_message_id(),

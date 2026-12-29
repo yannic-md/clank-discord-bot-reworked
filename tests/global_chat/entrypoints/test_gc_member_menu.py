@@ -50,6 +50,7 @@ def runtime(monkeypatch: pytest.MonkeyPatch) -> Any:
     runtime.store.message_by_copy = AsyncMock(return_value=CopyLookup(LookupStatus.UNKNOWN))
     runtime.actions = MagicMock()
     runtime.actions.choices = AsyncMock(return_value=[_record(), _record(101, content="second")])
+    runtime.avatars.picture_of = AsyncMock(return_value=None)  # (the level page asks for a picture)
     return runtime
 
 
@@ -81,7 +82,9 @@ async def _open(page: MenuPage | None = None, interaction: MagicMock | None = No
     """The screen the command answers with."""
     interaction = interaction or admin_interaction()
     await show_menu(interaction, page)
-    sent = last_await(interaction.response.send_message).kwargs
+    # (a page that takes a moment answers first and sends itself afterwards)
+    send = interaction.followup.send if interaction.response.defer.await_count else interaction.response.send_message
+    sent = last_await(send).kwargs
     assert sent["ephemeral"] is True
     return sent["view"]
 
@@ -93,7 +96,9 @@ async def _press(button: Button[Any]) -> MagicMock:
 
 
 def _replaced_by(interaction: MagicMock) -> Any:
-    return last_await(interaction.response.edit_message).kwargs["view"]
+    deferred: bool = bool(interaction.edit_original_response.await_count)
+    edit = interaction.edit_original_response if deferred else interaction.response.edit_message
+    return last_await(edit).kwargs["view"]
 
 
 #
@@ -111,10 +116,15 @@ async def test_the_command_shows_the_overview_with_a_button_to_every_page(runtim
     view = last_await(interaction.response.send_message).kwargs["view"]
     assert isinstance(view, member_menu.OverviewView) and view.timeout == 900
     assert _labels(view) == [_text(f"pages.{page.value}") for page in MenuPage]
+    rows = [item for item in view.walk_children() if isinstance(item, ActionRow)]
+    assert [[button.label for button in row.children if isinstance(button, Button)] for row in rows] == [
+        [_text(f"pages.{page}") for page in ("settings", "queue", "rules")],
+        [_text(f"pages.{page}") for page in ("messages", "level")],
+    ]
     assert _text("status.connected", channel="<#10>", servers=1) in _shown(view)
 
 
-def test_the_command_has_one_optional_choice_of_the_page() -> None:
+def test_the_command_has_an_optional_page() -> None:
     command = cast("Command[Any, ..., Any]", cast(object, GlobalChatCommands.global_chat))
 
     (action,) = command.parameters

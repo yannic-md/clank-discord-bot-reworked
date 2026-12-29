@@ -200,6 +200,30 @@ async def test_deleting_marks_the_message_takes_back_what_did_not_start_and_dele
     assert all(job.priority is QueuePriority.OWN_EDIT_DELETE for job in deletions)
 
 
+@pytest.mark.parametrize("delivered", [True, False])
+@pytest.mark.parametrize(
+    ("deleted_by", "status", "told"),
+    [
+        (5, MessageStatus.DISTRIBUTED, False),  # the author
+        (99, MessageStatus.DISTRIBUTED, True),  # the team
+        (99, MessageStatus.DELETED, False),  # gone already
+    ],
+)
+async def test_only_what_the_team_takes_down_is_told_to_those_who_reward_it(
+    harness: Harness, deleted_by: int, status: MessageStatus, told: bool, delivered: bool
+) -> None:
+    taken: list[tuple[MessageRecord, bool]] = []
+    harness.actions.taken_down_listeners.append(lambda deleted, reached: taken.append((deleted, reached)))
+    record = _record(status=status)
+    harness.add(record, (1, 900 if delivered else None, SENT if delivered else DeliveryStatus.FAILED))
+
+    await harness.actions.delete_everywhere(
+        record, deleted_by=deleted_by, reason="x", priority=QueuePriority.MODERATION_DELETE
+    )
+
+    assert taken == ([(record, delivered)] if told else [])
+
+
 async def test_a_copy_that_is_on_its_way_is_deleted_as_soon_as_it_exists(harness: Harness) -> None:
     harness.add(_record())
     gate = harness.sender.hold(1, 100)

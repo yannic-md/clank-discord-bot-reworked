@@ -65,7 +65,7 @@ def test_a_message_is_the_author_and_their_text_beside_their_picture_and_below_a
     assert _text_of(sender) == "\u2800\n-# › Message sent by `alice_01`"  # above the line, a blank line above it
     assert isinstance(line, Separator) and line.visible
     assert _text_of(header).split("\n") == [
-        "-# Rangname 🗴 Level - 5",  # placeholder values
+        "-# Rangname 🗴 Level - 1",  # (no rank names yet)
         "### [`👤` › Alice](https://discord.com/users/5)",  # the name leads to the profile
         "Hello world",
     ]

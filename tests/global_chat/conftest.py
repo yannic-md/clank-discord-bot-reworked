@@ -14,6 +14,7 @@ def settings_db(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         set_user_nickname=AsyncMock(return_value=True),
         reset_user_nickname=AsyncMock(),
         set_user_toggle=AsyncMock(),
+        set_user_card_colour=AsyncMock(),
     )
     for name, mock in vars(mocks).items():
         monkeypatch.setattr(preferences_module, name, mock)

@@ -83,12 +83,13 @@
     "parameters": {
       "action": {
         "name": "action",
-        "description": "› Jump right to a page.",
+        "description": "Jump right to a page.",
         "choices": {
           "settings": "🔧 - Settings",
           "queue": "📬 - Queue",
           "rules": "📛 - Rules",
-          "messages": "📝 - My messages"
+          "messages": "📝 - My messages",
+          "level": "🏅 - Level"
         }
       }
     },

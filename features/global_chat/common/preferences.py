@@ -7,6 +7,7 @@ from core.db.repositories.global_chat.user_repository import (
     UserToggle,
     list_user_settings,
     reset_user_nickname,
+    set_user_card_colour,
     set_user_nickname,
     set_user_toggle,
 )
@@ -113,6 +114,11 @@ class UserPreferences:
             self.settings[user_id] = replace(settings, status_avatar=enabled)
         else:
             self.settings[user_id] = replace(settings, mention_dm=enabled)
+
+    async def set_card_colour(self, user_id: int, colour: int | None) -> None:
+        """Give the level card of a user another colour, for good (`None`: the usual one)."""
+        await set_user_card_colour(user_id, colour)
+        self.settings[user_id] = replace(self.of(user_id), card_colour=colour)
 
     async def set_nickname(self, user_id: int, text: str) -> NicknameProblem | None:
         """Give a user the nickname they asked for; returns why not, if they cannot have it."""

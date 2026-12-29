@@ -148,6 +148,18 @@ async def test_a_setting_is_switched_off_and_on(
     assert preferences.of(1) == UserSettings(1)
 
 
+async def test_the_card_colour_is_kept_and_can_be_taken_back(
+    preferences: UserPreferences, settings_db: SimpleNamespace
+) -> None:
+    await preferences.set_card_colour(1, 0x5865F2)
+
+    settings_db.set_user_card_colour.assert_awaited_once_with(1, 0x5865F2)
+    assert preferences.of(1) == UserSettings(1, card_colour=0x5865F2)
+
+    await preferences.set_card_colour(1, None)
+    assert preferences.of(1) == UserSettings(1)
+
+
 def test_an_author_is_shown_with_their_nickname_and_their_choice_about_the_link(preferences: UserPreferences) -> None:
     author = ChatAuthor(1, "Alice", None, "alice_01")
     assert preferences.as_shown(author) == author

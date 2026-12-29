@@ -13,6 +13,7 @@ from features.global_chat.common.registry import GuildConfig
 from features.global_chat.common.team import is_global_team
 from features.global_chat.config import MENU_TIMEOUT_SECONDS, MESSAGE_EMBED_COLOUR
 from features.global_chat.delivery.queue_status import OwnMessage, queue_view
+from features.global_chat.entrypoints.commands.level_menu import open_level
 from features.global_chat.entrypoints.commands.message_finder import own_options
 from features.global_chat.entrypoints.commands.my_messages import MessagesView
 from features.global_chat.entrypoints.commands.navigation import back_button, replace_screen, screen_button
@@ -29,6 +30,7 @@ class MenuPage(StrEnum):
     QUEUE = "queue"
     RULES = "rules"
     MESSAGES = "messages"
+    LEVEL = "level"
 
 
 PAGE_EMOJIS: dict[MenuPage, str] = {
@@ -36,7 +38,14 @@ PAGE_EMOJIS: dict[MenuPage, str] = {
     MenuPage.QUEUE: "📬",
     MenuPage.RULES: "📛",
     MenuPage.MESSAGES: "📝",
+    MenuPage.LEVEL: "🏅",
 }
+
+# The buttons of the overview, row by row: the chat first, what is one's own below it.
+OVERVIEW_ROWS: tuple[tuple[MenuPage, ...], ...] = (
+    (MenuPage.SETTINGS, MenuPage.QUEUE, MenuPage.RULES),
+    (MenuPage.MESSAGES, MenuPage.LEVEL),
+)
 
 
 def _text(language: SupportedLanguage, key: str, /, **variables: Any) -> str:
@@ -47,6 +56,9 @@ async def show_menu(interaction: Interaction, page: MenuPage | None = None) -> N
     """Answer the command with the overview, or with the page the user asked for (which has no way back: they did not
     come from the overview)."""
     language: SupportedLanguage = await get_language(interaction)
+    if page is MenuPage.LEVEL:  # (it takes a moment and brings a picture)
+        await open_level(interaction, language)
+        return
     reply: dict[str, Any] = await page_reply(interaction, language, page, from_overview=False)
     await interaction.response.send_message(**reply, ephemeral=True)
 
@@ -55,14 +67,23 @@ def _opener(language: SupportedLanguage, page: MenuPage | None, *, fresh: bool =
     """What a button that leads to `page` (the overview if `None`) does."""
 
     async def press(interaction: Interaction) -> None:
+        if page is MenuPage.LEVEL:
+            await open_level(interaction, language, on_back=_opener(language, None))
+            return
         reply: dict[str, Any] = await page_reply(interaction, language, page, from_overview=True)
+        if page is None and not fresh:
+            reply["attachments"] = []  # (the picture of the level page goes when the overview takes its place)
         await replace_screen(interaction, reply, fresh=fresh)
 
     return press
 
 
 async def page_reply(
-    interaction: Interaction, language: SupportedLanguage, page: MenuPage | None, *, from_overview: bool
+    interaction: Interaction,
+    language: SupportedLanguage,
+    page: MenuPage | None,
+    *,
+    from_overview: bool,
 ) -> dict[str, Any]:
     """The arguments of the message that shows `page` to the user of `interaction`. A page that was opened from the
     overview (`from_overview`) has a button that leads back there."""
@@ -144,11 +165,12 @@ class OverviewView(LayoutView):
         status: str = _status(language, runtime.registry.get(guild_id), len(runtime.registry.active()))
         container.add_item(TextDisplay(status))
         container.add_item(Separator(spacing=SeparatorSpacing.large))
-        buttons = [
-            screen_button(_text(language, f"pages.{page.value}"), _opener(language, page), emoji=PAGE_EMOJIS[page])
-            for page in MenuPage
-        ]
-        container.add_item(ActionRow(*buttons))
+        for row in OVERVIEW_ROWS:
+            buttons = [
+                screen_button(_text(language, f"pages.{page.value}"), _opener(language, page), emoji=PAGE_EMOJIS[page])
+                for page in row
+            ]
+            container.add_item(ActionRow(*buttons))
         self.add_item(container)
 
 

@@ -9,7 +9,6 @@ from features.global_chat.common.sanitize import neutralise_mentions, present, s
 from features.global_chat.config import (
     MESSAGE_EMBED_COLOUR,
     RANK_ICON_URL,
-    RANK_PLACEHOLDER_LEVEL,
     RANK_PLACEHOLDER_NAME,
 )
 from features.global_chat.delivery.outgoing import OutgoingMessage
@@ -28,6 +27,7 @@ from features.global_chat.designs.shared import (
     sender_line,
     server_footer,
     shared_cards,
+    with_level_up,
     with_pictures,
 )
 from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard
@@ -79,11 +79,9 @@ def render_classic(message: ChatMessage, language: SupportedLanguage) -> Outgoin
     blocks: list[str] = link_blocks(shared, language, MAX_EMBED_FIELD_VALUE - len(value))
     main.add_field(name=LINKS_FIELD_NAME, value="\n\n".join([*blocks, value]), inline=False)
 
-    # TODO(rank system): there is none yet, so every user gets the same placeholder rank and level (see `config`).
-    main.set_author(
-        name=translate(language, "global_chat.message.rank", rank=RANK_PLACEHOLDER_NAME, level=RANK_PLACEHOLDER_LEVEL),
-        icon_url=RANK_ICON_URL,
-    )
+    # TODO(rank system, #34): there are no rank names yet, so every user gets the same placeholder (see `config`).
+    rank: str = translate(language, "global_chat.message.rank", rank=RANK_PLACEHOLDER_NAME, level=message.author.level)
+    main.set_author(name=with_level_up(rank, message, language), icon_url=RANK_ICON_URL)
 
     thumbnails: list[str] = present(card.image_url for card in shared if isinstance(card, LinkCard))  # (a banner)
     references: list[str] = [*media_references(message), *thumbnails]
@@ -116,14 +114,13 @@ def render_classic_compact(message: ChatMessage, language: SupportedLanguage) ->
     blank line between these parts. The footer tells the server, without what it is about."""
     profile: str | None = profile_url(message)
     main: Embed = Embed(url=profile, colour=Colour(MESSAGE_EMBED_COLOUR))
-    # TODO(rank system): there is none yet, so every user gets the same placeholder level (see `config`).
     author: str = translate(
         language,
         "global_chat.message.author_compact",
         name=neutralise_mentions(message.author.name),
-        level=RANK_PLACEHOLDER_LEVEL,
+        level=message.author.level,
     )
-    main.set_author(name=author, url=profile, icon_url=avatar_reference(message))
+    main.set_author(name=with_level_up(author, message, language), url=profile, icon_url=avatar_reference(message))
     origin = message.origin
     if origin is not None:
         main.set_footer(text=server_footer(origin, language), icon_url=origin.icon_url)

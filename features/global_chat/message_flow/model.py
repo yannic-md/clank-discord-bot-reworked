@@ -34,6 +34,10 @@ class ChatAuthor:
     """`name` is a nickname the user chose: a mention of them would show another one."""
     profile_link: bool = True
     """Whether the name may link to the profile of the user (they can switch that off)."""
+    level: int = 1
+    """The level of the user in the Global-Chat (it says which rank they have)."""
+    level_up: bool = False
+    """Whether the message is the one that takes them to that level: it says so beside it."""
 
 
 @dataclass(frozen=True, slots=True)

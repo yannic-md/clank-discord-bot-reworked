@@ -83,12 +83,13 @@
     "parameters": {
       "action": {
         "name": "aktion",
-        "description": "› Springe direkt zu einer Seite.",
+        "description": "Springe direkt zu einer Seite.",
         "choices": {
           "settings": "🔧 - Einstellungen",
           "queue": "📬 - Warteschlange",
           "rules": "📛 - Regeln",
-          "messages": "📝 - Meine Nachrichten"
+          "messages": "📝 - Meine Nachrichten",
+          "level": "🏅 - Level"
         }
       }
     },

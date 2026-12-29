@@ -190,7 +190,7 @@ def test_every_placeholder_of_a_text_is_filled_in() -> None:
     text = _texts(_view(_nodes(_text(names)), _full(reply=None, cards=(), files=())))[0]
 
     first, second, third, fourth, said = text.split("\n")
-    assert first == "<@5> <@5> Alice alice_01 5 Rangname 5"
+    assert first == "<@5> <@5> Alice alice_01 5 Rangname 1"
     assert second == "https://discord.gg/abc https://discord.gg/abc [`📍` Join Server](<https://discord.gg/abc>)"
     assert third == "Cool Server 1,234 55 3"
     assert fourth.startswith("Message sent by `alice_01` https://discord.com/oauth2/authorize?client_id=99")

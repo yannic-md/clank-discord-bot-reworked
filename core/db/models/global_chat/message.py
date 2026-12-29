@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import JSON, BigInteger, DateTime, ForeignKey, Index, String, Text
+from sqlalchemy import JSON, BigInteger, DateTime, ForeignKey, Index, SmallInteger, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from core.db.base import Base
@@ -45,3 +45,5 @@ class GlobalChatMessage(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     deleted_by: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     delete_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    xp: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0", nullable=False)
+    """The experience its author gets for it - kept, so a message the team deletes can take it back."""

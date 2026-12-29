@@ -2,7 +2,7 @@ import asyncio
 import inspect
 import logging
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import timedelta
 from logging import Logger
@@ -17,7 +17,7 @@ from core.db.repositories.global_chat.message_repository import (
     pending_messages,
     set_messages_status,
 )
-from core.enums.global_chat import MessageDesign, MessageStatus, MessageType, QueuePriority
+from core.enums.global_chat import DeliveryStatus, MessageDesign, MessageStatus, MessageType, QueuePriority
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.common.channels import partial_message
@@ -41,6 +41,7 @@ from features.global_chat.delivery.engine import DeliveryQueue
 from features.global_chat.delivery.jobs import Batch, BatchResult, DeliveryAction, DeliveryJob
 from features.global_chat.delivery.outgoing import OutgoingFile, OutgoingMessage
 from features.global_chat.designs.registry import CUSTOM_DESIGNS, render_message
+from features.global_chat.levels.experience import ExperienceService
 from features.global_chat.message_flow.model import (
     ChatAuthor,
     ChatMessage,
@@ -110,6 +111,11 @@ def _is_chat_message(message: Message) -> bool:
     )
 
 
+def _reached_a_server(statuses: Iterable[DeliveryStatus]) -> bool:
+    """Whether at least one server got a copy of a message: only then it counts for its author."""
+    return DeliveryStatus.SENT in statuses
+
+
 class MessagePipeline:
     """What happens to a message that is written in a Global-Chat channel: check it, prepare it, hand it to the queue, and
     delete the original once every server has its copy.
@@ -127,6 +133,7 @@ class MessagePipeline:
         queue: DeliveryQueue,
         *,
         preferences: UserPreferences | None = None,
+        experience: ExperienceService | None = None,
         cooldowns: MessageCooldowns | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -137,6 +144,7 @@ class MessagePipeline:
         self._store: MessageStore = store
         self._queue: DeliveryQueue = queue
         self._preferences: UserPreferences = preferences or UserPreferences()
+        self._experience: ExperienceService = experience or ExperienceService()
         self._clock: Callable[[], float] = clock
         self._hints: KeyedCooldown = KeyedCooldown(HINT_COOLDOWN_SECONDS, clock)
         self.cooldown_guard: CooldownGuard = CooldownGuard(cooldowns or MessageCooldowns(clock=clock))
@@ -237,12 +245,17 @@ class MessagePipeline:
     ) -> tuple[ChatMessage, MessageRecord, Batch]:
         """Store the message, make what every server gets (once per language) and put one job per server into the queue."""
         message_id: int = new_message_id()
+        worth: int = self._experience.award(message)
+        # (the level as it is with this message, which says so if it is the one that reaches it)
+        level, level_up = self._experience.level_with(message.author.id, message_id, worth)
         author: ChatAuthor = self._preferences.as_shown(
             ChatAuthor(
                 message.author.id,
                 message.author.global_name or message.author.name,
                 message.author.display_avatar.replace(size=AUTHOR_AVATAR_PIXELS, static_format="png").url,
                 message.author.name,
+                level=level,
+                level_up=level_up,
             )
         )
         chat: ChatMessage = ChatMessage(
@@ -272,8 +285,10 @@ class MessagePipeline:
             reply_to_id=draft.reply_to_id,
             status=MessageStatus.PENDING,
             created_at=utc_now(),
+            xp=worth,
         )
         chat = replace(chat, follows_author=continues(self._store.latest, record))
+        self._experience.expect(record)
         self._store.add_message(record)
         self.pending_by_author.setdefault(author.user_id, set()).add(message_id)
 
@@ -317,6 +332,8 @@ class MessagePipeline:
         self._store.mark_distributed(record.id)
         if record.author_id is not None:
             self._forget_pending(record.author_id, record.id)
+        reached: bool = _reached_a_server(outcome.status for outcome in result.outcomes.values())
+        self._experience.settle(record, reached=reached)
         await self._delete(original)
 
         mention_hook = self.mention_hook
@@ -388,7 +405,11 @@ class MessagePipeline:
         for record in await pending_messages():
             if record.created_at < oldest or record.author_id is None:
                 stale.append(record.id)
+                if record.author_id is not None:  # (given up - what reached a server before the stop counts all the same)
+                    sent = await get_deliveries(record.id)
+                    self._experience.settle(record, reached=_reached_a_server(delivery.status for delivery in sent))
                 continue
+            self._experience.expect(record)
             run_in_background(self._resume(record))
             resumed += 1
 
@@ -399,16 +420,20 @@ class MessagePipeline:
         """Send one unfinished message to the servers that have no copy of it yet."""
         author_id = record.author_id
         assert author_id is not None
-        done: set[int] = {delivery.guild_id for delivery in await get_deliveries(record.id)}
+        before = await get_deliveries(record.id)  # (what was sent before the bot stopped)
+        done: set[int] = {delivery.guild_id for delivery in before}
         targets: list[GuildConfig] = [config for config in self._registry.active() if config.guild_id not in done]
 
         user = self._client.get_user(author_id)
+        level, level_up = self._experience.level_with(author_id, record.id, record.xp)  # (as the other servers got it)
         author: ChatAuthor = self._preferences.as_shown(
             ChatAuthor(
                 author_id,
                 (user.global_name or user.name) if user is not None else "?",
                 user.display_avatar.url if user is not None else None,
                 user.name if user is not None else None,
+                level=level,
+                level_up=level_up,
             )
         )
         origin_config: GuildConfig | None = self._registry.get(record.origin_guild_id) if record.origin_guild_id else None
@@ -424,9 +449,11 @@ class MessagePipeline:
             follows_author=continues(await self._store.message_before(record.id), record),
             bot=bot_identity(self._client.user),
         )
-        await self._enqueue(chat, targets, None).wait()
+        result: BatchResult = await self._enqueue(chat, targets, None).wait()
 
         self._store.mark_distributed(record.id)
+        statuses = (*(delivery.status for delivery in before), *(outcome.status for outcome in result.outcomes.values()))
+        self._experience.settle(record, reached=_reached_a_server(statuses))  # (it was not counted before)
         await self._delete_origin(record)
 
     async def _delete_origin(self, record: MessageRecord) -> None:

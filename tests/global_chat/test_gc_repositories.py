@@ -11,8 +11,20 @@ from core.db.models.global_chat.departure import GlobalChatDeparture
 from core.db.models.global_chat.guild import GlobalChatGuild
 from core.db.models.global_chat.message import GlobalChatMessage
 from core.db.models.global_chat.user import GlobalChatUser
-from core.db.repositories.global_chat import departure_repository, guild_repository, message_repository, user_repository
+from core.db.repositories.global_chat import (
+    departure_repository,
+    experience_repository,
+    guild_repository,
+    message_repository,
+    user_repository,
+)
 from core.db.repositories.global_chat.departure_repository import Departure
+from core.db.repositories.global_chat.experience_repository import (
+    GuildDayDelta,
+    UserDayDelta,
+    UserDelta,
+    UserStatsRecord,
+)
 from core.db.repositories.global_chat.guild_repository import GuildRecord
 from core.db.repositories.global_chat.message_repository import DeliveryRecord, MessageRecord
 from core.enums.global_chat import DeliveryStatus, GuildStatus, MessageDesign, MessageStatus, MessageType
@@ -59,7 +71,7 @@ def _message_fields(**fields: object) -> dict[str, object]:
 
 def _message_row(**fields: object) -> GlobalChatMessage:
     values = _message_fields(
-        status=MessageStatus.DISTRIBUTED, edited_at=None, deleted_at=None, deleted_by=None, delete_reason=None
+        status=MessageStatus.DISTRIBUTED, edited_at=None, deleted_at=None, deleted_by=None, delete_reason=None, xp=0
     )
     values.update(fields)
     return GlobalChatMessage(**values)
@@ -566,11 +578,12 @@ async def test_the_users_who_changed_a_setting_are_listed_with_their_settings(mo
         profile_link=False,
         status_avatar=False,
         mention_dm=False,
+        card_colour=0x5865F2,
     )
     session = use_session(monkeypatch, user_repository, FakeSession(scalars_result=[row]))
 
     assert await user_repository.list_user_settings() == [
-        user_repository.UserSettings(7, "Anna", True, NOW, False, False, False)
+        user_repository.UserSettings(7, "Anna", True, NOW, False, False, False, 0x5865F2)
     ]
     statement = sql(session.statements[0])
     for condition in (
@@ -580,8 +593,24 @@ async def test_the_users_who_changed_a_setting_are_listed_with_their_settings(mo
         "profile_link IS false",
         "status_avatar IS false",
         "mention_dm IS false",
+        "card_colour IS NOT NULL",
     ):
         assert condition in statement
+
+
+@pytest.mark.parametrize("colour", [0x5865F2, 0, None])
+async def test_the_card_colour_is_written_without_touching_the_rest(
+    monkeypatch: pytest.MonkeyPatch, colour: int | None
+) -> None:
+    session = use_session(monkeypatch, user_repository, FakeSession())
+
+    await user_repository.set_user_card_colour(7, colour)
+
+    statement = sql(session.statements[0])
+    assert statement.startswith("INSERT INTO global_chat_user")
+    assert statement.endswith("ON DUPLICATE KEY UPDATE card_colour = VALUES(card_colour)")
+    assert compiled(session.statements[0]).params["card_colour"] == colour
+    assert session.commits == 1
 
 
 @pytest.mark.parametrize("toggle", list(user_repository.UserToggle))
@@ -659,3 +688,54 @@ async def test_the_own_design_of_a_server_that_is_gone_is_not_stored(monkeypatch
     await guild_repository.set_guild_custom_design(1, MessageDesign.CUSTOM_EMBED, SupportedLanguage.ENGLISH, {})
 
     assert session.commits == 0
+
+
+#
+#                                       EXPERIENCE
+#
+
+
+async def test_the_statistics_of_all_users_are_listed(monkeypatch: pytest.MonkeyPatch) -> None:
+    use_session(monkeypatch, experience_repository, FakeSession(rows=[(5, 500, 30), (6, 0, 1)]))
+
+    assert await experience_repository.list_user_stats() == [UserStatsRecord(5, 500, 30), UserStatsRecord(6, 0, 1)]
+
+
+async def test_experience_is_added_to_the_rows_in_one_transaction(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = use_session(monkeypatch, experience_repository, FakeSession())
+
+    await experience_repository.add_experience(
+        [UserDelta(5, 20, 1, NOW)], [UserDayDelta(5, NOW.date(), 20, 1)], [GuildDayDelta(1, NOW.date(), 1)]
+    )
+
+    texts = [sql(statement) for statement in session.statements]
+    assert [text.split()[2] for text in texts] == ["global_chat_user_stats", "global_chat_user_day", "global_chat_guild_day"]
+    assert all("ON DUPLICATE KEY UPDATE" in text for text in texts)
+    assert "coalesce(VALUES(last_xp_at), global_chat_user_stats.last_xp_at)" in texts[0]
+    assert session.commits == 1
+
+
+@pytest.mark.parametrize("kind", ["nothing", "users", "guild days"])
+async def test_only_what_there_is_gets_written(monkeypatch: pytest.MonkeyPatch, kind: str) -> None:
+    session = use_session(monkeypatch, experience_repository, FakeSession())
+
+    await experience_repository.add_experience(
+        [UserDelta(5, 20, 1, None)] if kind == "users" else [],
+        [],
+        [GuildDayDelta(1, NOW.date(), 1)] if kind == "guild days" else [],
+    )
+
+    assert (len(session.statements), session.commits) == ((0, 0) if kind == "nothing" else (1, 1))
+
+
+async def test_old_days_are_deleted_from_both_tables_in_batches(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = use_session(monkeypatch, experience_repository, FakeSession(rowcount=7))
+
+    assert await experience_repository.delete_days_before(NOW.date(), 100) == 7
+
+    assert [sql(statement).split()[2] for statement in session.statements] == [
+        "global_chat_user_day",
+        "global_chat_guild_day",
+    ]
+    assert all("LIMIT 100" in sql(statement) for statement in session.statements)
+    assert session.commits == 1

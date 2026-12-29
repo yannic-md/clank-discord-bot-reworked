@@ -1,13 +1,13 @@
 import asyncio
 from datetime import datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, call
 
 import pytest
 from discord.utils import time_snowflake
 
 from core.db.repositories.global_chat.message_repository import MessageRecord
 from core.enums.global_chat import MessageStatus, MessageType
-from features.global_chat.config import RETENTION_BATCH_SIZE, RETENTION_DAYS
+from features.global_chat.config import RETENTION_BATCH_SIZE, RETENTION_DAYS, XP_DAY_RETENTION_DAYS
 from features.global_chat.entrypoints import retention
 from features.global_chat.entrypoints.retention import GlobalChatRetention, purge_expired_messages, setup
 from features.global_chat.message_flow import lookup
@@ -144,6 +144,20 @@ async def test_the_clean_up_deletes_everything_older_than_the_retention(monkeypa
 
 
 # noinspection PyUnresolvedReferences
+async def test_the_numbers_of_old_days_are_deleted_batch_after_batch(monkeypatch: pytest.MonkeyPatch) -> None:
+    deleter = AsyncMock(side_effect=[RETENTION_BATCH_SIZE, 0])
+    pause = AsyncMock()
+    monkeypatch.setattr(retention, "delete_days_before", deleter)
+    monkeypatch.setattr(asyncio, "sleep", pause)
+
+    await retention.purge_old_days(NOW)
+
+    cutoff = (NOW - timedelta(days=XP_DAY_RETENTION_DAYS)).date()
+    assert deleter.await_args_list == [call(cutoff, RETENTION_BATCH_SIZE)] * 2
+    pause.assert_awaited_once()
+
+
+# noinspection PyUnresolvedReferences
 async def test_a_big_clean_up_goes_on_batch_after_batch_with_a_pause(monkeypatch: pytest.MonkeyPatch) -> None:
     deleter = AsyncMock(side_effect=[RETENTION_BATCH_SIZE, RETENTION_BATCH_SIZE, 5])
     pause = AsyncMock()
@@ -172,18 +186,21 @@ async def test_the_job_removes_the_expired_messages_and_says_so(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     monkeypatch.setattr(retention, "purge_expired_messages", AsyncMock(return_value=7))
+    monkeypatch.setattr(retention, "purge_old_days", old_days := AsyncMock())
     cog = GlobalChatRetention(MagicMock())
 
     with caplog.at_level("INFO", logger="discord"):
         await GlobalChatRetention.purge.coro(cog)
 
     assert "removed 7 expired messages" in caplog.text
+    old_days.assert_awaited_once_with()
 
 
 async def test_the_job_stays_quiet_when_nothing_expired(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     monkeypatch.setattr(retention, "purge_expired_messages", AsyncMock(return_value=0))
+    monkeypatch.setattr(retention, "purge_old_days", AsyncMock())
 
     with caplog.at_level("INFO", logger="discord"):
         await GlobalChatRetention.purge.coro(GlobalChatRetention(MagicMock()))

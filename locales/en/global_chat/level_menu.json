@@ -1,0 +1,39 @@
+{
+  "title": "## `🏅` - Level of {name}",
+  "card": {
+    "level": "LEVEL",
+    "place": "PLACE",
+    "remaining": "{xp} XP to level {level}",
+    "max_level": "Highest level reached",
+    "progress": "{into} / {needed} XP",
+    "experience": "{xp} XP",
+    "total": "XP",
+    "messages": "Messages",
+    "levels": {
+      "one": "{count} level",
+      "other": "{count} levels"
+    },
+    "next_rank": "to the next rank",
+    "top": "Max",
+    "top_rank": "highest rank reached"
+  },
+  "colour": "Accent colour",
+  "colour_saved": "› `✅` - **Card colour has been saved:** You can now see the look of your level card above.",
+  "colour_reset": "› `✅` - **Card colour has been reset:** Your level card now uses the usual colour again.",
+  "colour_invalid": "› `❌` - **Invalid colour:** No valid hex code or RGB value was given. (Use `#5865F2` or `rgb(88,101,242)`) <:loveangry:784930958084276224>",
+  "colour_failed": "› `⚠️` - **Saving failed:** I could not store your colour. Please try again.",
+  "colour_locked_hint": "-# › A colour of your own is a rank perk - you can choose it from level {level} on.",
+  "colour_locked": "› `🔒` - **Not unlocked yet:** A colour of your own for the card comes with level {level}.",
+  "colour_modal": {
+    "title": "Colour of your level card",
+    "label": "🎨 - Which colour should your card have?",
+    "description": "› For example #5865F2 or rgb(88, 101, 242)."
+  },
+  "none": "› `ℹ️` - {name} has not written anything in our great Global-Chat yet. Try another user or force your friends to start chatting themselves.",
+  "bot": "› `ℹ️` - Bots do not earn XP. That would be unfair and I don't like them. >:(",
+  "pick": "⚡ - Look at the level of another user..",
+  "pick_hint": "You can also look at the level of another user here:",
+  "random_hint": "-# › Or let chance decide - among the members of this server. Maybe you will find somebody you absolutely have to outdo.",
+  "random": "Random",
+  "random_none": "-# › Unfortunately there is nobody on this server you could choose at random."
+}

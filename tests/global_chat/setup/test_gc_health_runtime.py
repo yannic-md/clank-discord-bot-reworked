@@ -230,6 +230,7 @@ async def test_starting_loads_the_servers_counts_them_and_starts_the_workers_onc
     monkeypatch.setattr(runtime.verification, "load", verification_load := AsyncMock())
     monkeypatch.setattr(runtime.rules, "load", rules_load := AsyncMock())
     monkeypatch.setattr(runtime.preferences, "load", preferences_load := AsyncMock())
+    monkeypatch.setattr(runtime.experience, "load", experience_load := AsyncMock())
     counted: list[list[int]] = []
 
     async def refresh_many(guild_ids: object, **kwargs: object) -> None:
@@ -255,6 +256,7 @@ async def test_starting_loads_the_servers_counts_them_and_starts_the_workers_onc
     verification_load.assert_awaited_once()
     rules_load.assert_awaited_once()
     preferences_load.assert_awaited_once()
+    experience_load.assert_awaited_once()
     assert counted == [[1]]
     store_start.assert_called_once_with()
     queue_start.assert_called_once_with()
@@ -401,6 +403,7 @@ async def test_a_failure_to_resume_unfinished_messages_does_not_keep_the_chat_fr
     monkeypatch.setattr(runtime.verification, "load", AsyncMock())
     monkeypatch.setattr(runtime.rules, "load", AsyncMock())
     monkeypatch.setattr(runtime.preferences, "load", AsyncMock())
+    monkeypatch.setattr(runtime.experience, "load", AsyncMock())
     monkeypatch.setattr(runtime.stats, "refresh_many", AsyncMock())
     monkeypatch.setattr(runtime.store, "start", MagicMock())
     monkeypatch.setattr(runtime.queue, "start", MagicMock())
@@ -468,3 +471,15 @@ async def test_the_chats_whose_time_has_come_are_opened_every_interval_and_a_fai
     assert [call.args for call in rounds.await_args_list] == [(runtime,), (runtime,)]
     assert pauses.await_args_list[0].args == (CLOSURE_CHECK_INTERVAL_SECONDS,)
     assert "could not open the chats whose time has come" in caplog.text
+
+
+async def test_experience_is_wired_to_the_messages_and_written_when_the_chat_stops(monkeypatch: pytest.MonkeyPatch) -> None:
+    runtime = GlobalChatRuntime(MagicMock())
+    monkeypatch.setattr(runtime.experience, "stop", experience_stop := AsyncMock())
+
+    assert runtime.pipeline._experience is runtime.experience and runtime.rebuilder._experience is runtime.experience
+    assert runtime.actions.taken_down_listeners == [runtime.experience.revoke]
+
+    await runtime.stop()
+
+    experience_stop.assert_awaited_once_with()

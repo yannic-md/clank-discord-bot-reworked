@@ -10,7 +10,7 @@ from core.i18n.translator import lookup, translate
 from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.permissions import bot_invite_url
 from features.global_chat.common.stats import ServerStats
-from features.global_chat.config import RANK_PLACEHOLDER_LEVEL, RANK_PLACEHOLDER_NAME, STATUS_AVATAR_FILENAME
+from features.global_chat.config import RANK_PLACEHOLDER_NAME, STATUS_AVATAR_FILENAME
 from features.global_chat.delivery.outgoing import OutgoingFile
 from features.global_chat.designs.custom import compose_custom
 from features.global_chat.designs.custom_check import DesignProblem, check_design
@@ -31,7 +31,7 @@ INVITE = "https://discord.gg/abc"
 AVATAR_URL = "https://cdn/alice.png"
 ICON_URL = "https://cdn/icon.png"
 MESSAGE: ChatMessage = chat_message(
-    author=ChatAuthor(5, "Alice", AVATAR_URL, "alice.01"),
+    author=ChatAuthor(5, "Alice", AVATAR_URL, "alice.01", level=27),
     origin=ServerStats(1, "Cool Server", ICON_URL, 1234, 3, "All about games", 55),
     reply=ReplyPreview("Bob", "Who is in?"),
     cards=(LinkCard("https://example.com/p", "A page", "link"),),
@@ -60,7 +60,7 @@ def _expected(name: str, language: SupportedLanguage, plain: bool) -> str:
         "user.username": "alice.01",
         "user.id": "5",
         "user.rank": RANK_PLACEHOLDER_NAME,
-        "user.level": str(RANK_PLACEHOLDER_LEVEL),
+        "user.level": "27",
         "user.profile": "https://discord.com/users/5",
         "server": INVITE,
         "server.invite": INVITE,

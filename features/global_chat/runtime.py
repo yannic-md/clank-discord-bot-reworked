@@ -24,6 +24,7 @@ from features.global_chat.delivery.jobs import DeliveryAction, DeliveryJob, JobO
 from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.delivery.sender import WebhookSender
 from features.global_chat.delivery.threads import ThreadWatcher
+from features.global_chat.levels.experience import ExperienceService
 from features.global_chat.message_flow.mentions import MentionNotifier
 from features.global_chat.message_flow.message_actions import MessageActions
 from features.global_chat.message_flow.model import InviteCard, LinkCard
@@ -64,6 +65,7 @@ class GlobalChatRuntime:
         self.stats: StatsService = StatsService(client)
         self.store: MessageStore = MessageStore()
         self.preferences: UserPreferences = UserPreferences()
+        self.experience: ExperienceService = ExperienceService()
         self.threads: ThreadWatcher = ThreadWatcher(client, self.registry)
         self.queue: DeliveryQueue = DeliveryQueue(
             WebhookSender(client, self.registry, self.store, self.threads),
@@ -71,10 +73,19 @@ class GlobalChatRuntime:
             on_target_gone=self._target_gone,
         )
         self.pipeline: MessagePipeline = MessagePipeline(
-            client, self.registry, self.stats, self.store, self.queue, preferences=self.preferences
+            client,
+            self.registry,
+            self.stats,
+            self.store,
+            self.queue,
+            preferences=self.preferences,
+            experience=self.experience,
         )
-        self.rebuilder: Rebuilder = Rebuilder(client, self.registry, self.stats, preferences=self.preferences)
+        self.rebuilder: Rebuilder = Rebuilder(
+            client, self.registry, self.stats, preferences=self.preferences, experience=self.experience
+        )
         self.actions: MessageActions = MessageActions(self.registry, self.store, self.queue, self.rebuilder)
+        self.actions.taken_down_listeners.append(self.experience.revoke)
         self.replies: ReplyResolver = ReplyResolver(self.store, self.rebuilder)
         self.notifier: MentionNotifier = MentionNotifier(client, self.registry, self.store)
         self.safety: LinkSafety = LinkSafety()
@@ -114,8 +125,10 @@ class GlobalChatRuntime:
         await self.rules.load()
         await self.verification.load()
         await self.preferences.load()
+        await self.experience.load()
         await self.stats.refresh_many((config.guild_id for config in self.registry.all()), spread_seconds=0)
         self.store.start()
+        self.experience.start()
         self.queue.start()
         self.notifier.start()
         self._stats_task = asyncio.create_task(self._refresh_stats())
@@ -147,6 +160,7 @@ class GlobalChatRuntime:
         await self.notifier.stop()
         await self.queue.stop()
         await self.store.stop()
+        await self.experience.stop()
 
     async def _refresh_stats(self) -> None:
         """Count the servers again and again, one round every `STATS_REFRESH_INTERVAL_SECONDS`."""

@@ -1,11 +1,12 @@
 import asyncio
 import logging
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from logging import Logger
 
 from discord.ext import tasks
 from discord.ext.commands import AutoShardedBot, Cog
 
+from core.db.repositories.global_chat.experience_repository import delete_days_before
 from core.db.repositories.global_chat.message_repository import delete_messages_older_than
 from features.global_chat.common.ids import utc_now
 from features.global_chat.config import (
@@ -13,6 +14,7 @@ from features.global_chat.config import (
     RETENTION_BATCH_SIZE,
     RETENTION_DAYS,
     RETENTION_INTERVAL_MINUTES,
+    XP_DAY_RETENTION_DAYS,
 )
 
 logger: Logger = logging.getLogger("discord")
@@ -34,8 +36,16 @@ async def purge_expired_messages(now: datetime | None = None) -> int:
         await asyncio.sleep(RETENTION_BATCH_PAUSE_SECONDS)
 
 
+async def purge_old_days(now: datetime | None = None) -> None:
+    """Delete the numbers of single days that are older than `XP_DAY_RETENTION_DAYS`, batch after batch."""
+    cutoff: date = ((now or utc_now()) - timedelta(days=XP_DAY_RETENTION_DAYS)).date()
+    while await delete_days_before(cutoff, RETENTION_BATCH_SIZE) >= RETENTION_BATCH_SIZE:
+        await asyncio.sleep(RETENTION_BATCH_PAUSE_SECONDS)
+
+
 class GlobalChatRetention(Cog):
-    """Cog with the job that removes Global-Chat messages after `RETENTION_DAYS`."""
+    """Cog with the job that removes Global-Chat messages after `RETENTION_DAYS` (and the numbers of single days after
+    `XP_DAY_RETENTION_DAYS`)."""
 
     def __init__(self, client: AutoShardedBot) -> None:
         """Store the bot client."""
@@ -55,6 +65,7 @@ class GlobalChatRetention(Cog):
         # noinspection PyBroadException
         try:
             deleted: int = await purge_expired_messages()
+            await purge_old_days()
         except Exception:
             logger.exception("Global-Chat retention job failed")
             return

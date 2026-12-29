@@ -20,8 +20,9 @@ from features.global_chat.common.ids import utc_now
 from features.global_chat.common.registry import GuildRegistry
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.config import MENTION_DM_MAX_PER_MESSAGE, MESSAGE_MAX_LENGTH
-from features.global_chat.delivery.jobs import BatchResult
+from features.global_chat.delivery.jobs import BatchResult, PermanentError
 from features.global_chat.delivery.outgoing import OutgoingFile
+from features.global_chat.levels.experience import ExperienceService, UserStats
 from features.global_chat.message_flow import pipeline as pipeline_module
 from features.global_chat.message_flow import store as store_module
 from features.global_chat.message_flow.model import LinkCard, Mention, ReplyPreview
@@ -64,12 +65,14 @@ class World:
         self.store = MessageStore()
         self.client = MagicMock()
         self.client.user = SimpleNamespace(id=4242, name="Clank")
+        self.experience = ExperienceService(clock=self.clock, roll=lambda low, high: 20)
         self.pipeline = MessagePipeline(
             self.client,
             self.registry,
             self.stats,
             self.store,
             self.queue,
+            experience=self.experience,
             cooldowns=MessageCooldowns(3.0, 0.0, self.clock),
             clock=self.clock,
         )
@@ -638,7 +641,9 @@ async def test_a_queue_that_has_room_again_lets_the_message_through(world: World
 #
 
 
-def _pending(message_id: int = 100, *, age: timedelta = timedelta(seconds=5), author_id: int | None = 5) -> MessageRecord:
+def _pending(
+    message_id: int = 100, *, age: timedelta = timedelta(seconds=5), author_id: int | None = 5, xp: int = 0
+) -> MessageRecord:
     created = utc_now() - age
     attachments = [{"url": "https://cdn/a.png", "filename": "a.png"}, {"filename": "no url"}]
     return MessageRecord(
@@ -653,6 +658,7 @@ def _pending(message_id: int = 100, *, age: timedelta = timedelta(seconds=5), au
         None,
         MessageStatus.PENDING,
         created,
+        xp=xp,
     )
 
 
@@ -696,11 +702,28 @@ async def test_messages_that_are_too_old_or_have_no_author_are_given_up(
     anonymous = _pending(2, author_id=None)
     monkeypatch.setattr(pipeline_module, "pending_messages", AsyncMock(return_value=[stale, anonymous]))
     monkeypatch.setattr(pipeline_module, "set_messages_status", status := AsyncMock())
+    monkeypatch.setattr(pipeline_module, "get_deliveries", AsyncMock(return_value=[]))
 
     assert await world.pipeline.resume_pending() == 0
 
     status.assert_awaited_once_with([1, 2], MessageStatus.DISTRIBUTED)
     assert world.sender.delivered == []
+    assert world.experience.stats_of(5) is None  # no server ever got it
+
+
+# noinspection PyUnresolvedReferences
+async def test_a_message_that_is_given_up_counts_if_a_server_got_it_before(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    stale = _pending(1, age=timedelta(hours=2), xp=20)
+    monkeypatch.setattr(pipeline_module, "pending_messages", AsyncMock(return_value=[stale]))
+    monkeypatch.setattr(pipeline_module, "set_messages_status", AsyncMock())
+    sent = [DeliveryRecord(1, 2, 20, 900, DeliveryStatus.SENT, NOW)]
+    monkeypatch.setattr(pipeline_module, "get_deliveries", AsyncMock(return_value=sent))
+
+    await world.pipeline.resume_pending()
+
+    assert world.experience.stats_of(5) == UserStats(20, 1)
 
 
 # noinspection PyUnresolvedReferences
@@ -789,3 +812,94 @@ async def test_servers_with_the_same_template_get_the_same_message_in_it(world: 
 
     by_guild = {job.guild_id: job.payload for job in world.sender.delivered}
     assert by_guild[1] is not by_guild[3]
+
+
+#
+#                                       EXPERIENCE
+#
+
+
+async def test_a_passed_on_message_counts_and_is_rewarded(world: World) -> None:
+    await _handle(world, make_message())
+
+    assert world.experience.stats_of(5) == UserStats(20, 1)
+    (record,) = world.store._messages
+    assert record.xp == 20  # kept with the message, so it can be taken back
+
+
+async def test_the_message_shows_the_level_of_its_author(world: World) -> None:
+    world.experience.credit(_pending(xp=500))
+
+    await _handle(world, make_message())
+
+    author = world.sender.delivered[0].payload.embeds[0].author
+    assert author.name == "Rangname 🗴 Level - 5"
+    assert world.experience.stats_of(5) == UserStats(520, 2)
+
+
+def _authors_shown(world: World) -> None:
+    """Check that every server says beside the level of the author, in its language, that level 2 was reached."""
+    assert world.sender.delivered
+    for job in world.sender.delivered:
+        config = world.registry.get(job.guild_id)
+        assert config is not None
+        expected: str = translate(config.language, "global_chat.message.level_up", line="Rangname 🗴 Level - 2")
+        assert job.payload.embeds[0].author.name == expected
+
+
+async def test_the_message_that_reaches_a_level_says_so_and_the_next_one_does_not(world: World) -> None:
+    world.experience.credit(_pending(xp=90))
+
+    await _handle(world, make_message(content="first one"))
+    _authors_shown(world)
+
+    world.sender.delivered.clear()
+    world.clock.advance(100)
+    await _handle(world, make_message(content="second one"))
+
+    assert {job.payload.embeds[0].author.name for job in world.sender.delivered} == {"Rangname 🗴 Level - 2"}
+
+
+async def test_a_resumed_message_says_that_it_reached_a_level_too(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pipeline_module, "get_deliveries", AsyncMock(return_value=[]))
+    world.client.get_user.return_value = None
+    world.client.get_channel.return_value = None
+    world.experience.credit(_pending(xp=90))
+
+    await world.pipeline._resume(_pending(message_id=101, xp=18))
+
+    _authors_shown(world)
+
+
+async def test_a_message_that_reached_nobody_does_not_count(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pipeline_module, "new_message_id", lambda: 500)
+    for guild_id in (1, 2, 3):
+        world.sender.fail(guild_id, 500, PermanentError("refused"))
+
+    await _handle(world, make_message())
+
+    assert world.experience.stats_of(5) is None
+
+
+async def test_a_resumed_message_counts_when_it_is_finished(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pipeline_module, "get_deliveries", AsyncMock(return_value=[]))
+    world.client.get_user.return_value = None
+    world.client.get_channel.return_value = None
+
+    await world.pipeline._resume(_pending(xp=18))
+
+    assert world.experience.stats_of(5) == UserStats(18, 1)
+
+
+async def test_a_resumed_message_that_reaches_no_server_does_not_count(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(pipeline_module, "get_deliveries", AsyncMock(return_value=[]))
+    world.client.get_user.return_value = None
+    world.client.get_channel.return_value = None
+    for guild_id in (1, 2, 3):
+        world.sender.fail(guild_id, 100, PermanentError("refused"))
+
+    await world.pipeline._resume(_pending(xp=18))
+
+    assert world.experience.stats_of(5) is None

@@ -11,6 +11,7 @@ from features.global_chat.entrypoints.commands import (
     closing,
     custom_design,
     design,
+    level_menu,
     member_menu,
     message_finder,
     my_messages,
@@ -25,6 +26,7 @@ COMMAND_MODULES: tuple[ModuleType, ...] = (
     closing,
     design,
     custom_design,
+    level_menu,
     message_finder,
     my_messages,
     own_messages,
@@ -53,6 +55,8 @@ def admin_interaction(guild_id: int = 1) -> MagicMock:
     user = MagicMock(spec=Member)
     user.id = 5
     user.name, user.global_name, user.status = "alice_01", "Alice", "online"
+    user.display_name, user.bot = "Alice", False
+    user.display_avatar.url = "https://cdn/alice.png"
     user.display_avatar.replace.return_value = SimpleNamespace(url="https://cdn/alice.png")
     user.guild.id = guild_id
     interaction.user = user

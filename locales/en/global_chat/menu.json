@@ -12,7 +12,8 @@
     "settings": "Settings",
     "queue": "Queue",
     "rules": "Rules",
-    "messages": "My messages"
+    "messages": "My messages",
+    "level": "Level"
   },
   "messages": {
     "title": "## `📝` - My Messages",

@@ -85,7 +85,6 @@ BADGES: list[tuple[Status, list[Point], list[Point]]] = [
     (Status.online, [], [(5, 5), (5, 1), (9, 5)]),  # a dot
     (Status.idle, [(2.5, 2.5), (4, 4)], [(7, 7), (5, 9)]),  # a crescent
     (Status.dnd, [(5, 5), (3, 5), (7, 5)], [(5, 2), (5, 8)]),  # a bar
-    (Status.offline, [(5, 5), (6, 6)], [(5, 1), (9, 5)]),  # a hollow ring
 ]
 
 
@@ -158,8 +157,10 @@ def test_what_is_see_through_in_an_avatar_stays_so() -> None:
     assert _has_colour(_at(pixels, (24, 12)), SOURCE_COLOUR)
 
 
-def test_a_status_discord_does_not_have_a_colour_for_looks_offline() -> None:
-    assert draw_status_avatar(_picture(), Status.invisible) == draw_status_avatar(_picture(), Status.offline)
+@pytest.mark.parametrize("status", [Status.offline, Status.invisible])
+@pytest.mark.parametrize("as_icon", [False, True])
+def test_who_is_offline_has_no_badge(status: Status, as_icon: bool) -> None:
+    assert draw_status_avatar(_picture(), status, as_icon=as_icon) == draw_status_avatar(_picture(), None)
 
 
 async def test_the_picture_of_a_user_is_made_once_per_picture_and_status() -> None:
@@ -190,15 +191,6 @@ async def test_a_default_avatar_is_downloaded_as_the_png_it_only_exists_as() -> 
     author.display_avatar.replace.assert_called_with(size=AUTHOR_AVATAR_PIXELS, format="png")
 
 
-async def test_an_invisible_user_shows_as_offline() -> None:
-    avatars = _avatars()
-
-    invisible = await avatars.picture_of(_author(Status.invisible))
-    offline = await avatars.picture_of(_author(Status.offline))
-
-    assert invisible == offline
-
-
 async def test_the_cache_of_pictures_does_not_grow_without_end(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(avatar_module, "STATUS_AVATAR_CACHE_SIZE", 1)
     avatars = _avatars()
@@ -211,10 +203,13 @@ async def test_the_cache_of_pictures_does_not_grow_without_end(monkeypatch: pyte
     assert _read_count(first) == 2  # it had to give way to the second one
 
 
-@pytest.mark.parametrize("reason", ["no_intent", "opted_out", "no_presence"])
-async def test_without_presence_or_wish_the_picture_has_no_status_on_it(reason: str) -> None:
+@pytest.mark.parametrize("reason", ["no_intent", "opted_out", "no_presence", "offline", "invisible"])
+async def test_without_presence_wish_or_being_online_the_picture_has_no_status_on_it(reason: str) -> None:
     avatars = _avatars(presences=reason != "no_intent")
-    author = _author(None if reason == "no_presence" else Status.online)
+    status: Status | None = {"no_presence": None, "offline": Status.offline, "invisible": Status.invisible}.get(
+        reason, Status.online
+    )
+    author = _author(status)
     if reason == "opted_out":
         avatars._preferences.settings = {5: UserSettings(5, status_avatar=False)}
 

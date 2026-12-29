@@ -10,7 +10,6 @@ from features.global_chat.config import (
     MESSAGE_AVATAR_SIZE,
     MESSAGE_COMPACT_AVATAR_SIZE,
     MESSAGE_EMBED_COLOUR,
-    RANK_PLACEHOLDER_LEVEL,
     RANK_PLACEHOLDER_NAME,
 )
 from features.global_chat.delivery.outgoing import OutgoingMessage
@@ -37,14 +36,16 @@ from features.global_chat.designs.shared import (
     server_label,
     share_header,
     shared_cards,
+    with_level_up,
 )
 from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard
 
 
-def _rank(language: SupportedLanguage) -> str:
-    """The rank of the author."""
-    # TODO(rank system): there is none yet, so every user gets the same placeholder rank and level (see `config`).
-    return translate(language, "global_chat.message.rank", rank=RANK_PLACEHOLDER_NAME, level=RANK_PLACEHOLDER_LEVEL)
+def _rank(message: ChatMessage, language: SupportedLanguage) -> str:
+    """The rank and the level of the author."""
+    # TODO(rank system, #34): there are no rank names yet, so every user gets the same placeholder (see `config`).
+    line: str = translate(language, "global_chat.message.rank", rank=RANK_PLACEHOLDER_NAME, level=message.author.level)
+    return with_level_up(line, message, language)
 
 
 def _name_link(message: ChatMessage, language: SupportedLanguage) -> str:
@@ -56,7 +57,7 @@ def _name_link(message: ChatMessage, language: SupportedLanguage) -> str:
 
 def _header(message: ChatMessage, language: SupportedLanguage) -> str:
     """The rank of the author and, below it, their name as a link to their profile."""
-    return f"-# {_rank(language)}\n### {_name_link(message, language)}"
+    return f"-# {_rank(message, language)}\n### {_name_link(message, language)}"
 
 
 def _server_block(message: ChatMessage, language: SupportedLanguage) -> str:
@@ -203,13 +204,13 @@ def render_container_compact(
     references: list[str] = media_references(message)
     sent_by: str = f"{BLANK_LINE}\n{sender_line(message, language)}"
     footer: str = _compact_footer(message, language)
-    # TODO(rank system): there is none yet, so every user gets the same placeholder level (see `config`).
     title: str = translate(
         language,
         "global_chat.message.author_compact",
         name=f"**{_name_link(message, language)}**",
-        level=RANK_PLACEHOLDER_LEVEL,
+        level=message.author.level,
     )
+    title = with_level_up(title, message, language)
     answered: str | None = None if message.reply is None else reply_line(message.reply, language)
     top: str = "\n".join(present((title, answered)))
     content: str = _content(message, references, language)

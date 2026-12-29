@@ -74,6 +74,9 @@ class MessageActions:
         self._queue: DeliveryQueue = queue
         self._rebuilder: Rebuilder = rebuilder
         self.text_checks: list[TextCheck] = []
+        self.taken_down_listeners: list[Callable[[MessageRecord, bool], None]] = []
+        """Each is told a message somebody else than its author deleted (the team), and whether a server had got it: what it
+        was rewarded with goes."""
         self.card_builder: CardBuilder | None = None
 
     #
@@ -224,4 +227,11 @@ class MessageActions:
             )
             for guild_id, delivery in copies.items()
         ]
-        return self._queue.enqueue_batch(record.id, jobs)
+        batch: Batch = self._queue.enqueue_batch(record.id, jobs)
+
+        if record.status is not MessageStatus.DELETED and deleted_by != record.author_id:
+            sent: list[DeliveryRecord] = await self._store.deliveries_of(record.id)
+            reached: bool = any(delivery.status is DeliveryStatus.SENT for delivery in sent)
+            for listener in self.taken_down_listeners:
+                listener(record, reached)
+        return batch

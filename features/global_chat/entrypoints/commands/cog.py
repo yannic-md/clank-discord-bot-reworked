@@ -61,7 +61,7 @@ class GlobalChatCommands(Cog):
     @allowed_installs(guilds=True, users=False)
     @guild_only()
     async def global_chat(self, interaction: Interaction, action: str | None = None) -> None:
-        """Settings, queue, rules and the own messages.
+        """Settings, queue, rules, the own messages and the level.
 
         Args:
             interaction (Interaction): The interaction of the slash command invocation.

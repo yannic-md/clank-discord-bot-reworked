@@ -32,6 +32,8 @@ class MessageRecord:
     deleted_at: datetime | None = None
     deleted_by: int | None = None
     delete_reason: str | None = None
+    xp: int = 0
+    """The experience the author gets for it (0: none)."""
 
 
 @dataclass(frozen=True, slots=True)

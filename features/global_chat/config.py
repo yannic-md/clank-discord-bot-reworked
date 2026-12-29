@@ -76,8 +76,9 @@ MESSAGE_MAX_LENGTH: int = 1000  # characters of the text of a message (mentions 
 
 MESSAGE_EMBED_COLOUR: int = 0x778CA3  # the bar at the side of a message (and of the previews below it) TODO: Remove
 RANK_PLACEHOLDER_NAME: str = "Rangname"  # until there is a rank system every message shows this rank ... TODO: Remove
-RANK_PLACEHOLDER_LEVEL: int = 5  # ... and this level TODO: remove
 RANK_ICON_URL: str = "https://i.imgur.com/eE65hzq.png"  # the small picture in front of the rank TODO: Remove
+# from which level on each rank begins - their names, icons, colours and perks are #34
+RANK_LEVELS: tuple[int, ...] = (1, 10, 25, 50, 80, 120, 160, 200, 250)
 
 # Sizes of the thumbnails beside a text in the container design
 MESSAGE_AVATAR_SIZE: int = 1  # the picture of the author
@@ -134,6 +135,21 @@ NICKNAME_RESERVED_PARTS: tuple[str, ...] = ("clank", "globalchat", "globalteam")
 NICKNAME_RESERVED_WORDS: frozenset[str] = frozenset({"system", "admin", "administrator", "moderator"})
 SETTINGS_TIMEOUT_SECONDS: float = 900.0  # how long the buttons of the settings keep working (as long as in the builders)
 MENU_TIMEOUT_SECONDS: float = 900.0  # how long the menus of `/global-chat` and `/global-chat-setup` keep working
+
+# Experience and levels (`features.global_chat.levels`)
+XP_PER_MESSAGE_MIN: int = 15  # a message is worth a random amount of experience between this ...
+XP_PER_MESSAGE_MAX: int = 25  # ... and this
+XP_COOLDOWN_SECONDS: float = 30.0  # a message gives experience only this long after the last one that did
+XP_MIN_CHARS: int = 2  # letters and digits a message needs to give experience (one with a file or a sticker always does)
+XP_CURVE_BASE: int = 100  # from level n to n + 1 it takes `base + linear * n + square * n²` experience, rounded
+XP_CURVE_LINEAR: int = 6
+XP_CURVE_SQUARE: float = 0.2
+MAX_LEVEL: int = 250  # experience is counted on after it, the level stays
+XP_FLUSH_INTERVAL_SECONDS: float = 5.0  # how long new experience waits in memory before it is written
+XP_DAY_RETENTION_DAYS: int = 90  # the numbers of single days (leaderboards of the last 14 days) are kept this long
+LEVEL_CARD_COLOUR: int = 0x7AA0CD  # the colour of the level card of a user who chose none
+LEVEL_CARD_FILENAME: str = "level.webp"  # the picture of the level card that goes with the screen
+LEVEL_CARD_COLOUR_LEVEL: int = 10  # a colour of one's own for it is a rank perk: from this level on ("Chatter", #34)
 
 # The profile of a server
 SERVER_DESCRIPTION_MAX_LENGTH: int = 100  # characters of the description a server writes about itself

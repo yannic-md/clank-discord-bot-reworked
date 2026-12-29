@@ -9,7 +9,7 @@ from core.enums.global_chat import MessageDesign
 from core.enums.language import SupportedLanguage
 from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.stats import ServerStats
-from features.global_chat.delivery.engine import DeliveryQueue
+from features.global_chat.delivery.engine import DeliveryQueue, QueueSettings
 from features.global_chat.delivery.jobs import DeliveryJob
 from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.message_flow.message_actions import ActionStatus, MessageActions
@@ -40,14 +40,18 @@ class World:
     buffer of the message store. Server 1 is the one the messages are written on."""
 
     # noinspection PyProtectedMember
-    def __init__(self) -> None:
+    def __init__(self, *, workers: int = QueueSettings().workers) -> None:
         self.clock = ManualClock()
         self.sender = ScriptedSender()
         self.runtime = make_runtime()
         self.runtime.stats.get.return_value = ServerStats(1, "Home", None, 100, 2, None)
         self.runtime.avatars.picture_of = AsyncMock(return_value=None)
         self.queue = DeliveryQueue(
-            self.sender, on_result=self.runtime._store_result, clock=self.clock, call_later=self.clock.call_later
+            self.sender,
+            settings=QueueSettings(workers=workers),
+            on_result=self.runtime._store_result,
+            clock=self.clock,
+            call_later=self.clock.call_later,
         )
         self.runtime.queue = self.queue
         self.client = MagicMock()
@@ -64,11 +68,15 @@ class World:
             store,
             self.queue,
             preferences=preferences,
+            experience=self.runtime.experience,
             cooldowns=MessageCooldowns(0.0, 0.0, self.clock),
             clock=self.clock,
         )
-        rebuilder = Rebuilder(self.client, registry, self.runtime.stats, preferences=preferences)
+        rebuilder = Rebuilder(
+            self.client, registry, self.runtime.stats, preferences=preferences, experience=self.runtime.experience
+        )
         self.actions = MessageActions(registry, store, self.queue, rebuilder)
+        self.actions.taken_down_listeners.append(self.runtime.experience.revoke)  # (wired as in the runtime)
         self.runtime.pipeline, self.runtime.actions = self.pipeline, self.actions
         self.sent: int = 0
         self.queue.start()

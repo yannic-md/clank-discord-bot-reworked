@@ -8,6 +8,7 @@ from features.global_chat.common.sanitize import excerpt
 from features.global_chat.common.server_profile import shown_invite, shown_server
 from features.global_chat.common.stats import ServerStats, StatsService
 from features.global_chat.config import AUTHOR_AVATAR_PIXELS, REPLY_EXCERPT_LENGTH
+from features.global_chat.levels.experience import ExperienceService
 from features.global_chat.message_flow.model import (
     ChatAuthor,
     ChatMessage,
@@ -30,10 +31,12 @@ class Rebuilder:
         stats: StatsService,
         *,
         preferences: UserPreferences | None = None,
+        experience: ExperienceService | None = None,
     ) -> None:
         """Create it with the parts that know the servers, their statistics and what users chose."""
         self._client: Client = client
         self._preferences: UserPreferences = preferences or UserPreferences()
+        self._experience: ExperienceService = experience or ExperienceService()
         self._registry: GuildRegistry = registry
         self._stats: StatsService = stats
 
@@ -46,14 +49,16 @@ class Rebuilder:
             except NotFound, HTTPException:
                 user = None
 
+        level: int = self._experience.level_of(user_id)
         if user is None:
-            return self._preferences.as_shown(ChatAuthor(user_id, "?", None))
+            return self._preferences.as_shown(ChatAuthor(user_id, "?", None, level=level))
         return self._preferences.as_shown(
             ChatAuthor(
                 user.id,
                 user.global_name or user.name,
                 user.display_avatar.replace(size=AUTHOR_AVATAR_PIXELS, static_format="png").url,
                 user.name,
+                level=level,
             )
         )
 

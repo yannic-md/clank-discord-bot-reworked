@@ -29,9 +29,9 @@ STATUS_COLOURS: dict[Status, tuple[int, int, int]] = {
     Status.online: (69, 163, 102),
     Status.idle: (255, 192, 78),
     Status.dnd: (218, 62, 68),
-    Status.offline: (132, 133, 141),
 }
-"""The colours Discord uses for the states. An invisible user shows as offline, like in Discord."""
+"""The states that get a badge, in the colours Discord uses for them. Who is offline - or invisible, which looks the same
+- has none."""
 
 SCALE: int = 4
 """The shapes are drawn this many times larger and shrunk, for smooth edges."""
@@ -43,6 +43,11 @@ _BADGE_CENTRE: float = 27.0
 # the badge sits far enough inwards (on the diagonal) to be inside that circle as a whole.
 _ICON_BADGE_CENTRE: float = _AVATAR_UNITS / 2 + (_AVATAR_UNITS / 2 - STATUS_BADGE_SIZE / 2 - 0.25) / 2**0.5
 _GAP_RADIUS: float = STATUS_BADGE_SIZE * 0.8  # cut out of the avatar around the badge (Discord: 8 for a badge 10 wide)
+
+
+def _badged(status: Status | None) -> Status | None:
+    """`status` if it is one that gets a badge, else `None`."""
+    return status if status in STATUS_COLOURS else None
 
 
 def _box(x: float, y: float, width: float, height: float, unit: float) -> tuple[float, float, float, float]:
@@ -83,8 +88,6 @@ def _badge(status: Status) -> Image.Image:
         draw.ellipse(_circle(2.5, 2.5, 3.75, unit), fill=0)
     elif status is Status.dnd:  # a bar
         draw.rounded_rectangle(_box(1.25, 3.75, 7.5, 2.5, unit), radius=1.25 * unit, fill=0)
-    elif status is Status.offline:  # a hollow ring
-        draw.ellipse(_circle(5, 5, 2.5, unit), fill=0)
 
     badge: Image.Image = Image.new("RGBA", (pixels, pixels), STATUS_COLOURS[status])
     badge.putalpha(mask.reduce(SCALE))
@@ -92,8 +95,10 @@ def _badge(status: Status) -> Image.Image:
 
 
 def draw_status_avatar(picture: bytes, status: Status | None, *, as_icon: bool = False) -> bytes:
-    """`picture` (any image Pillow reads) cut to a circle, with the badge of `status` on it if there is one to show, as WebP
-    bytes. `as_icon` keeps the whole badge inside the circle, for the places where Discord cuts a picture to one."""
+    """`picture` (any image Pillow reads) cut to a circle, with the badge of `status` on it if it has one (see
+    `STATUS_COLOURS`), as WebP bytes. `as_icon` keeps the whole badge inside the circle, for the places where Discord cuts
+    a picture to one."""
+    status = _badged(status)
     centre: float = _ICON_BADGE_CENTRE if as_icon else _BADGE_CENTRE
     size: tuple[int, int] = (AUTHOR_AVATAR_PIXELS, AUTHOR_AVATAR_PIXELS)
 
@@ -104,7 +109,7 @@ def draw_status_avatar(picture: bytes, status: Status | None, *, as_icon: bool =
     # what is see-through in the picture itself stays so
     face.putalpha(ImageChops.multiply(face.getchannel("A"), _face_mask(None if status is None else centre)))
     if status is not None:
-        badge: Image.Image = _badge(status if status in STATUS_COLOURS else Status.offline)
+        badge: Image.Image = _badge(status)
         corner: int = round(AUTHOR_AVATAR_PIXELS * centre / _AVATAR_UNITS - badge.width / 2)
         face.alpha_composite(badge, (corner, corner))
 
@@ -132,8 +137,8 @@ class AuthorPicture:
 
 class StatusAvatars:
     """Build step that makes the picture of the author as the designs show it (and the source of it for the preview of the
-    design): round with a soft edge, their status on it. The status needs the *Presences* intent; without it and for a user
-    who switched it off the picture has none."""
+    design): round with a soft edge, their status on it. The status needs the *Presences* intent; without it, for a user
+    who switched it off and for one who is offline the picture has none."""
 
     def __init__(self, client: Client, preferences: UserPreferences) -> None:
         """Create it; the cache is empty."""
@@ -166,8 +171,7 @@ class StatusAvatars:
         """The status that goes on the picture of a user, if any."""
         if not self._client.intents.presences or not self._preferences.wants_status_avatar(author.id):
             return None
-        status: Status | None = getattr(author, "status", None)  # (who is no member of the server has none)
-        return Status.offline if status is Status.invisible else status
+        return _badged(getattr(author, "status", None))  # (who is no member of the server has none)
 
     async def _picture(self, author: Member | User, status: Status | None) -> tuple[bytes, bytes]:
         asset = author.display_avatar
