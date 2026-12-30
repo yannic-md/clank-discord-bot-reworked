@@ -46,7 +46,7 @@
     "kinds": {
       "text_display": {
         "label": "Text Display",
-        "description": "› Text displays show formatted text - just like normal message content, but as a standalone component. At most {max} characters per text display."
+        "description": "› Text displays show formatted text - just like normal message content, but as a standalone component."
       },
       "container": {
         "label": "Container",

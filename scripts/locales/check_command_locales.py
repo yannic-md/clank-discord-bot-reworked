@@ -1,19 +1,12 @@
-"""Validate that `locales/*/commands.json` satisfy Discord's slash-command limits.
+"""Check that the slash command texts follow Discord's rules.
 
-Convention: any dict with a "name" and/or "description" string key is treated
-as a command/group/parameter node and checked against the limits from
-`core/discord_api/limits.py`. A dict directly nested under a "parameter" key
-counts as one parameter; a dict directly nested under a "parameters" key is
-treated as {parameter_id: {name, description}, ...} and counted by its length.
-Everything below either key is checked against the parameter-specific limits.
+It reads `locales/*/commands.json` and reports names or descriptions that are too long, forbidden characters, too many
+parameters or choices and duplicate names. Discord would refuse to register such commands.
 
-Context menus (the "Apps" entries of a user or a message) follow other rules and are listed under a `context_menu` key,
-sorted by what they work on: `context_menu.message.<id>.name` / `context_menu.user.<id>.name`. Their name may have
-upper case letters and spaces and has no description; the entries of one type are counted against Discord's limit.
-
-Run as: python -m scripts.locales.check_command_locales
+Run: python -m scripts.locales.check_command_locales
 """
 
+import json
 import re
 import sys
 from dataclasses import dataclass
@@ -23,13 +16,16 @@ from core.discord_api.limits import (
     MAX_CONTEXT_MENU_MESSAGE_COMMANDS,
     MAX_CONTEXT_MENU_NAME,
     MAX_CONTEXT_MENU_USER_COMMANDS,
+    MAX_SELECT_ITEMS,
+    MAX_SLASH_CHOICE_NAME,
     MAX_SLASH_DESCRIPTION,
     MAX_SLASH_NAME,
     MAX_SLASH_PARAMETER_DESCRIPTION,
     MAX_SLASH_PARAMETER_LIMIT,
     MAX_SLASH_PARAMETER_NAME,
 )
-from scripts.locales._locale_json import load_locale_json
+from scripts.locales.utils._locale_json import load_locale_json
+from scripts.locales.utils._texts import tolerate_unprintable
 
 LOCALES_DIR = Path("locales")
 
@@ -99,6 +95,8 @@ def _check_parameter_count(node: dict[str, object], *, file: Path, path: str) ->
     return []
 
 
+# Listed as `context_menu.message.<id>.name` / `context_menu.user.<id>.name`. Unlike slash commands their name may have
+# upper case letters and spaces, and they have no description.
 CONTEXT_MENU_LIMITS: dict[str, int] = {
     "user": MAX_CONTEXT_MENU_USER_COMMANDS,
     "message": MAX_CONTEXT_MENU_MESSAGE_COMMANDS,
@@ -154,6 +152,99 @@ def _check_context_menus(data: object, *, file: Path) -> list[Violation]:
     return violations
 
 
+def _duplicates(named: list[tuple[str, str]], *, what: str, file: Path) -> list[Violation]:
+    """A violation for every name that several of `named` ((path, name) pairs) have."""
+    paths: dict[str, list[str]] = {}
+    for path, name in named:
+        paths.setdefault(name, []).append(path)
+    return [
+        Violation(file, ", ".join(found), f"{what} share the name {name!r}, Discord registers only one of them")
+        for name, found in paths.items()
+        if len(found) > 1
+    ]
+
+
+def _check_choices(choices: dict[str, object], *, file: Path, path: str) -> list[Violation]:
+    """Validate the names of the choices of a parameter: their length, their number and that they differ."""
+    violations: list[Violation] = []
+    named: list[tuple[str, str]] = []
+    for value, name in choices.items():
+        if not isinstance(name, str) or not 1 <= len(name) <= MAX_SLASH_CHOICE_NAME:
+            violations.append(
+                Violation(file, f"{path}.{value}", f"choice name must be a text of 1-{MAX_SLASH_CHOICE_NAME} characters")
+            )
+        else:
+            named.append((f"{path}.{value}", name))
+
+    if len(choices) > MAX_SELECT_ITEMS:
+        violations.append(Violation(file, path, f"{len(choices)} choices, Discord allows at most {MAX_SELECT_ITEMS}"))
+    return violations + _duplicates(named, what="choices", file=file)
+
+
+def _named_nodes(entries: dict[str, object], *, path: str) -> list[tuple[str, str, dict[str, object]]]:
+    """The entries that have a name of their own: their path, their name and the node."""
+    found: list[tuple[str, str, dict[str, object]]] = []
+    for key, node in entries.items():
+        if isinstance(node, dict) and isinstance(name := node.get("name"), str):
+            found.append((f"{path}.{key}", name, node))
+    return found
+
+
+def _parameters(node: dict[str, object], *, path: str) -> list[tuple[str, str]]:
+    """The (path, name) of every parameter declared on a command node."""
+    found: list[tuple[str, str]] = []
+    for key in ("parameter", "parameters"):
+        value: object = node.get(key)
+        if not isinstance(value, dict):
+            continue
+        single: object = value.get("name")
+        if isinstance(single, str):
+            found.append((f"{path}.{key}", single))
+        else:
+            found += [(where, label) for where, label, _ in _named_nodes(value, path=f"{path}.{key}")]
+    return found
+
+
+def _check_unique_names(data: object, *, file: Path) -> list[Violation]:
+    """Validate that no two commands, subcommands of a group or parameters of a command have the same name.
+
+    A node with a `group` key is a command group, its other entries are its subcommands.
+    """
+    violations: list[Violation] = []
+    commands: list[tuple[str, str]] = []
+
+    def visit(node: object, prefix: str) -> None:
+        """Sort a node of the tree into commands, groups and plain folders."""
+        if not isinstance(node, dict):
+            return
+        group: object = node.get("group")
+        if isinstance(group, dict) and isinstance(group_name := group.get("name"), str):
+            commands.append((f"{prefix}.group", group_name))
+            subcommands = _named_nodes({k: v for k, v in node.items() if k != "group"}, path=prefix)
+            named: list[tuple[str, str]] = [(where, label) for where, label, _ in subcommands]
+            violations.extend(_duplicates(named, what="subcommands", file=file))
+            for where, _, subcommand in subcommands:
+                violations.extend(_duplicates(_parameters(subcommand, path=where), what="parameters", file=file))
+        elif isinstance(own := node.get("name"), str):
+            commands.append((prefix, own))
+            violations.extend(_duplicates(_parameters(node, path=prefix), what="parameters", file=file))
+        else:
+            for key, value in node.items():
+                if key != "context_menu":
+                    visit(value, f"{prefix}.{key}")
+
+    visit(data, file.parent.name)
+    violations += _duplicates(commands, what="commands", file=file)
+
+    menus: dict[str, list[tuple[str, str]]] = {}
+    for kind, path, entry in _context_menus(data, path=file.parent.name):
+        if isinstance(entry, dict) and isinstance(name := entry.get("name"), str):
+            menus.setdefault(kind, []).append((path, name))
+    for kind, entries in menus.items():
+        violations += _duplicates(entries, what=f"{kind} context menus", file=file)
+    return violations
+
+
 def _walk(node: object, *, file: Path, path: str, is_parameter: bool) -> list[Violation]:
     """Recursively check every name/description/parameter-count in a locale JSON tree."""
     if not isinstance(node, dict):
@@ -161,19 +252,27 @@ def _walk(node: object, *, file: Path, path: str, is_parameter: bool) -> list[Vi
 
     violations: list[Violation] = []
 
-    name: str | None = node.get("name")
+    name: object = node.get("name")
     if isinstance(name, str):
         violations += _check_name(name, is_parameter=is_parameter, file=file, path=path)
+    elif "name" in node and not isinstance(name, dict):
+        violations.append(Violation(file, path, f"name must be a text, got {json.dumps(name)}"))
 
-    description: str | None = node.get("description")
+    description: object = node.get("description")
     if isinstance(description, str):
         violations += _check_description(description, is_parameter=is_parameter, file=file, path=path)
+    elif "description" in node and not isinstance(description, dict):
+        violations.append(Violation(file, path, f"description must be a text, got {json.dumps(description)}"))
+
+    choices: object = node.get("choices")
+    if isinstance(choices, dict):
+        violations += _check_choices(choices, file=file, path=f"{path}.choices")
 
     violations += _check_parameter_count(node, file=file, path=path)
 
     for key, value in node.items():
-        if key == "context_menu":
-            continue  # (they have rules of their own, see `_check_context_menus`)
+        if key in ("context_menu", "choices"):
+            continue  # (they have rules of their own, see `_check_context_menus` and `_check_choices`)
         nested_is_parameter = is_parameter or key in ("parameter", "parameters")
         violations += _walk(value, file=file, path=f"{path}.{key}", is_parameter=nested_is_parameter)
 
@@ -193,6 +292,7 @@ def check_file(file: Path) -> list[Violation]:
     violations: list[Violation] = [Violation(file, "(duplicate key)", message) for message in duplicate_keys]
     violations += _walk(data, file=file, path=file.parent.name, is_parameter=False)
     violations += _check_context_menus(data, file=file)
+    violations += _check_unique_names(data, file=file)
     return violations
 
 
@@ -202,6 +302,7 @@ def main() -> int:
     Returns:
         int: 0 if every file satisfies the limits, 1 otherwise (suitable as a CI exit code).
     """
+    tolerate_unprintable()
     files: list[Path] = sorted(LOCALES_DIR.glob("*/commands.json"))
     violations: list[Violation] = [violation for file in files for violation in check_file(file)]
 

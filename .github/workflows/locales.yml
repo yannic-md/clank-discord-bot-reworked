@@ -5,18 +5,20 @@ on:
     branches: [ "**" ]
     paths:
       - "locales/**"
-      - "../../scripts/locales/check_command_locales.py"
-      - "../../scripts/locales/check_locale_completeness.py"
-      - "core/discord_api/limits.py"
-      - "core/enums/language.py"
+      - "scripts/locales/**"
+      - "core/**"
+      - "features/**"
+      - "utils/**"
+      - "main.py"
   pull_request:
     branches: [ "**" ]
     paths:
       - "locales/**"
-      - "../../scripts/locales/check_command_locales.py"
-      - "../../scripts/locales/check_locale_completeness.py"
-      - "core/discord_api/limits.py"
-      - "core/enums/language.py"
+      - "scripts/locales/**"
+      - "core/**"
+      - "features/**"
+      - "utils/**"
+      - "main.py"
 
 permissions:
   contents: read
@@ -45,3 +47,6 @@ jobs:
 
       - name: Check translation completeness (translation line diff)
         run: python -m scripts.locales.check_locale_completeness
+
+      - name: Check the texts against the code that reads them
+        run: python -m scripts.locales.check_locale_usage
