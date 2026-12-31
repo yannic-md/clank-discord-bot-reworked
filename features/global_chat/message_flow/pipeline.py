@@ -42,6 +42,7 @@ from features.global_chat.delivery.jobs import Batch, BatchResult, DeliveryActio
 from features.global_chat.delivery.outgoing import OutgoingFile, OutgoingMessage
 from features.global_chat.designs.registry import CUSTOM_DESIGNS, render_message
 from features.global_chat.levels.experience import ExperienceService
+from features.global_chat.levels.ranks import rank_of
 from features.global_chat.message_flow.model import (
     ChatAuthor,
     ChatMessage,
@@ -147,7 +148,10 @@ class MessagePipeline:
         self._experience: ExperienceService = experience or ExperienceService()
         self._clock: Callable[[], float] = clock
         self._hints: KeyedCooldown = KeyedCooldown(HINT_COOLDOWN_SECONDS, clock)
-        self.cooldown_guard: CooldownGuard = CooldownGuard(cooldowns or MessageCooldowns(clock=clock))
+        self.cooldown_guard: CooldownGuard = CooldownGuard(
+            cooldowns or MessageCooldowns(clock=clock),
+            user_factor=lambda user_id: rank_of(self._experience.level_of(user_id)).cooldown_factor,
+        )
         self.guards: list[tuple[int, Guard]] = []
         self.steps: list[BuildStep] = []
         self.after_distribution: list[AfterDistribution] = []

@@ -15,7 +15,6 @@ from features.global_chat.config import MAX_LEVEL
 from features.global_chat.levels import experience as experience_module
 from features.global_chat.levels.curve import level_for, progress_of, total_xp_for, xp_for_next_level
 from features.global_chat.levels.experience import ExperienceService, UserStats, is_worth_experience
-from features.global_chat.levels.ranks import next_rank_level
 from tests.global_chat.message_support import make_message
 from tests.global_chat.queue_support import ManualClock, settle
 
@@ -36,7 +35,7 @@ def written(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
 
 
 #
-#                                       CURVE AND RANKS (their levels)
+#                                       CURVE
 #
 
 
@@ -76,11 +75,6 @@ def test_the_progress_says_how_much_of_the_level_is_done() -> None:
 
     last = progress_of(total_xp_for(MAX_LEVEL) + 999)
     assert (last.level, last.into_level, last.needed) == (MAX_LEVEL, 0, None)
-
-
-@pytest.mark.parametrize(("level", "following"), [(1, 10), (9, 10), (10, 25), (249, 250), (MAX_LEVEL, None)])
-def test_the_next_rank_begins_at_its_level(level: int, following: int | None) -> None:
-    assert next_rank_level(level) == following
 
 
 #

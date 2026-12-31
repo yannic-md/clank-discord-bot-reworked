@@ -1,6 +1,12 @@
 import pytest
 
-from features.global_chat.common.nicknames import NicknameProblem, nickname_key, nickname_problem, normalise_nickname
+from features.global_chat.common.nicknames import (
+    NicknameProblem,
+    nickname_key,
+    nickname_problem,
+    normalise_nickname,
+    rank_name_problem,
+)
 
 
 @pytest.mark.parametrize(
@@ -74,3 +80,23 @@ def test_a_name_is_stored_in_one_way() -> None:
 @pytest.mark.parametrize("other", ["ANNA", "anna", " Anna ", "\u0410nna"])
 def test_names_that_look_the_same_are_the_same(other: str) -> None:
     assert nickname_key(other) == nickname_key("Anna")
+
+
+@pytest.mark.parametrize(
+    ("name", "problem"),
+    [
+        ("Kaffeekönig", None),
+        ("x" * 20, None),
+        ("x" * 21, NicknameProblem.TOO_LONG),
+        ("A", NicknameProblem.TOO_SHORT),
+        ("**fett**", NicknameProblem.CHARACTERS),
+        ("discord fan", NicknameProblem.FORBIDDEN),
+        ("Global Team", NicknameProblem.RESERVED),
+        ("Mythos", NicknameProblem.RESERVED),  # (nobody passes for another rank, in any language)
+        ("legend", NicknameProblem.RESERVED),
+    ],
+)
+def test_the_name_of_a_rank_follows_the_rules_of_a_nickname_and_is_no_rank(
+    name: str, problem: NicknameProblem | None
+) -> None:
+    assert rank_name_problem(normalise_nickname(name)) is problem

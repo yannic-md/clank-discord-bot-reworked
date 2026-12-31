@@ -1,0 +1,52 @@
+{
+  "names": {
+    "newcomer": "Neuling",
+    "chatter": "Plauderer",
+    "regular": "Stammgast",
+    "veteran": "Veteran",
+    "elite": "Elite",
+    "master": "Meister",
+    "champion": "Champion",
+    "legend": "Legende",
+    "mythic": "Mythos"
+  },
+  "title": "## `🏆` - Die Ränge im Global-Chat",
+  "intro": "<:arrow2:893217987396513853> Sammle XP indem du aktiv in unserem wundervollen Global-Chat Nachrichten verschickst und schalte dadurch viele Vorteile und neue hübsche Ränge frei.",
+  "level": "Level {level}",
+  "option": "{rank} · Level {level}",
+  "own": "**<:arrow1:893218080090640455>Dein aktueller Rang:** `{emoji} ~ {rank}` (Level: `{level}`)",
+  "next": "**<:arrow1:893218080090640455>Als Nächstes:** `{emoji} ~ {rank}` (ab Level: `{level}`)",
+  "picked": "**<:arrow1:893218080090640455>Ausgewählt:** `{emoji} ~ {rank}` (ab Level: `{level}`)",
+  "top": "› Du hast den höchsten Rang erreicht. 🎊",
+  "pick_hint": "**Neugierig geworden?** Schau dir die Vorteile der anderen Ränge an:",
+  "pick": "✨ - Rang auswählen..",
+  "about": {
+    "newcomer": "› Für neue User im Global-Chat. Willkommen!",
+    "chatter": "› Das Eis ist gebrochen - jetzt wird geplaudert.",
+    "regular": "› Man kennt dich. Dein Platz ist immer frei.",
+    "veteran": "› Viel gesehen, noch mehr geschrieben.",
+    "elite": "› Hier sitzt längst nicht mehr jeder.",
+    "master": "› Zu jedem Thema fällt dir etwas ein.",
+    "champion": "› Der Pokal steht dir ausgezeichnet.",
+    "legend": "› Neulinge erzählen sich Geschichten über dich.",
+    "mythic": "› Gibt es dich wirklich? Manche zweifeln noch."
+  },
+  "spoken": "Der Weg durch die Ränge, dein Rang ist {rank}: {ranks}",
+  "perks": {
+    "faster": "› Du wartest {percent} % kürzer zwischen Nachrichten.",
+    "nickname": {
+      "one": "› Ändere täglich deinen Nickname (Einstellungen).",
+      "other": "› Ändere alle {count} Tage deinen Nickname (Einstellungen)."
+    },
+    "card_colour": "› Färbe deine angezeigte Levelkarte bei Level → „Akzentfarbe“.",
+    "message_colour": "› Wähle deine Nachrichtenfarbe in den Global-Chat Einstellungen.",
+    "badges": "› Hefte dir 5 statt 3 Global-Chat Abzeichen an.",
+    "early": "› Neue Funktionen des Global-Chats testest du zuerst.",
+    "title": "› Deinen Rangnamen kannst du selbst festlegen.",
+    "own_badge": "› Du bekommst ein exklusives Abzeichen im Global-Chat.",
+    "premium": {
+      "one": "› {count} Tag Premium gibt es geschenkt - wird automatisch aktiviert.",
+      "other": "› {count} Tage Premium gibt es geschenkt - wird automatisch aktiviert."
+    }
+  }
+}

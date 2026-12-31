@@ -160,6 +160,19 @@ async def test_the_card_colour_is_kept_and_can_be_taken_back(
     assert preferences.of(1) == UserSettings(1)
 
 
+async def test_the_message_colour_is_kept_and_goes_with_the_author(
+    preferences: UserPreferences, settings_db: SimpleNamespace
+) -> None:
+    await preferences.set_message_colour(1, 0x5865F2)
+
+    settings_db.set_user_message_colour.assert_awaited_once_with(1, 0x5865F2)
+    assert preferences.of(1) == UserSettings(1, message_colour=0x5865F2)
+    assert preferences.as_shown(ChatAuthor(1, "Alice", None, "alice_01")).colour == 0x5865F2
+
+    await preferences.set_message_colour(1, None)
+    assert preferences.of(1) == UserSettings(1)
+
+
 def test_an_author_is_shown_with_their_nickname_and_their_choice_about_the_link(preferences: UserPreferences) -> None:
     author = ChatAuthor(1, "Alice", None, "alice_01")
     assert preferences.as_shown(author) == author
@@ -177,3 +190,25 @@ def test_only_the_nicknames_of_those_who_have_one_are_given(preferences: UserPre
     preferences.settings[2] = UserSettings(2, profile_link=False)
 
     assert preferences.nicknames([1, 2, 3]) == {1: "Nick"}
+
+
+async def test_a_rank_gets_a_name_and_loses_it_again(preferences: UserPreferences, settings_db: SimpleNamespace) -> None:
+    assert await preferences.set_rank_name(1, "  Kaffee   König ") is None
+    settings_db.set_user_rank_name.assert_awaited_once_with(1, "Kaffee König")
+    assert preferences.of(1) == UserSettings(1, rank_name="Kaffee König")
+    assert preferences.as_shown(ChatAuthor(1, "Alice", None)).rank_name == "Kaffee König"
+
+    assert await preferences.set_rank_name(1, "   ") is None
+    settings_db.set_user_rank_name.assert_awaited_with(1, None)
+    assert preferences.of(1).rank_name is None
+
+
+async def test_the_rules_and_the_checks_can_turn_the_name_of_a_rank_down(
+    preferences: UserPreferences, settings_db: SimpleNamespace
+) -> None:
+    preferences.nickname_checks.append(lambda name: "bad" not in name.lower())
+
+    assert await preferences.set_rank_name(1, "Mythos") is NicknameProblem.RESERVED
+    assert await preferences.set_rank_name(1, "Very Bad") is NicknameProblem.BLOCKED
+    settings_db.set_user_rank_name.assert_not_awaited()
+    assert preferences.of(1).rank_name is None

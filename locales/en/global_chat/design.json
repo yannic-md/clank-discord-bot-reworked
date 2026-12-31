@@ -100,8 +100,9 @@
         "user_name": "display name",
         "user_username": "account name",
         "user_id": "ID",
-        "user_rank": "rank (a placeholder so far)",
-        "user_level": "level (a placeholder so far)",
+        "user_rank": "rank",
+        "user_rank_emoji": "sign of the rank",
+        "user_level": "level",
         "user_profile": "link to the profile (also for the link field of title & author)",
         "server": "invite link",
         "server_join": "link \"Join server\"",
@@ -110,7 +111,7 @@
         "server_online": "members online",
         "server_bots": "bots",
         "server_stats": "members & bots, as the designs show them",
-        "server_description": "server description (a placeholder so far)",
+        "server_description": "server description",
         "message": "text of the message",
         "sent_by": "\"Message sent by …\"",
         "reply": "quote that is answered",
@@ -122,7 +123,8 @@
         "bot_name": "name of the bot",
         "user_avatar": "profile picture with online status",
         "user_avatar_original": "original profile picture",
-        "server_icon": "server icon"
+        "server_icon": "server icon",
+        "user_rank_icon": "picture of the rank"
       }
     },
     "problem": {

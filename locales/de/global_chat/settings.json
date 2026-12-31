@@ -1,10 +1,10 @@
 {
   "title": "### `⚙️` 🗴 Deine Global-Chat-Einstellungen\n<:arrow2:893217987396513853> Hiermit kannst du deine Privatsphäre etwas schützen und Sichtbarkeitseinstellungen verwalten - sie gelten auf allen Servern des Global-Chats.",
   "name": "<:arrow1:893218080090640455>**Dein Name im Chat:** `{name}`",
-  "name_discord": "-# Das ist dein Discord-Accountname.",
-  "name_nickname": "-# Das ist dein Nickname. Dein Account-Name steht trotzdem bei jeder Nachricht.",
+  "name_discord": "-# › Das ist dein Discord-Accountname.",
+  "name_nickname": "-# › Das ist dein Nickname. Dein Account-Name steht trotzdem bei jeder Nachricht.",
   "name_locked": "-# `🔒` Das Global-Team hat deinen Nickname festgelegt - du kannst ihn nicht ändern.",
-  "name_wait": "-# `⏳` Du kannst deinen Nickname {time} wieder ändern.",
+  "name_wait": "-# `⏳` › Du kannst deinen Nickname {time} wieder ändern.",
   "change": "Nickname ändern",
   "reset": "Zurücksetzen",
   "on": "Aktiviert",
@@ -21,6 +21,48 @@
     "title": "**`📬` - Erwähnungs-Nachricht**",
     "description": "› Du bekommst eine private Nachricht, wenn dich jemand erwähnt."
   },
+  "rank_name": {
+    "title": "**`👑` - Eigener Rangname**",
+    "description": "› Dein aktueller Rangname lautet `{name}`.",
+    "locked": "`🔒` › Dies ist ein Rangvorteil - ab Level {level} selbst festlegbar.",
+    "button": "Bearbeiten",
+    "modal": {
+      "title": "Rangname ändern",
+      "label": "👑 - Wie soll dein Rang heißen?",
+      "description": "› Höchstens {max} Zeichen sind möglich."
+    },
+    "saved": "› `✅` - **Rangname gespeichert:** Ab deiner nächsten Nachricht im Global-Chat trägt dein Rang diesen Namen.",
+    "reset": "› `✅` - **Rangname zurückgesetzt:** Dein Rang trägt wieder seinen normalen Namen.",
+    "problem": {
+      "too_short": "› `❌` - **Zu kurz:** Ein Rangname braucht mindestens {min} Zeichen. <:loveangry:784930958084276224>",
+      "too_long": "› `❌` - **Zu lang:** Ein Rangname darf höchstens {max} Zeichen haben. <:loveangry:784930958084276224>",
+      "characters": "› `❌` - **Unerlaubte Zeichen:** Erlaubt sind Buchstaben, Zahlen, Leerzeichen und . _ - ' <:loveangry:784930958084276224>",
+      "no_letter": "› `❌` - **Kein Name:** Ein Rangname braucht mindestens einen Buchstaben oder eine Zahl. <:loveangry:784930958084276224>",
+      "forbidden": "› `❌` - **Nicht möglich:** Discord erlaubt diesen Namen nicht. <:loveangry:784930958084276224>",
+      "address": "› `❌` - **Keine Adressen:** Ein Rangname darf keine Internetadresse sein. <:loveangry:784930958084276224>",
+      "reserved": "› `❌` - **Reserviert:** Die Namen der Ränge, des Bots und des Global-Teams sind vergeben. <:loveangry:784930958084276224>",
+      "blocked": "› `❌` - **Nicht erlaubt:** Dieser Rangname ist im Global-Chat nicht zulässig. <:loveangry:784930958084276224>"
+    }
+  },
+  "message_colour": {
+    "title": "**`🎨` - Nachrichtenfarbe**",
+    "description": "› Der linke Balken neben deinen Nachrichten im Global-Chat.",
+    "locked": "`🔒` › Eine eigene Farbe ist ein Rangvorteil - du kannst sie ab Level {level} wählen.",
+    "saved": "› `✅` - **Nachrichtenfarbe gespeichert:** Deine nächste Nachricht im Global-Chat erscheint in dieser Farbe.",
+    "reset": "› `✅` - **Nachrichtenfarbe zurückgesetzt:** Deine Nachrichten haben wieder die Farbe deines Rangs.",
+    "options": {
+      "rank": "- Rangfarbe auswählen..",
+      "red": "Rot",
+      "orange": "Orange",
+      "yellow": "Gelb",
+      "green": "Grün",
+      "blue": "Blau",
+      "purple": "Lila",
+      "brown": "Braun",
+      "black": "Schwarz",
+      "white": "Weiß"
+    }
+  },
   "modal": {
     "title": "Nickname ändern",
     "label": "👤 - Wie möchtest du genannt werden?",
@@ -30,15 +72,15 @@
   "reset_done": "› `✅` - **Nickname zurückgesetzt:** Du erscheinst wieder mit deinem normalen Discord-Namen im Global-Chat.",
   "failed": "› `⚠️` - **Speichern fehlgeschlagen:** Ich konnte deine Einstellung nicht speichern. Bitte versuche es erneut.",
   "problem": {
-    "too_short": "› `❌` - **Zu kurz:** Ein Nickname braucht mindestens {min} Zeichen.",
-    "too_long": "› `❌` - **Zu lang:** Ein Nickname darf höchstens {max} Zeichen haben.",
-    "characters": "› `❌` - **Unerlaubte Zeichen:** Erlaubt sind Buchstaben, Zahlen, Leerzeichen und . _ - '",
-    "no_letter": "› `❌` - **Kein Name:** Ein Nickname braucht mindestens einen Buchstaben oder eine Zahl.",
-    "forbidden": "› `❌` - **Nicht möglich:** Discord erlaubt diesen Namen nicht.",
-    "address": "› `❌` - **Keine Adressen:** Ein Nickname darf keine Internetadresse sein.",
-    "reserved": "› `❌` - **Reserviert:** Dieser Name ist dem Bot und dem Global-Team vorbehalten.",
-    "taken": "› `❌` - **Vergeben:** Diesen Nickname hat schon jemand anderes.",
-    "blocked": "› `❌` - **Nicht erlaubt:** Dieser Nickname ist im Global-Chat nicht zulässig.",
+    "too_short": "› `❌` - **Zu kurz:** Ein Nickname braucht mindestens {min} Zeichen. <:loveangry:784930958084276224>",
+    "too_long": "› `❌` - **Zu lang:** Ein Nickname darf höchstens {max} Zeichen haben. <:loveangry:784930958084276224>",
+    "characters": "› `❌` - **Unerlaubte Zeichen:** Erlaubt sind Buchstaben, Zahlen, Leerzeichen und . _ - ' <:loveangry:784930958084276224>",
+    "no_letter": "› `❌` - **Kein Name:** Ein Nickname braucht mindestens einen Buchstaben oder eine Zahl. <:loveangry:784930958084276224>",
+    "forbidden": "› `❌` - **Nicht möglich:** Discord erlaubt diesen Namen nicht. <:loveangry:784930958084276224>",
+    "address": "› `❌` - **Keine Adressen:** Ein Nickname darf keine Internetadresse sein. <:loveangry:784930958084276224>",
+    "reserved": "› `❌` - **Reserviert:** Dieser Name ist dem Bot und dem Global-Team vorbehalten. <:loveangry:784930958084276224>",
+    "taken": "› `❌` - **Vergeben:** Diesen Nickname hat schon jemand anderes. <:loveangry:784930958084276224>",
+    "blocked": "› `❌` - **Nicht erlaubt:** Dieser Nickname ist im Global-Chat nicht zulässig. <:loveangry:784930958084276224>",
     "locked": "› `🔒` - **Gesperrt:** Das Global-Team hat deinen Nickname festgelegt.",
     "wait": "› `⏳` - **Noch zu früh:** Du kannst deinen Nickname {time} wieder ändern."
   }

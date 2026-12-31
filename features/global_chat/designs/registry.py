@@ -6,7 +6,7 @@ from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.designs.classic import render_classic, render_classic_compact
 from features.global_chat.designs.container import render_container, render_container_compact
-from features.global_chat.designs.custom import render_custom
+from features.global_chat.designs.custom.renderer import render_custom
 from features.global_chat.designs.plain import render_plain
 from features.global_chat.message_flow.model import ChatMessage
 

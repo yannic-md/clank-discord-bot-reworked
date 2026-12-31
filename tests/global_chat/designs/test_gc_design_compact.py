@@ -21,7 +21,7 @@ from tests.global_chat.design_support import chat_message, container_of, galleri
 
 GERMAN, ENGLISH = SupportedLanguage.GERMAN, SupportedLanguage.ENGLISH
 AVATAR = OutgoingFile("avatar.webp", b"picture")
-NAME = "**[`👤` › Alice](https://discord.com/users/5)** 🗴 Level - 1"  # no name of a rank
+NAME = "**[`👤` › Alice](https://discord.com/users/5)** 🗴 Level - 1"  # the level alone, without the rank or its sign
 JOIN = "[`📍` Join Server](https://discord.gg/abc)"
 SERVER = "Cool Server (`👥1,234` - `🤖3`)"
 SENT = "-# › Message sent by `alice_01`"
@@ -161,7 +161,7 @@ def test_the_compact_classic_design_is_an_author_line_the_text_one_line_below_it
     outgoing = _draw(MessageDesign.CLASSIC_COMPACT)
 
     (embed,) = outgoing.embeds
-    assert embed.author.name == "Alice 🗴 Level - 1"  # no name of a rank
+    assert embed.author.name == "Alice 🗴 Level - 1"  # the level alone, without the rank or its sign
     assert embed.author.url == "https://discord.com/users/5" and embed.author.icon_url == "https://cdn/alice.png"
     assert embed.description == f"Hello world\n\n{CLOSING}"
     assert embed.footer.text == "Cool Server (👥1,234 - 🤖3)"  # without what the server is about

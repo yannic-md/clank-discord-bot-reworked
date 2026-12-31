@@ -1,4 +1,4 @@
-from discord import Colour, MediaGalleryItem, SeparatorSpacing
+from discord import MediaGalleryItem, SeparatorSpacing
 from discord.ui import Container, LayoutView, MediaGallery, Section, Separator, TextDisplay
 
 from core.discord_api.limits import MAX_V2_TOTAL_TEXT_LENGTH
@@ -9,14 +9,13 @@ from features.global_chat.common.sanitize import neutralise_mentions, present, s
 from features.global_chat.config import (
     MESSAGE_AVATAR_SIZE,
     MESSAGE_COMPACT_AVATAR_SIZE,
-    MESSAGE_EMBED_COLOUR,
-    RANK_PLACEHOLDER_NAME,
 )
 from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.designs.shared import (
     BIG_PICTURE_KINDS,
     BLANK_LINE,
     SizedThumbnail,
+    accent_of,
     add_galleries,
     attachment_note,
     avatar_reference,
@@ -38,13 +37,16 @@ from features.global_chat.designs.shared import (
     shared_cards,
     with_level_up,
 )
+from features.global_chat.levels.ranks import Rank, rank_name_of, rank_of
 from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard
 
 
 def _rank(message: ChatMessage, language: SupportedLanguage) -> str:
     """The rank and the level of the author."""
-    # TODO(rank system, #34): there are no rank names yet, so every user gets the same placeholder (see `config`).
-    line: str = translate(language, "global_chat.message.rank", rank=RANK_PLACEHOLDER_NAME, level=message.author.level)
+    rank: Rank = rank_of(message.author.level)
+    name: str = rank_name_of(message.author.level, message.author.rank_name, language)
+    named: str = f"{rank.emoji} {plain_title(name)}"
+    line: str = translate(language, "global_chat.message.rank", rank=named, level=message.author.level)
     return with_level_up(line, message, language)
 
 
@@ -165,7 +167,7 @@ def render_container(message: ChatMessage, language: SupportedLanguage, *, headi
     header: str = _header(message, language)
     opening: str = f"{header}\n{content}" if content else header
 
-    container: Container = Container(accent_colour=Colour(MESSAGE_EMBED_COLOUR))
+    container: Container = Container(accent_colour=accent_of(message))
     if avatar:
         picture = SizedThumbnail(avatar, picture_size=MESSAGE_AVATAR_SIZE)
         container.add_item(Section(TextDisplay(opening), accessory=picture))
@@ -221,7 +223,7 @@ def render_container_compact(
     links: str = "\n".join(link_blocks(cards, language, MAX_V2_TOTAL_TEXT_LENGTH - used, between=" "))
     opening: str = "\n\n".join(present((said, links)))
 
-    container: Container = Container(accent_colour=Colour(MESSAGE_EMBED_COLOUR))
+    container: Container = Container(accent_colour=accent_of(message))
     avatar: str | None = avatar_reference(message)
     if avatar:
         picture = SizedThumbnail(avatar, picture_size=MESSAGE_COMPACT_AVATAR_SIZE)

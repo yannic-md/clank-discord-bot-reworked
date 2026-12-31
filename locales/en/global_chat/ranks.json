@@ -1,0 +1,52 @@
+{
+  "names": {
+    "newcomer": "Newcomer",
+    "chatter": "Chatter",
+    "regular": "Regular",
+    "veteran": "Veteran",
+    "elite": "Elite",
+    "master": "Master",
+    "champion": "Champion",
+    "legend": "Legend",
+    "mythic": "Mythic"
+  },
+  "title": "## `🏆` - The ranks of the Global-Chat",
+  "intro": "<:arrow2:893217987396513853> Earn XP by actively sending messages in our wonderful Global-Chat and unlock lots of perks and pretty new ranks.",
+  "level": "Level {level}",
+  "option": "{rank} · Level {level}",
+  "own": "**<:arrow1:893218080090640455>Your current rank:** `{emoji} ~ {rank}` (Level: `{level}`)",
+  "next": "**<:arrow1:893218080090640455>Up next:** `{emoji} ~ {rank}` (from level: `{level}`)",
+  "picked": "**<:arrow1:893218080090640455>Chosen:** `{emoji} ~ {rank}` (from level: `{level}`)",
+  "top": "› You have reached the highest rank. 🎊",
+  "pick_hint": "**Curious?** Have a look at the perks of the other ranks:",
+  "pick": "✨ - Choose a rank..",
+  "about": {
+    "newcomer": "› For new users of the Global-Chat. Welcome!",
+    "chatter": "› The ice is broken - let the chatting begin.",
+    "regular": "› People know you. Your seat is always free.",
+    "veteran": "› Seen a lot, written even more.",
+    "elite": "› Not everybody gets a seat here.",
+    "master": "› No topic leaves you speechless.",
+    "champion": "› That trophy really suits you.",
+    "legend": "› Newcomers tell stories about you.",
+    "mythic": "› Do you really exist? Some still doubt it."
+  },
+  "spoken": "The way through the ranks, your rank is {rank}: {ranks}",
+  "perks": {
+    "faster": "› You wait {percent} % less between messages.",
+    "nickname": {
+      "one": "› Change your nickname every day (Settings).",
+      "other": "› Change your nickname every {count} days (Settings)."
+    },
+    "card_colour": "› Colour the level card you show at Level → “Accent colour”.",
+    "message_colour": "› Pick your message colour in the Global-Chat Settings.",
+    "badges": "› Pin 5 Global-Chat badges instead of 3.",
+    "early": "› You try new features of the Global-Chat first.",
+    "title": "› You can set your rank name yourself.",
+    "own_badge": "› You get an exclusive badge in the Global-Chat.",
+    "premium": {
+      "one": "› {count} day of Premium on the house - activated automatically.",
+      "other": "› {count} days of Premium on the house - activated automatically."
+    }
+  }
+}

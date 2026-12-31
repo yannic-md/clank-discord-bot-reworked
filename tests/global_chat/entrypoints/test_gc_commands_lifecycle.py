@@ -17,8 +17,8 @@ from features.global_chat.common.permissions import SETUP_PERMISSIONS
 from features.global_chat.config import CLOSURE_MAX_DAYS
 from features.global_chat.entrypoints import lifecycle as lifecycle_module
 from features.global_chat.entrypoints.commands import cog as cog_module
-from features.global_chat.entrypoints.commands.closing import toggle
 from features.global_chat.entrypoints.commands.cog import GlobalChatCommands
+from features.global_chat.entrypoints.commands.server_setup.closing import toggle
 from features.global_chat.entrypoints.lifecycle import GlobalChatLifecycle
 from features.global_chat.setup import setup_service
 from features.global_chat.setup.setup_service import SetupOutcome, SetupResult, ToggleOutcome

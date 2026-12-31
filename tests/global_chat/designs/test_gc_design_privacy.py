@@ -5,8 +5,8 @@ from core.enums.global_chat import MessageDesign
 from core.enums.language import SupportedLanguage
 from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.delivery.outgoing import OutgoingMessage
-from features.global_chat.designs.custom import compose_custom
-from features.global_chat.designs.custom_example import example_template
+from features.global_chat.designs.custom.example import example_template
+from features.global_chat.designs.custom.renderer import compose_custom
 from features.global_chat.designs.registry import render_message
 from features.global_chat.designs.shared import GALLERY_URL
 from features.global_chat.message_flow.model import ChatAuthor

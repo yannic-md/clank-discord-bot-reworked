@@ -89,7 +89,8 @@
           "queue": "📬 - Warteschlange",
           "rules": "📛 - Regeln",
           "messages": "📝 - Meine Nachrichten",
-          "level": "🏅 - Level"
+          "level": "🏅 - Level",
+          "ranks": "🏆 - Ränge"
         }
       }
     },

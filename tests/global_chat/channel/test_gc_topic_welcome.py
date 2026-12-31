@@ -22,8 +22,8 @@ from features.global_chat.common.sanitize import ZERO_WIDTH_SPACE
 from features.global_chat.common.stats import ServerStats
 from features.global_chat.config import BANNER_URL, INTRO_ACCENT_COLOUR, WELCOME_ACCENT_COLOUR, WELCOME_AWAY_HOURS
 from features.global_chat.delivery.jobs import DeliveryAction
-from features.global_chat.entrypoints.commands.admin_menu import connect_channel
-from features.global_chat.entrypoints.commands.after_setup import after_setup
+from features.global_chat.entrypoints.commands.server_setup.admin_menu import connect_channel
+from features.global_chat.entrypoints.commands.server_setup.after_setup import after_setup
 from features.global_chat.message_flow import store as store_module
 from features.global_chat.message_flow.store import MessageStore
 from features.global_chat.setup import setup_service

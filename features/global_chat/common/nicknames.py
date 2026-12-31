@@ -3,11 +3,14 @@ import unicodedata
 from enum import StrEnum
 
 from core.discord_api.limits import MAX_DISPLAY_NAME
+from core.enums.language import SupportedLanguage
 from features.global_chat.config import (
     NICKNAME_MIN_LENGTH,
     NICKNAME_RESERVED_PARTS,
     NICKNAME_RESERVED_WORDS,
+    RANK_NAME_MAX_LENGTH,
 )
+from features.global_chat.levels.ranks import RANKS
 
 
 class NicknameProblem(StrEnum):
@@ -110,5 +113,19 @@ def nickname_problem(name: str) -> NicknameProblem | None:
         or joined in NICKNAME_RESERVED_WORDS
         or NICKNAME_RESERVED_WORDS.intersection(words)
     ):
+        return NicknameProblem.RESERVED
+    return None
+
+
+def rank_name_problem(name: str) -> NicknameProblem | None:
+    """What keeps `name` (see `normalise_nickname`) from being what somebody calls their rank; `None` if nothing does. The
+    rules of a nickname hold, it has to be shorter, and it cannot be the name of one of the ranks."""
+    if len(name) > RANK_NAME_MAX_LENGTH:
+        return NicknameProblem.TOO_LONG
+    problem: NicknameProblem | None = nickname_problem(name)
+    if problem is not None:
+        return problem
+    key: str = nickname_key(name)
+    if any(nickname_key(rank.title(language)) == key for rank in RANKS for language in SupportedLanguage):
         return NicknameProblem.RESERVED
     return None

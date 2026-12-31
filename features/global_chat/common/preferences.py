@@ -8,11 +8,19 @@ from core.db.repositories.global_chat.user_repository import (
     list_user_settings,
     reset_user_nickname,
     set_user_card_colour,
+    set_user_message_colour,
     set_user_nickname,
+    set_user_rank_name,
     set_user_toggle,
 )
 from features.global_chat.common.ids import utc_now
-from features.global_chat.common.nicknames import NicknameProblem, nickname_key, nickname_problem, normalise_nickname
+from features.global_chat.common.nicknames import (
+    NicknameProblem,
+    nickname_key,
+    nickname_problem,
+    normalise_nickname,
+    rank_name_problem,
+)
 from features.global_chat.config import NICKNAME_CHANGE_WAIT_DAYS
 from features.global_chat.message_flow.model import ChatAuthor
 
@@ -36,10 +44,9 @@ class UserPreferences:
         self._clock: Callable[[], datetime] = clock
         # TODO(word filter, #41): add its check of a nickname here.
         self.nickname_checks: list[Callable[[str], bool]] = []
-        """Each is asked with a new nickname and returns `False` to turn it down."""
-        # TODO(ranks, #34): shorten the wait for the ranks that have this perk (3 days from Regular, 24 hours from Elite).
+        """Each is asked with a new nickname or name of a rank and returns `False` to turn it down."""
         self.nickname_wait: Callable[[int], timedelta] = default_nickname_wait
-        """How long a user (by ID) waits between two nicknames."""
+        """How long a user (by ID) waits between two nicknames (the runtime shortens it for the ranks that have this)."""
 
     async def load(self) -> None:
         """Remember what the database knows."""
@@ -76,20 +83,18 @@ class UserPreferences:
         return found
 
     def as_shown(self, author: ChatAuthor) -> ChatAuthor:
-        """`author` as the chat shows them: with their nickname and with or without the link to their profile."""
+        """`author` as the chat shows them: with their nickname, with or without the link to their profile, with the
+        colour they chose and what they call their rank."""
         settings: UserSettings = self.of(author.user_id)
+        author = replace(
+            author, profile_link=settings.profile_link, colour=settings.message_colour, rank_name=settings.rank_name
+        )
         nickname: str | None = settings.nickname
         if nickname is None:
-            return replace(author, profile_link=settings.profile_link)
+            return author
 
         # (who sent the message is always said with the account name - `name` is used where that is not known)
-        return replace(
-            author,
-            name=nickname,
-            username=author.username or author.name,
-            nicknamed=True,
-            profile_link=settings.profile_link,
-        )
+        return replace(author, name=nickname, username=author.username or author.name, nicknamed=True)
 
     def next_nickname_change(self, user_id: int) -> datetime | None:
         """From when on (UTC) a user may choose a nickname again, `None` if they may now."""
@@ -119,6 +124,26 @@ class UserPreferences:
         """Give the level card of a user another colour, for good (`None`: the usual one)."""
         await set_user_card_colour(user_id, colour)
         self.settings[user_id] = replace(self.of(user_id), card_colour=colour)
+
+    async def set_message_colour(self, user_id: int, colour: int | None) -> None:
+        """Give the bar of the messages of a user another colour, for good (`None`: the one of their rank)."""
+        await set_user_message_colour(user_id, colour)
+        self.settings[user_id] = replace(self.of(user_id), message_colour=colour)
+
+    async def set_rank_name(self, user_id: int, text: str) -> NicknameProblem | None:
+        """Call the rank of a user what they asked for, for good (nothing but spaces: the name of the rank again); returns
+        why not, if it cannot be called that. Whether their rank lets them is for the caller to ask."""
+        name: str = normalise_nickname(text)
+        if name:
+            problem: NicknameProblem | None = rank_name_problem(name)
+            if problem is not None:
+                return problem
+            if not all(allowed(name) for allowed in self.nickname_checks):
+                return NicknameProblem.BLOCKED
+
+        await set_user_rank_name(user_id, name or None)
+        self.settings[user_id] = replace(self.of(user_id), rank_name=name or None)
+        return None
 
     async def set_nickname(self, user_id: int, text: str) -> NicknameProblem | None:
         """Give a user the nickname they asked for; returns why not, if they cannot have it."""

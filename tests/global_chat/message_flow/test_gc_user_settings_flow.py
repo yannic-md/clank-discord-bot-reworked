@@ -9,7 +9,7 @@ from core.enums.global_chat import MessageDesign
 from core.enums.language import SupportedLanguage
 from features.global_chat.common.sanitize import message_text
 from features.global_chat.delivery.outgoing import OutgoingMessage
-from features.global_chat.entrypoints.commands.design import sample_message
+from features.global_chat.entrypoints.commands.design_choice.design import sample_message
 from features.global_chat.message_flow.rebuild import Rebuilder
 from tests.global_chat.flow_support import World, shown_text
 from tests.global_chat.runtime_support import connect, make_runtime

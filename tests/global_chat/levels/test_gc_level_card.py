@@ -3,8 +3,8 @@ import io
 import pytest
 from PIL import Image, ImageDraw, ImageFont
 
-from features.global_chat.levels import card
-from features.global_chat.levels.card import CARD_HEIGHT, CARD_WIDTH, SCALE, CardTexts, draw_level_card, readable
+from features.global_chat.levels.canvas import FONT_FILE, SCALE, Canvas, readable
+from features.global_chat.levels.card import CARD_HEIGHT, CARD_WIDTH, CardTexts, draw_level_card
 
 ACCENT: int = 0x7AA0CD
 RGB = tuple[int, int, int]
@@ -60,11 +60,41 @@ def test_the_picture_of_the_user_is_on_the_card(side: int) -> None:
     assert _at(_drawn(portrait=output.getvalue()), 24 + 64, 26 + 64) == (200, 10, 20)
 
 
+def test_the_picture_of_the_rank_stands_beside_its_name() -> None:
+    output = io.BytesIO()
+    Image.new("RGB", (128, 128), (200, 10, 20)).save(output, format="PNG")
+
+    def red_points(image: Image.Image) -> int:
+        """How many points of the row through the name of the rank have the colour of its picture."""
+        return sum(_at(image, x, 80) == (200, 10, 20) for x in range(176, 420))
+
+    with Image.open(io.BytesIO(draw_level_card(TEXTS, 0.5, ACCENT, None, output.getvalue()))) as drawn:
+        assert red_points(drawn.convert("RGBA")) == 22  # as wide as the picture is drawn
+    assert red_points(_drawn()) == 0
+
+
 def test_without_a_picture_there_is_a_plain_circle() -> None:
     image = _drawn()
 
     assert _at(image, 24 + 64, 26 + 64) == (58, 64, 86)
     assert _at(image, 24 + 3, 26 + 3) == (32, 36, 50)  # (round: the corner of its square is the background)
+
+
+@pytest.mark.parametrize("colour", [0x000000, 0x353B48, 0xFFFFFF])
+def test_the_name_of_the_rank_can_be_read_on_what_is_behind_it(colour: int) -> None:
+    behind: RGB = (21, 24, 35)
+    shown = readable(colour, behind, 4.5)
+
+    def brightness(rgb: RGB) -> float:
+        parts = (part / 255 for part in rgb)
+        red, green, blue = (p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts)
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+    assert (brightness(shown) + 0.05) / (brightness(behind) + 0.05) >= 4.5
+    with Image.open(io.BytesIO(draw_level_card(TEXTS, 0.5, colour, None))) as drawn:
+        image = drawn.convert("RGBA")
+    assert any(_at(image, x / 2, 80) == shown for x in range(2 * 190, 2 * 420))  # the name is drawn in that colour
+    assert any(_at(image, x / 2, 68) == behind for x in range(2 * 190, 2 * 420))  # ... on the darker ground
 
 
 @pytest.mark.parametrize("colour", [0x000000, 0x10101A, 0x0000FF, 0x7AA0CD, 0xFFFFFF])
@@ -89,14 +119,14 @@ def _glyph(font: ImageFont.FreeTypeFont, letter: str) -> bytes:
 
 
 def test_the_font_has_the_german_letters() -> None:
-    font = ImageFont.truetype(card.FONT_FILE, 32)
+    font = ImageFont.truetype(FONT_FILE, 32)
     missing = _glyph(font, "\U0010fffd")
 
     assert all(_glyph(font, letter) != missing for letter in "äöüÄÖÜß–…#")
 
 
 def test_a_text_without_room_gets_smaller_and_then_shorter() -> None:
-    canvas = card._Canvas()
+    canvas = Canvas(CARD_WIDTH, CARD_HEIGHT)
     width = canvas.width_of("Rangname", 16, 700)
 
     assert canvas.fitted("Rangname", 16, 700, width) == ("Rangname", 16)

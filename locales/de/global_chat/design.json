@@ -100,8 +100,9 @@
         "user_name": "Anzeigename",
         "user_username": "Account-Name",
         "user_id": "ID",
-        "user_rank": "Rang (noch Platzhalter)",
-        "user_level": "Level (noch Platzhalter)",
+        "user_rank": "Rang",
+        "user_rank_emoji": "Symbol des Rangs",
+        "user_level": "Level",
         "user_profile": "Link zum Profil (auch für das Link-Feld von Titel & Autor)",
         "server": "Einladungs-Link",
         "server_join": "Link „Server beitreten“",
@@ -110,7 +111,7 @@
         "server_online": "Mitglieder online",
         "server_bots": "Bots",
         "server_stats": "Mitglieder & Bots, wie in den Designs",
-        "server_description": "Server-Beschreibung (noch Platzhalter)",
+        "server_description": "Server-Beschreibung",
         "message": "Text der Nachricht",
         "sent_by": "„Nachricht gesendet von …“",
         "reply": "Zitat, auf das geantwortet wird",
@@ -122,7 +123,8 @@
         "bot_name": "Name des Bots",
         "user_avatar": "Profilbild mit Online-Status",
         "user_avatar_original": "Profilbild im Original",
-        "server_icon": "Server-Icon"
+        "server_icon": "Server-Icon",
+        "user_rank_icon": "Bild des Rangs"
       }
     },
     "problem": {

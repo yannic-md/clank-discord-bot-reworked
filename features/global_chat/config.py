@@ -74,16 +74,13 @@ COOLDOWN_PRUNE_EVERY: int = 2000  # cooldowns that ran out are forgotten after t
 # Messages
 MESSAGE_MAX_LENGTH: int = 1000  # characters of the text of a message (mentions resolved); a longer one is not passed on
 
-MESSAGE_EMBED_COLOUR: int = 0x778CA3  # the bar at the side of a message (and of the previews below it) TODO: Remove
-RANK_PLACEHOLDER_NAME: str = "Rangname"  # until there is a rank system every message shows this rank ... TODO: Remove
-RANK_ICON_URL: str = "https://i.imgur.com/eE65hzq.png"  # the small picture in front of the rank TODO: Remove
-# from which level on each rank begins - their names, icons, colours and perks are #34
-RANK_LEVELS: tuple[int, ...] = (1, 10, 25, 50, 80, 120, 160, 200, 250)
+MENU_ACCENT_COLOUR: int = 0x778CA3  # the bar at the side of the menus
 
 # Sizes of the thumbnails beside a text in the container design
 MESSAGE_AVATAR_SIZE: int = 1  # the picture of the author
 MESSAGE_COMPACT_AVATAR_SIZE: int = 4  # the picture of the author in the compact container design
 MESSAGE_THUMBNAIL_SIZE: int = 4  # every other one: the picture of a server or of a shared page
+RANK_THUMBNAIL_SIZE: int = 4  # not in a message: the picture of a rank on the page of the ranks
 
 # Picture of the author of a message: round, its edge soft, their online status on it
 STATUS_AVATAR_FILENAME: str = "avatar.webp"  # the file that goes with a message
@@ -129,6 +126,7 @@ VERIFICATION_TIMEOUT_SECONDS: float = 600.0  # how long the prompt for the first
 
 # The settings of a user (`/global-chat`) and the menus
 NICKNAME_MIN_LENGTH: int = 2
+RANK_NAME_MAX_LENGTH: int = 20  # a name of one's own for a rank (its column holds as many)
 NICKNAME_CHANGE_WAIT_DAYS: int = 7  # between two nicknames of a user (ranks will shorten it, see `UserPreferences`)
 NICKNAME_RESERVED_PARTS: tuple[str, ...] = ("clank", "globalchat", "globalteam")  # names that make a user look like staff
 # ... and those none of its words may be
@@ -147,9 +145,26 @@ XP_CURVE_SQUARE: float = 0.2
 MAX_LEVEL: int = 250  # experience is counted on after it, the level stays
 XP_FLUSH_INTERVAL_SECONDS: float = 5.0  # how long new experience waits in memory before it is written
 XP_DAY_RETENTION_DAYS: int = 90  # the numbers of single days (leaderboards of the last 14 days) are kept this long
-LEVEL_CARD_COLOUR: int = 0x7AA0CD  # the colour of the level card of a user who chose none
 LEVEL_CARD_FILENAME: str = "level.webp"  # the picture of the level card that goes with the screen
-LEVEL_CARD_COLOUR_LEVEL: int = 10  # a colour of one's own for it is a rank perk: from this level on ("Chatter", #34)
+
+# Ranks (the ranks themselves are in `features.global_chat.levels.ranks`): what a rank perk needs
+LEVEL_CARD_COLOUR_LEVEL: int = 10  # a colour of one's own for the level card: from this level on ("Chatter")
+RANK_NAME_LEVEL: int = 200  # a name of one's own for one's rank: from this level on ("Legend")
+MESSAGE_COLOUR_LEVEL: int = 50  # a colour of one's own for the bar of one's messages: from this level on ("Veteran")
+# the colours to choose from for it: the name of its text, the sign it has in the list and the colour
+MESSAGE_COLOURS: tuple[tuple[str, str, int], ...] = (
+    ("red", "🟥", 0xE74C3C),
+    ("orange", "🟧", 0xE67E22),
+    ("yellow", "🟨", 0xF1C40F),
+    ("green", "🟩", 0x2ECC71),
+    ("blue", "🟦", 0x3498DB),
+    ("purple", "🟪", 0x9B59B6),
+    ("brown", "🟫", 0x8D6E63),
+    ("black", "⬛", 0x23272A),
+    ("white", "⬜", 0xECF0F1),
+)
+RANK_PATH_FILENAME: str = "ranks.webp"  # the picture of the way through the ranks that goes with their page
+RANK_ICON_TIMEOUT_SECONDS: float = 3.0  # longer than this: the level card is drawn without the picture of the rank
 
 # The profile of a server
 SERVER_DESCRIPTION_MAX_LENGTH: int = 100  # characters of the description a server writes about itself

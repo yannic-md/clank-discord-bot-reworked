@@ -579,11 +579,13 @@ async def test_the_users_who_changed_a_setting_are_listed_with_their_settings(mo
         status_avatar=False,
         mention_dm=False,
         card_colour=0x5865F2,
+        message_colour=0x3498DB,
+        rank_name="Kaffeekönig",
     )
     session = use_session(monkeypatch, user_repository, FakeSession(scalars_result=[row]))
 
     assert await user_repository.list_user_settings() == [
-        user_repository.UserSettings(7, "Anna", True, NOW, False, False, False, 0x5865F2)
+        user_repository.UserSettings(7, "Anna", True, NOW, False, False, False, 0x5865F2, 0x3498DB, "Kaffeekönig")
     ]
     statement = sql(session.statements[0])
     for condition in (
@@ -594,22 +596,40 @@ async def test_the_users_who_changed_a_setting_are_listed_with_their_settings(mo
         "status_avatar IS false",
         "mention_dm IS false",
         "card_colour IS NOT NULL",
+        "message_colour IS NOT NULL",
+        "rank_name IS NOT NULL",
     ):
         assert condition in statement
 
 
+@pytest.mark.parametrize("column", ["card_colour", "message_colour"])
 @pytest.mark.parametrize("colour", [0x5865F2, 0, None])
-async def test_the_card_colour_is_written_without_touching_the_rest(
-    monkeypatch: pytest.MonkeyPatch, colour: int | None
+async def test_a_colour_is_written_without_touching_the_rest(
+    monkeypatch: pytest.MonkeyPatch, column: str, colour: int | None
 ) -> None:
     session = use_session(monkeypatch, user_repository, FakeSession())
 
-    await user_repository.set_user_card_colour(7, colour)
+    await getattr(user_repository, f"set_user_{column}")(7, colour)
 
     statement = sql(session.statements[0])
     assert statement.startswith("INSERT INTO global_chat_user")
-    assert statement.endswith("ON DUPLICATE KEY UPDATE card_colour = VALUES(card_colour)")
-    assert compiled(session.statements[0]).params["card_colour"] == colour
+    assert statement.endswith(f"ON DUPLICATE KEY UPDATE {column} = VALUES({column})")
+    assert compiled(session.statements[0]).params[column] == colour
+    assert session.commits == 1
+
+
+@pytest.mark.parametrize("name", ["Kaffeekönig", None])
+async def test_the_name_of_a_rank_is_written_without_touching_the_rest(
+    monkeypatch: pytest.MonkeyPatch, name: str | None
+) -> None:
+    session = use_session(monkeypatch, user_repository, FakeSession())
+
+    await user_repository.set_user_rank_name(7, name)
+
+    statement = sql(session.statements[0])
+    assert statement.startswith("INSERT INTO global_chat_user")
+    assert statement.endswith("ON DUPLICATE KEY UPDATE rank_name = VALUES(rank_name)")
+    assert compiled(session.statements[0]).params["rank_name"] == name
     assert session.commits == 1
 
 

@@ -22,6 +22,7 @@ from features.global_chat.common.stats import ServerStats
 from features.global_chat.config import MENTION_DM_MAX_PER_MESSAGE, MESSAGE_MAX_LENGTH
 from features.global_chat.delivery.jobs import BatchResult, PermanentError
 from features.global_chat.delivery.outgoing import OutgoingFile
+from features.global_chat.levels.curve import total_xp_for
 from features.global_chat.levels.experience import ExperienceService, UserStats
 from features.global_chat.message_flow import pipeline as pipeline_module
 from features.global_chat.message_flow import store as store_module
@@ -827,14 +828,32 @@ async def test_a_passed_on_message_counts_and_is_rewarded(world: World) -> None:
     assert record.xp == 20  # kept with the message, so it can be taken back
 
 
+@pytest.mark.parametrize(("level", "goes"), [(24, False), (25, True)])
+async def test_the_cooldown_of_a_higher_rank_is_shorter(world: World, level: int, goes: bool) -> None:
+    world.experience.credit(_pending(xp=total_xp_for(level)))
+
+    await _handle(world, make_message(content="first one"))
+    world.sender.delivered.clear()
+    world.clock.advance(2.6)  # (the cooldown is 3 seconds, 2.55 from the rank of level 25 on)
+    await _handle(world, make_message(content="second one", message_id=2))
+
+    assert bool(world.sender.delivered) is goes
+
+
 async def test_the_message_shows_the_level_of_its_author(world: World) -> None:
     world.experience.credit(_pending(xp=500))
 
     await _handle(world, make_message())
 
     author = world.sender.delivered[0].payload.embeds[0].author
-    assert author.name == "Rangname 🗴 Level - 5"
+    assert author.name.endswith(" 🗴 Level - 5") and author.icon_url == "https://i.imgur.com/6kDYukb.png"
     assert world.experience.stats_of(5) == UserStats(520, 2)
+
+
+def _rank_line(language: SupportedLanguage, level: int) -> str:
+    """The line above a message of the classic design, for somebody of the first rank."""
+    name: str = translate(language, "global_chat.ranks.names.newcomer")
+    return translate(language, "global_chat.message.rank", rank=name, level=level)
 
 
 def _authors_shown(world: World) -> None:
@@ -843,7 +862,7 @@ def _authors_shown(world: World) -> None:
     for job in world.sender.delivered:
         config = world.registry.get(job.guild_id)
         assert config is not None
-        expected: str = translate(config.language, "global_chat.message.level_up", line="Rangname 🗴 Level - 2")
+        expected: str = translate(config.language, "global_chat.message.level_up", line=_rank_line(config.language, 2))
         assert job.payload.embeds[0].author.name == expected
 
 
@@ -857,7 +876,8 @@ async def test_the_message_that_reaches_a_level_says_so_and_the_next_one_does_no
     world.clock.advance(100)
     await _handle(world, make_message(content="second one"))
 
-    assert {job.payload.embeds[0].author.name for job in world.sender.delivered} == {"Rangname 🗴 Level - 2"}
+    shown = {job.payload.embeds[0].author.name for job in world.sender.delivered}
+    assert shown and all(name.endswith(" 🗴 Level - 2") for name in shown)
 
 
 async def test_a_resumed_message_says_that_it_reached_a_level_too(world: World, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -11,8 +11,8 @@
       }
     },
     "error": {
-      "invalid_data": "› `❌` - I could not synchronize the commands - at least one command contains invalid data! <a:deny:819942197192294440>",
-      "forbidden": "› `❌` - I could not synchronize the commands - the bot was not invited with the `application.commands` scope! <a:deny:819942197192294440>"
+      "invalid_data": "› `❌` - I could not synchronize the commands - at least one command contains invalid data! <a:deny:819942197192294440> <:loveangry:784930958084276224>",
+      "forbidden": "› `❌` - I could not synchronize the commands - the bot was not invited with the `application.commands` scope! <a:deny:819942197192294440> <:loveangry:784930958084276224>"
     }
   }
 }

@@ -11,8 +11,8 @@
       }
     },
     "error": {
-      "invalid_data": "› `❌` - Ich konnte die Befehle nicht synchronisieren - mindestens ein Befehl enthält ungültige Daten! <a:deny:819942197192294440>",
-      "forbidden": "› `❌` - Ich konnte die Befehle nicht synchronisieren - der Bot wurde nicht mit dem `application.commands` Scope eingeladen! <a:deny:819942197192294440>"
+      "invalid_data": "› `❌` - Ich konnte die Befehle nicht synchronisieren - mindestens ein Befehl enthält ungültige Daten! <a:deny:819942197192294440> <:loveangry:784930958084276224>",
+      "forbidden": "› `❌` - Ich konnte die Befehle nicht synchronisieren - der Bot wurde nicht mit dem `application.commands` Scope eingeladen! <a:deny:819942197192294440> <:loveangry:784930958084276224>"
     }
   }
 }

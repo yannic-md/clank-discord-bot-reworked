@@ -1,10 +1,10 @@
 {
   "title": "### `⚙️` 🗴 Your Global-Chat settings\n<:arrow2:893217987396513853> You can use this to help protect your privacy and manage visibility settings – these apply across all servers in the global chat.",
   "name": "<:arrow1:893218080090640455>**Your name in the chat:** `{name}`",
-  "name_discord": "-# This is your Discord account name.",
-  "name_nickname": "-# This is your nickname. Your account name still stands with every message.",
+  "name_discord": "-# › This is your Discord account name.",
+  "name_nickname": "-# › This is your nickname. Your account name still stands with every message.",
   "name_locked": "-# `🔒` - The Global-Team set your nickname - you cannot change it.",
-  "name_wait": "-# `⏳` - You can change your nickname again {time}.",
+  "name_wait": "-# `⏳` › You can change your nickname again {time}.",
   "change": "Change nickname",
   "reset": "Reset",
   "on": "Enabled",
@@ -21,6 +21,48 @@
     "title": "**`📬` - Mention message**",
     "description": "› You get a direct message when somebody mentions you."
   },
+  "rank_name": {
+    "title": "**`👑` - Own rank name**",
+    "description": "› Your current rank name is `{name}`.",
+    "locked": "`🔒` › This is a rank perk - set it yourself from level {level} on.",
+    "button": "Edit",
+    "modal": {
+      "title": "Change rank name",
+      "label": "👑 - What should your rank be called?",
+      "description": "› At most {max} characters are possible."
+    },
+    "saved": "› `✅` - **Rank name saved:** From your next message in the Global-Chat on your rank has this name.",
+    "reset": "› `✅` - **Rank name reset:** Your rank has its usual name again.",
+    "problem": {
+      "too_short": "› `❌` - **Too short:** A rank name needs at least {min} characters. <:loveangry:784930958084276224>",
+      "too_long": "› `❌` - **Too long:** A rank name may have at most {max} characters. <:loveangry:784930958084276224>",
+      "characters": "› `❌` - **Characters not allowed:** Letters, numbers, spaces and . _ - ' are allowed <:loveangry:784930958084276224>",
+      "no_letter": "› `❌` - **Not a name:** A rank name needs at least one letter or number. <:loveangry:784930958084276224>",
+      "forbidden": "› `❌` - **Not possible:** Discord does not allow this name. <:loveangry:784930958084276224>",
+      "address": "› `❌` - **No addresses:** A rank name cannot be a web address. <:loveangry:784930958084276224>",
+      "reserved": "› `❌` - **Reserved:** The names of the ranks, the bot and the Global-Team are taken. <:loveangry:784930958084276224>",
+      "blocked": "› `❌` - **Not allowed:** This rank name is not permitted in the Global-Chat. <:loveangry:784930958084276224>"
+    }
+  },
+  "message_colour": {
+    "title": "**`🎨` - Message colour**",
+    "description": "› The left bar beside your messages in the Global-Chat.",
+    "locked": "`🔒` › A colour of your own is a rank perk - you can choose it from level {level} on.",
+    "saved": "› `✅` - **Message colour saved:** Your next message in the Global-Chat appears in this colour.",
+    "reset": "› `✅` - **Message colour reset:** Your messages have the colour of your rank again.",
+    "options": {
+      "rank": "- Choose a rank colour..",
+      "red": "Red",
+      "orange": "Orange",
+      "yellow": "Yellow",
+      "green": "Green",
+      "blue": "Blue",
+      "purple": "Purple",
+      "brown": "Brown",
+      "black": "Black",
+      "white": "White"
+    }
+  },
   "modal": {
     "title": "Change nickname",
     "label": "👤 - What would you like to be called?",
@@ -30,15 +72,15 @@
   "reset_done": "› `✅` - **Nickname reset:** You appear with your normal Discord name in the Global-Chat again.",
   "failed": "› `⚠️` - **Saving failed:** I could not save your setting. Please try again.",
   "problem": {
-    "too_short": "› `❌` - **Too short:** A nickname needs at least {min} characters.",
-    "too_long": "› `❌` - **Too long:** A nickname may have {max} characters at most.",
-    "characters": "› `❌` - **Characters not allowed:** Letters, numbers, spaces and . _ - ' are allowed.",
-    "no_letter": "› `❌` - **No name:** A nickname needs at least one letter or number.",
-    "forbidden": "› `❌` - **Not possible:** Discord does not allow this name.",
-    "address": "› `❌` - **No addresses:** A nickname must not be a web address.",
-    "reserved": "› `❌` - **Reserved:** This name is kept for the bot and the Global-Team.",
-    "taken": "› `❌` - **Taken:** Somebody else has this nickname already.",
-    "blocked": "› `❌` - **Not allowed:** This nickname is not permitted in the Global-Chat.",
+    "too_short": "› `❌` - **Too short:** A nickname needs at least {min} characters. <:loveangry:784930958084276224>",
+    "too_long": "› `❌` - **Too long:** A nickname may have {max} characters at most. <:loveangry:784930958084276224>",
+    "characters": "› `❌` - **Characters not allowed:** Letters, numbers, spaces and . _ - ' are allowed. <:loveangry:784930958084276224>",
+    "no_letter": "› `❌` - **No name:** A nickname needs at least one letter or number. <:loveangry:784930958084276224>",
+    "forbidden": "› `❌` - **Not possible:** Discord does not allow this name. <:loveangry:784930958084276224>",
+    "address": "› `❌` - **No addresses:** A nickname must not be a web address. <:loveangry:784930958084276224>",
+    "reserved": "› `❌` - **Reserved:** This name is kept for the bot and the Global-Team. <:loveangry:784930958084276224>",
+    "taken": "› `❌` - **Taken:** Somebody else has this nickname already. <:loveangry:784930958084276224>",
+    "blocked": "› `❌` - **Not allowed:** This nickname is not permitted in the Global-Chat. <:loveangry:784930958084276224>",
     "locked": "› `🔒` - **Locked:** The Global-Team set your nickname.",
     "wait": "› `⏳` - **Too early:** You can change your nickname again {time}."
   }

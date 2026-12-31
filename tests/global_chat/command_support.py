@@ -5,20 +5,11 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from discord import Member, TextChannel
 
-from features.global_chat.entrypoints.commands import (
-    admin_menu,
-    after_setup,
-    closing,
-    custom_design,
-    design,
-    level_menu,
-    member_menu,
-    message_finder,
-    my_messages,
-    own_messages,
-    profile_menu,
-    user_settings,
-)
+from features.global_chat.entrypoints.commands.design_choice import custom_design, design
+from features.global_chat.entrypoints.commands.levels import level_menu, ranks_menu
+from features.global_chat.entrypoints.commands.member import member_menu, user_settings
+from features.global_chat.entrypoints.commands.sent_messages import message_finder, my_messages, own_messages
+from features.global_chat.entrypoints.commands.server_setup import admin_menu, after_setup, closing, profile_menu
 
 COMMAND_MODULES: tuple[ModuleType, ...] = (
     member_menu,
@@ -33,6 +24,7 @@ COMMAND_MODULES: tuple[ModuleType, ...] = (
     after_setup,
     user_settings,
     profile_menu,
+    ranks_menu,
 )
 """The modules behind the commands of the Global-Chat (the cog only hands the work to them)."""
 

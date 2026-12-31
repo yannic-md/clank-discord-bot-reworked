@@ -13,7 +13,7 @@
       "one": "{count} Level",
       "other": "{count} Level"
     },
-    "next_rank": "bis zum nächsten Rang",
+    "next_rank": "bis {rank}",
     "top": "Max",
     "top_rank": "höchster Rang erreicht"
   },

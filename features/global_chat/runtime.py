@@ -25,6 +25,8 @@ from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.delivery.sender import WebhookSender
 from features.global_chat.delivery.threads import ThreadWatcher
 from features.global_chat.levels.experience import ExperienceService
+from features.global_chat.levels.icons import RankIcons
+from features.global_chat.levels.ranks import rank_of
 from features.global_chat.message_flow.mentions import MentionNotifier
 from features.global_chat.message_flow.message_actions import MessageActions
 from features.global_chat.message_flow.model import InviteCard, LinkCard
@@ -66,6 +68,8 @@ class GlobalChatRuntime:
         self.store: MessageStore = MessageStore()
         self.preferences: UserPreferences = UserPreferences()
         self.experience: ExperienceService = ExperienceService()
+        self.preferences.nickname_wait = lambda user_id: rank_of(self.experience.level_of(user_id)).nickname_wait
+        self.rank_icons: RankIcons = RankIcons()
         self.threads: ThreadWatcher = ThreadWatcher(client, self.registry)
         self.queue: DeliveryQueue = DeliveryQueue(
             WebhookSender(client, self.registry, self.store, self.threads),

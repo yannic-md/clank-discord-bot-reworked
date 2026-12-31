@@ -19,6 +19,8 @@ def make_runtime() -> Any:
     client.user = SimpleNamespace(id=1, name="Clank")
     runtime = GlobalChatRuntime(client)
     runtime.queue = MagicMock()
+    # (no picture of a rank is fetched: a card is drawn without one unless a test says so)
+    runtime.rank_icons = MagicMock(of=AsyncMock(return_value=None))
     # (no server is counted unless a test says so)
     runtime.stats = MagicMock(get=MagicMock(return_value=None), load_description=AsyncMock())
     return runtime

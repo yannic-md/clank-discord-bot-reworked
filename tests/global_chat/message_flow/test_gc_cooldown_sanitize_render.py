@@ -284,9 +284,9 @@ def test_a_message_is_an_embed_with_the_user_as_title_the_server_in_the_footer_a
         "title": "`👤` › Alice",
         "url": "https://discord.com/users/5",
         "description": "Hello world",
-        "color": 0x778CA3,
+        "color": 0x95A5A6,  # the grey of the first rank
         "thumbnail": {"url": "https://cdn/alice.png"},
-        "author": {"name": "Rangname 🗴 Level - 1", "icon_url": "https://i.imgur.com/eE65hzq.png"},
+        "author": {"name": "Newcomer 🗴 Level - 1", "icon_url": "https://i.imgur.com/6kDYukb.png"},
         "footer": {"text": f"Cool *Server* (👥1,234 - 🤖3)\n› {DESCRIPTION}", "icon_url": "https://cdn/icon.png"},
         "fields": [
             {
@@ -298,7 +298,7 @@ def test_a_message_is_an_embed_with_the_user_as_title_the_server_in_the_footer_a
     }
     german = render_classic(_message(), GERMAN).embeds[0].to_dict()
     assert german["fields"][0]["value"].endswith("\n-# › Nachricht gesendet von `alice_01`")
-    assert german["author"]["name"] == "Rangname 🗴 Level - 1"
+    assert german["author"]["name"] == "Neuling 🗴 Level - 1"
     assert german["footer"]["text"] == f"Cool *Server* (👥1.234 - 🤖3)\n› {DESCRIPTION}"  # (as the server wrote it)
 
 

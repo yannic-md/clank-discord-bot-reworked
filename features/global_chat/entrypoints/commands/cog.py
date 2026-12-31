@@ -16,9 +16,9 @@ from discord.app_commands import (
 from discord.ext.commands import AutoShardedBot, Cog
 
 from core.i18n.discord_translator import cmd
-from features.global_chat.entrypoints.commands.admin_menu import AdminAction, run_admin
-from features.global_chat.entrypoints.commands.member_menu import PAGE_EMOJIS, MenuPage, show_menu
-from features.global_chat.entrypoints.commands.own_messages import delete_message, edit_message
+from features.global_chat.entrypoints.commands.member.member_menu import PAGE_EMOJIS, MenuPage, show_menu
+from features.global_chat.entrypoints.commands.sent_messages.own_messages import delete_message, edit_message
+from features.global_chat.entrypoints.commands.server_setup.admin_menu import AdminAction, run_admin
 
 
 class GlobalChatCommands(Cog):
@@ -61,7 +61,7 @@ class GlobalChatCommands(Cog):
     @allowed_installs(guilds=True, users=False)
     @guild_only()
     async def global_chat(self, interaction: Interaction, action: str | None = None) -> None:
-        """Settings, queue, rules, the own messages and the level.
+        """Settings, queue, rules, the own messages, the level and the ranks.
 
         Args:
             interaction (Interaction): The interaction of the slash command invocation.

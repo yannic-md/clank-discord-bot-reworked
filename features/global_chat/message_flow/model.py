@@ -38,6 +38,10 @@ class ChatAuthor:
     """The level of the user in the Global-Chat (it says which rank they have)."""
     level_up: bool = False
     """Whether the message is the one that takes them to that level: it says so beside it."""
+    colour: int | None = None
+    """The colour the user chose for the bar of their messages (it counts only if their rank lets them)."""
+    rank_name: str | None = None
+    """What the user calls their rank (it counts only if their rank lets them)."""
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,4 +1,4 @@
-from discord import Colour, Embed
+from discord import Embed
 from discord.utils import escape_markdown
 
 from core.discord_api.limits import MAX_EMBED_DESCRIPTION, MAX_EMBED_FIELD_VALUE, MAX_EMBED_GLOBAL_TEXT
@@ -6,14 +6,10 @@ from core.enums.global_chat import MessageDesign
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.common.sanitize import neutralise_mentions, present, shorten
-from features.global_chat.config import (
-    MESSAGE_EMBED_COLOUR,
-    RANK_ICON_URL,
-    RANK_PLACEHOLDER_NAME,
-)
 from features.global_chat.delivery.outgoing import OutgoingMessage
 from features.global_chat.designs.shared import (
     BLANK_LINE,
+    accent_of,
     attachment_note,
     avatar_reference,
     description_line,
@@ -30,6 +26,7 @@ from features.global_chat.designs.shared import (
     with_level_up,
     with_pictures,
 )
+from features.global_chat.levels.ranks import Rank, rank_name_of, rank_of
 from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard
 
 LINKS_FIELD_NAME: str = "\u2800\u2800"
@@ -56,7 +53,7 @@ def render_classic(message: ChatMessage, language: SupportedLanguage) -> Outgoin
             language, "global_chat.message.title", name=escape_markdown(neutralise_mentions(message.author.name))
         ),
         url=profile,
-        colour=Colour(MESSAGE_EMBED_COLOUR),
+        colour=accent_of(message),
     )
     avatar: str | None = avatar_reference(message)
     if avatar:
@@ -79,9 +76,10 @@ def render_classic(message: ChatMessage, language: SupportedLanguage) -> Outgoin
     blocks: list[str] = link_blocks(shared, language, MAX_EMBED_FIELD_VALUE - len(value))
     main.add_field(name=LINKS_FIELD_NAME, value="\n\n".join([*blocks, value]), inline=False)
 
-    # TODO(rank system, #34): there are no rank names yet, so every user gets the same placeholder (see `config`).
-    rank: str = translate(language, "global_chat.message.rank", rank=RANK_PLACEHOLDER_NAME, level=message.author.level)
-    main.set_author(name=with_level_up(rank, message, language), icon_url=RANK_ICON_URL)
+    rank: Rank = rank_of(message.author.level)  # (its picture stands in front, so the line needs no sign of it)
+    name: str = rank_name_of(message.author.level, message.author.rank_name, language)
+    line: str = translate(language, "global_chat.message.rank", rank=name, level=message.author.level)
+    main.set_author(name=with_level_up(line, message, language), icon_url=rank.icon_url)
 
     thumbnails: list[str] = present(card.image_url for card in shared if isinstance(card, LinkCard))  # (a banner)
     references: list[str] = [*media_references(message), *thumbnails]
@@ -113,7 +111,7 @@ def render_classic_compact(message: ChatMessage, language: SupportedLanguage) ->
     message, a line per shared link or invite and, in one line, the link to join the server and who sent the message - a
     blank line between these parts. The footer tells the server, without what it is about."""
     profile: str | None = profile_url(message)
-    main: Embed = Embed(url=profile, colour=Colour(MESSAGE_EMBED_COLOUR))
+    main: Embed = Embed(url=profile, colour=accent_of(message))
     author: str = translate(
         language,
         "global_chat.message.author_compact",

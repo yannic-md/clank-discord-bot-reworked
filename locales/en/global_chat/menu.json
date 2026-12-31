@@ -13,7 +13,8 @@
     "queue": "Queue",
     "rules": "Rules",
     "messages": "My messages",
-    "level": "Level"
+    "level": "Level",
+    "ranks": "Ranks"
   },
   "messages": {
     "title": "## `📝` - My Messages",

@@ -12,10 +12,10 @@
     "removed": "› `🗑️` - **Beschreibung wurde gelöscht:** Die Beschreibung wurde entfernt und ist nicht mehr zu sehen.",
     "delete": "Löschen",
     "problems": {
-      "too_long": "› `❌` - **Beschreibung ist zu lang:** Höchstens {limit} Zeichen sind möglich.",
-      "special": "› `❌` - **Beschreibung ist nicht erlaubt:** Keine Erwähnungen, Server-Emojis oder Zeitangaben.",
-      "link": "› `❌` - **Beschreibung ist nicht erlaubt:** Links und Einladungen haben in der Beschreibung nichts zu suchen.",
-      "blocked": "› `❌` - **Beschreibung wurde abgelehnt:** Dieser Text darf im Global-Chat nicht stehen."
+      "too_long": "› `❌` - **Beschreibung ist zu lang:** Höchstens {limit} Zeichen sind möglich. <:loveangry:784930958084276224>",
+      "special": "› `❌` - **Beschreibung ist nicht erlaubt:** Keine Erwähnungen, Server-Emojis oder Zeitangaben. <:loveangry:784930958084276224>",
+      "link": "› `❌` - **Beschreibung ist nicht erlaubt:** Links und Einladungen haben in der Beschreibung nichts zu suchen. <:loveangry:784930958084276224>",
+      "blocked": "› `❌` - **Beschreibung wurde abgelehnt:** Dieser Text darf im Global-Chat nicht stehen. <:loveangry:784930958084276224>"
     },
     "modal": {
       "title": "Beschreibung ändern",
@@ -31,11 +31,11 @@
     "saved": "› `✅` - **Webhook wurde gespeichert:** Name und Avatar deiner Webhook sind nach der nächsten Global-Chat Nachricht überarbeitet.",
     "removed": "› `↩️` - **Webhook wurde zurückgesetzt:** Es gelten wieder der Standard-Name und Avatar des Bots.",
     "problems": {
-      "name_too_long": "› `❌` - **Webhook Name ist zu lang:** Höchstens {limit} Zeichen sind möglich.",
-      "name_forbidden": "› `❌` - **Webhook Name ist nicht erlaubt:** Discord lässt diesen Namen nicht zu (z.B. mit „discord“ oder „clyde“).",
-      "not_a_picture": "› `❌` - **Kein Bild:** Lade ein PNG, JPG, GIF oder WEBP hoch.",
-      "picture_too_large": "› `❌` - **Zu groß:** Das Bild darf höchstens 10 MB haben.",
-      "refused": "› `❌` - **Nicht geändert:** Discord hat die Änderung abgelehnt. Ist der Chat defekt, verbinde den Kanal neu."
+      "name_too_long": "› `❌` - **Webhook Name ist zu lang:** Höchstens {limit} Zeichen sind möglich. <:loveangry:784930958084276224>",
+      "name_forbidden": "› `❌` - **Webhook Name ist nicht erlaubt:** Discord lässt diesen Namen nicht zu (z.B. mit „discord“ oder „clyde“). <:loveangry:784930958084276224>",
+      "not_a_picture": "› `❌` - **Kein Bild:** Lade ein PNG, JPG, GIF oder WEBP hoch. <:loveangry:784930958084276224>",
+      "picture_too_large": "› `❌` - **Zu groß:** Das Bild darf höchstens 10 MB haben. <:loveangry:784930958084276224>",
+      "refused": "› `❌` - **Nicht geändert:** Discord hat die Änderung abgelehnt. Ist der Chat defekt, verbinde den Kanal neu. <:loveangry:784930958084276224>"
     },
     "modal": {
       "title": "Name & Avatar ändern",

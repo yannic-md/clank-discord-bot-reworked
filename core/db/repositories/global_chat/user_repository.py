@@ -31,6 +31,8 @@ class UserSettings:
     status_avatar: bool = True
     mention_dm: bool = True
     card_colour: int | None = None
+    message_colour: int | None = None
+    rank_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,6 +61,8 @@ async def list_user_settings() -> list[UserSettings]:
         GlobalChatUser.status_avatar.is_(False),
         GlobalChatUser.mention_dm.is_(False),
         GlobalChatUser.card_colour.is_not(None),
+        GlobalChatUser.message_colour.is_not(None),
+        GlobalChatUser.rank_name.is_not(None),
     )
     async with async_session() as session:
         rows = await session.scalars(select(GlobalChatUser).where(changed))
@@ -72,6 +76,8 @@ async def list_user_settings() -> list[UserSettings]:
                 row.status_avatar,
                 row.mention_dm,
                 row.card_colour,
+                row.message_colour,
+                row.rank_name,
             )
             for row in rows
         ]
@@ -85,12 +91,27 @@ async def set_user_toggle(user_id: int, toggle: UserToggle, enabled: bool) -> No
         await session.commit()
 
 
-async def set_user_card_colour(user_id: int, colour: int | None) -> None:
-    """Remember the colour of the level card of a user (`None`: the usual one)."""
+async def _set_value(user_id: int, column: str, value: int | str | None) -> None:
+    """Remember one of the things a user chose."""
     async with async_session() as session:
-        stmt: MySQLInsert = mysql_insert(GlobalChatUser).values(user_id=user_id, card_colour=colour)
-        await session.execute(stmt.on_duplicate_key_update(card_colour=stmt.inserted.card_colour))
+        stmt: MySQLInsert = mysql_insert(GlobalChatUser).values({"user_id": user_id, column: value})
+        await session.execute(stmt.on_duplicate_key_update({column: stmt.inserted[column]}))
         await session.commit()
+
+
+async def set_user_card_colour(user_id: int, colour: int | None) -> None:
+    """Remember the colour of the level card of a user (`None`: the one of their rank)."""
+    await _set_value(user_id, "card_colour", colour)
+
+
+async def set_user_message_colour(user_id: int, colour: int | None) -> None:
+    """Remember the colour of the bar of the messages of a user (`None`: the one of their rank)."""
+    await _set_value(user_id, "message_colour", colour)
+
+
+async def set_user_rank_name(user_id: int, name: str | None) -> None:
+    """Remember what a user calls their rank (`None`: the name of the rank)."""
+    await _set_value(user_id, "rank_name", name)
 
 
 async def set_user_nickname(user_id: int, nickname: str, key: str, changed_at: datetime) -> bool:

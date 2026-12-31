@@ -13,7 +13,7 @@ from features.global_chat.common.custom_template import CustomTemplate
 from features.global_chat.common.ids import utc_now
 from features.global_chat.delivery.jobs import DeliveryAction, DeliveryJob
 from features.global_chat.delivery.outgoing import OutgoingMessage
-from features.global_chat.entrypoints.commands import custom_design as command_module
+from features.global_chat.entrypoints.commands.design_choice import custom_design as command_module
 from features.global_chat.message_flow import pipeline as pipeline_module
 from features.misc.builder.interactive.models import PayloadKind
 from tests.global_chat.command_support import admin_interaction, patch_commands

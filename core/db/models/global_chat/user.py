@@ -34,4 +34,8 @@ class GlobalChatUser(Base):
     mention_dm: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true(), nullable=False)
     """Whether the user is told by direct message when somebody mentions them."""
     card_colour: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    """The colour the user chose for their level card (`0xRRGGBB`), `NULL` for the usual one."""
+    """The colour the user chose for their level card (`0xRRGGBB`), `NULL` for the one of their rank."""
+    message_colour: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    """The colour the user chose for the bar of their messages (`0xRRGGBB`), `NULL` for the one of their rank."""
+    rank_name: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    """What the user calls their rank (a perk of the Legend), `NULL` for the name of the rank."""

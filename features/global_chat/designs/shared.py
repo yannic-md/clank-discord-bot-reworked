@@ -2,7 +2,7 @@ import re
 from typing import Any
 from urllib.parse import urlsplit
 
-from discord import Embed, MediaGalleryItem
+from discord import Colour, Embed, MediaGalleryItem
 from discord.ui import Container, LayoutView, MediaGallery, Thumbnail
 
 from core.discord_api.limits import MAX_V2_MEDIA_GALLERY_ITEMS
@@ -25,6 +25,7 @@ from features.global_chat.config import (
     VIDEO_EXTENSIONS,
 )
 from features.global_chat.delivery.outgoing import OutgoingFile
+from features.global_chat.levels.ranks import bar_colour, begins_a_rank
 from features.global_chat.message_flow.model import ChatMessage, InviteCard, LinkCard, ReplyPreview
 from features.misc.builder.formatting import format_number
 
@@ -69,8 +70,17 @@ class SizedThumbnail(Thumbnail[LayoutView]):
 
 
 def with_level_up(line: str, message: ChatMessage, language: SupportedLanguage) -> str:
-    """`line`, which ends with the level of the author, with the note that this message reached it - if it did."""
-    return translate(language, "global_chat.message.level_up", line=line) if message.author.level_up else line
+    """`line`, which ends with the level of the author, with the note that this message reached it - if it did. Where a
+    rank begins at that level, the note is about the rank."""
+    if not message.author.level_up:
+        return line
+    key: str = "rank_up" if begins_a_rank(message.author.level) else "level_up"
+    return translate(language, f"global_chat.message.{key}", line=line)
+
+
+def accent_of(message: ChatMessage) -> Colour:
+    """The colour of the bar beside a message: the one of the rank of its author, or the one they chose."""
+    return Colour(bar_colour(message.author.level, message.author.colour))
 
 
 def has_status_avatar(message: ChatMessage) -> bool:

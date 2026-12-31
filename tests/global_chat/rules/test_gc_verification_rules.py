@@ -15,7 +15,7 @@ from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat import config as config_module
 from features.global_chat.config import RULES_VERSION, VERIFICATION_ACCENT_COLOUR
-from features.global_chat.entrypoints.commands.member_menu import MenuPage, show_menu
+from features.global_chat.entrypoints.commands.member.member_menu import MenuPage, show_menu
 from features.global_chat.rules import verification as verification_module
 from features.global_chat.rules.rules import RULE_KEYS, RulesBook, rules_text
 from features.global_chat.rules.verification import VerificationService, VerificationView

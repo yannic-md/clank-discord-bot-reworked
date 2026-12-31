@@ -10,7 +10,7 @@ from core.enums.global_chat import RulesKind
 from core.enums.language import SupportedLanguage
 from core.i18n.translator import translate
 from features.global_chat.config import RULES_TEMPLATE_MAX_COMPONENTS, RULES_TEMPLATE_MAX_TEXT
-from features.global_chat.entrypoints.commands.member_menu import MenuPage, show_menu
+from features.global_chat.entrypoints.commands.member.member_menu import MenuPage, show_menu
 from features.global_chat.rules import rules_editor as editor_module
 from features.global_chat.rules.rules import RulesProblem, rebuilt_embeds
 from features.global_chat.rules.rules_editor import (

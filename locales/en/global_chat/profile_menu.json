@@ -12,10 +12,10 @@
     "removed": "› `🗑️` - **Description deleted:** The description was removed and is not shown any more.",
     "delete": "Delete",
     "problems": {
-      "too_long": "› `❌` - **Description too long:** At most {limit} characters are possible.",
-      "special": "› `❌` - **Description not allowed:** No mentions, server emojis or timestamps.",
-      "link": "› `❌` - **Description not allowed:** Links and invites do not belong in the description.",
-      "blocked": "› `❌` - **Description refused:** This text may not stand in the Global-Chat."
+      "too_long": "› `❌` - **Description too long:** At most {limit} characters are possible. <:loveangry:784930958084276224>",
+      "special": "› `❌` - **Description not allowed:** No mentions, server emojis or timestamps. <:loveangry:784930958084276224>",
+      "link": "› `❌` - **Description not allowed:** Links and invites do not belong in the description. <:loveangry:784930958084276224>",
+      "blocked": "› `❌` - **Description refused:** This text may not stand in the Global-Chat. <:loveangry:784930958084276224>"
     },
     "modal": {
       "title": "Change the description",
@@ -31,11 +31,11 @@
     "saved": "› `✅` - **Webhook saved:** The name and avatar of your webhook are updated with the next Global-Chat message.",
     "removed": "› `↩️` - **Webhook reset:** The default name and the avatar of the bot apply again.",
     "problems": {
-      "name_too_long": "› `❌` - **Webhook name too long:** At most {limit} characters are possible.",
-      "name_forbidden": "› `❌` - **Webhook name not allowed:** Discord does not allow this name (e.g. with “discord” or “clyde”).",
-      "not_a_picture": "› `❌` - **No picture:** Upload a PNG, JPG, GIF or WEBP.",
-      "picture_too_large": "› `❌` - **Too large:** The picture may have at most 10 MB.",
-      "refused": "› `❌` - **Not changed:** Discord refused the change. If the chat is broken, connect the channel again."
+      "name_too_long": "› `❌` - **Webhook name too long:** At most {limit} characters are possible. <:loveangry:784930958084276224>",
+      "name_forbidden": "› `❌` - **Webhook name not allowed:** Discord does not allow this name (e.g. with “discord” or “clyde”). <:loveangry:784930958084276224>",
+      "not_a_picture": "› `❌` - **No picture:** Upload a PNG, JPG, GIF or WEBP. <:loveangry:784930958084276224>",
+      "picture_too_large": "› `❌` - **Too large:** The picture may have at most 10 MB. <:loveangry:784930958084276224>",
+      "refused": "› `❌` - **Not changed:** Discord refused the change. If the chat is broken, connect the channel again. <:loveangry:784930958084276224>"
     },
     "modal": {
       "title": "Change name & avatar",
