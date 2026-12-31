@@ -244,7 +244,7 @@ async def test_the_screen_stays_within_the_components_of_a_message(
 
 
 def test_a_status_and_an_error_are_shown(session: ContainerBuilderSession) -> None:
-    status = Container(saved_status_box(SaveStatus("All saved", warning=False)).children[0])
+    status: Container = Container(saved_status_box(SaveStatus("All saved", warning=False)).children[0])
 
     text = view_text(TemplatesView(session, status=status, error="Oops", warning="Careful"))
 
